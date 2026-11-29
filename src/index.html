@@ -48,7 +48,8 @@ button:hover{border-color:var(--accent)}
 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.danger{color:var(--warn)}
-button,select,input,textarea,.menu>summary{outline:2px solid transparent;outline-offset:3px;transition:background-color .12s,border-color .12s,color .12s,transform .1s,outline-color .12s,outline-offset .12s}
+@media (forced-colors:none){button,select,input,textarea,.menu>summary{outline:2px solid transparent;outline-offset:3px}}
+button,select,input,textarea,.menu>summary{transition:background-color .12s,border-color .12s,color .12s,transform .1s,outline-color .12s,outline-offset .12s}
 button:active:not(:disabled),.menu>summary:active{transform:translateY(1px)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.menu>summary:focus-visible{outline-color:var(--sel);outline-offset:1px}
 .spacer{flex:1}
@@ -130,7 +131,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 dialog,dialog::backdrop{transition:opacity .15s ease-in,transform .15s ease-in,overlay .15s allow-discrete,display .15s allow-discrete}
 dialog:not([open]){opacity:0;transform:translateY(8px)}
 dialog:not([open])::backdrop{opacity:0}
-dialog[open]{transition-duration:.2s;transition-timing-function:ease-out}
+dialog[open],dialog[open]::backdrop{transition-duration:.2s;transition-timing-function:ease-out}
 @starting-style{dialog[open]{opacity:0;transform:translateY(8px)}dialog[open]::backdrop{opacity:0}}
 dialog::backdrop{background:rgba(10,20,14,.45)}
 dialog h3{font-family:var(--display);margin:0 0 8px;font-size:1.25rem}
@@ -164,7 +165,7 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
 #tour{position:fixed;inset:0;z-index:1000;pointer-events:none}
 .tour-dim{position:absolute;inset:0;background:var(--tour-dim)}
 .tour-dim.block{pointer-events:auto}
-.tour-hole,.tour-card{transition:left .25s ease-in-out,top .25s ease-in-out,width .25s ease-in-out,height .25s ease-in-out}
+.glide .tour-hole,.glide .tour-card{transition:left .25s ease-in-out,top .25s ease-in-out,width .25s ease-in-out,height .25s ease-in-out}
 .tour-hole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px var(--tour-dim);pointer-events:none}
 .tour-hole::after{content:"";position:absolute;inset:0;border-radius:10px;border:2px solid var(--accent);}
 .tour-arrow{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;overflow:visible}
@@ -568,7 +569,7 @@ const svg = $("plan");
 const statusEl = $("status");
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
 const fx=(el,kf,ms,o)=>{ if(!calm.matches&&el.animate) el.animate(kf,{duration:ms,easing:"ease-out",...o}); }; // one-shot fade/slide; instant under reduced motion
-function setStatus(t,cls){fx(statusEl,{opacity:[0,1],transform:["translateY(4px)","none"]},200);statusEl.textContent=t;statusEl.className="status"+(cls?" "+cls:"");}
+function setStatus(t,cls){if(t!==statusEl.textContent) fx(statusEl,{opacity:[0,1],transform:["translateY(4px)","none"]},200);statusEl.textContent=t;statusEl.className="status"+(cls?" "+cls:"");}
 
 function touched(){
   plan.updatedAt=Date.now();
@@ -2124,6 +2125,7 @@ function tourGo(d){
   if(n<0) return;
   tourIdx=n; enterStep();
 }
+let tourGlideT=0;
 function enterStep(){
   clearTimeout(tourAutoT);
   const st=STEPS[tourIdx];
@@ -2133,7 +2135,9 @@ function enterStep(){
   renderAll();
   if(st.enter) sf(st.enter);
   tourDone=!!st.done&&sf(st.done,false); // already done when we arrive (e.g. coming Back): no auto-advance
+  tourEl.classList.add("glide"); clearTimeout(tourGlideT); tourGlideT=setTimeout(()=>tourEl.classList.remove("glide"),300); // slide only on a step change; tracking a moving target stays instant
   renderCard(); tourKeyKey=""; layout(); ensureVisible(); tourKeyKey="";
+  if(!tourPath.hidden) fx(tourPath,{opacity:[0,1]},200,{delay:150,fill:"backwards"});
   const nb=tourCard.querySelector(".tour-next"); if(nb) nb.focus({preventScroll:true});
 }
 const IC=d=>`<svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -2225,7 +2229,7 @@ function layout(){
         let tx=b[0]-q[0], ty=b[1]-q[1]; const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
         const e=[b[0]-tx*4,b[1]-ty*4];
         tourPath.setAttribute("d",`M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${q[0].toFixed(1)},${q[1].toFixed(1)} ${e[0].toFixed(1)},${e[1].toFixed(1)}`);
-        show=true; fx(tourPath,{opacity:[0,1]},200,{delay:150,fill:"backwards"});
+        show=true;
       }
     }
   }
