@@ -1,0 +1,1728 @@
+<title>Land in Motion Puzzle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drafting-table tool — piece list left, sheet in the middle, inspector right; stacks to one column on phones */
+:root{
+  --bg:#f3f5f0; --panel:#ffffff; --sheet:#fbfcf9; --ink:#173a28; --muted:#5d6f63; --line:#d5ddd2; --grid:#e3e9df; --grid2:#cbd6c6;
+  --accent:#2f6b47; --accent-ink:#ffffff; --warn:#b5473a; --ok:#2f7d4f; --sel:#1c5fa8;
+  --piece-ink:#163423; --halo:rgba(255,255,255,.85); --halo-sheet:rgba(251,252,249,.9);
+  --ctx-parcel:#c9d6c4; --ctx-house:#8a8f8b; --plot-line:#8a2a2a; --tour-dim:rgba(14,28,20,.45);
+  --display:"Newsreader",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111a15; --panel:#17231c; --sheet:#141f19; --ink:#e4ede5; --muted:#9aab9f; --line:#2c3d33; --grid:#1d2b23; --grid2:#2a3c31;
+  --accent:#7cc495; --accent-ink:#0f1f16; --warn:#e58072; --ok:#7cc495; --sel:#7fb4f0; --halo:rgba(255,255,255,.7); --halo-sheet:rgba(20,31,25,.9); --ctx-parcel:#24352b; --ctx-house:#6b716d; --plot-line:#e07b6f; --tour-dim:rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111a15; --panel:#17231c; --sheet:#141f19; --ink:#e4ede5; --muted:#9aab9f; --line:#2c3d33; --grid:#1d2b23; --grid2:#2a3c31;
+  --accent:#7cc495; --accent-ink:#0f1f16; --warn:#e58072; --ok:#7cc495; --sel:#7fb4f0; --halo:rgba(255,255,255,.7); --halo-sheet:rgba(20,31,25,.9); --ctx-parcel:#24352b; --ctx-house:#6b716d; --plot-line:#e07b6f; --tour-dim:rgba(0,0,0,.6); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:.9rem}
+.status{margin-left:auto;font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.status.dirty{color:var(--warn)} .status.ok{color:var(--ok)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{color:var(--warn)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.spacer{flex:1}
+.foot{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.35;padding:0 4px}
+.about h3{margin:0 0 6px}.about h4{font-family:var(--display);margin:14px 0 4px;font-size:1rem}.about p,.about li{font-size:.84rem;line-height:1.45;margin:0 0 6px}.about ul{margin:0;padding-left:18px}.about{max-height:68vh;overflow:auto;padding-right:4px}
+dialog:has(.about){max-width:min(560px,92vw)}
+.main{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;gap:10px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.panel h2{font-family:var(--display);font-weight:600;font-size:1.1rem;margin:0;padding:10px 12px 6px}
+.list{overflow:auto;padding:0 8px 10px;flex:1}
+.search{margin:0 12px 8px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--sheet)}
+.grp{margin-top:8px}
+.grp-h{display:flex;align-items:center;gap:7px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 4px;font-weight:600}
+.sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
+.row{display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:6px;padding:4px 6px;background:transparent}
+.row:hover{background:var(--grid)}
+.row.sel{background:var(--grid);outline:1px solid var(--sel)}
+.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .a{font-family:var(--mono);font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag{font-family:var(--mono);font-size:.66rem;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.tag.tray{color:var(--warn);border-color:var(--warn)}
+.stagewrap{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:340px}
+svg#plan{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+svg#plan.panning{cursor:grabbing}
+.zoom{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));bottom:10px;display:flex;gap:4px}
+.zoom button{padding:4px 9px;font-family:var(--mono)}
+.segl{padding:6px 9px;color:var(--muted);font-size:.85rem;border-right:1px solid var(--line);display:inline-flex;align-items:center}
+.tip{position:absolute;left:0;top:0;z-index:5;max-width:260px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.22);pointer-events:none}
+.tip b{font-weight:600}.tip .tm{color:var(--muted);font-family:var(--mono);font-size:11.5px}.tip .tn{margin-top:3px;color:var(--muted)}
+.legend{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:.72rem;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.hint{position:absolute;left:10px;top:10px;font-size:.78rem;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:calc(100% - 20px)}
+.insp{padding:4px 12px 12px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.insp label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.insp input,.insp select,.insp textarea{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);text-transform:none;letter-spacing:0;font-weight:400;font-size:.9rem;color:var(--ink)}
+.insp textarea{min-height:56px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two label{min-width:0}.two input{width:100%;min-width:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.dims{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.empty{color:var(--muted);font-size:.88rem;line-height:1.45}
+.totals{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:.8rem}
+.trow{display:flex;align-items:center;gap:6px;padding:2px 0}
+.trow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .a{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.warnline{color:var(--warn);font-weight:600}
+.okline{color:var(--ok);font-weight:600}
+/* 3D view */
+.stack{position:absolute;inset:0;overflow:hidden;background:var(--sheet)}
+.gl{position:absolute;inset:0}
+.gl canvas{display:block;touch-action:none}
+.lbls{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--piece-ink);background:color-mix(in srgb,var(--panel) 88%,transparent);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo);padding:2px 6px;border-radius:4px;pointer-events:none;visibility:hidden}
+.stackctl{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
+.stackctl input{width:100px}
+.stackctl select{padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--sheet)}
+.stackctl button{padding:2px 9px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(520px,92vw);padding:18px}
+dialog::backdrop{background:rgba(10,20,14,.45)}
+dialog h3{font-family:var(--display);margin:0 0 8px;font-size:1.25rem}
+dialog textarea{width:100%;min-height:200px;font-family:var(--mono);font-size:.75rem;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink)}
+dialog .btns{justify-content:flex-end;margin-top:12px}
+dialog .fgrid{display:grid;gap:8px}
+dialog label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted)}
+dialog input,dialog select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+dialog:has(.syncp){max-width:min(980px,94vw)}
+.syncp .swrap{overflow-x:auto;margin:8px 0}
+.syncp table{border-collapse:collapse;width:100%;font-size:.82rem}
+.syncp th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--line)}
+.syncp td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.syncp td .btns{justify-content:flex-start;margin:0}
+.syncp .sline{margin:6px 0}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:600;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.matches{color:var(--ok);border-color:var(--ok)}
+.chip.differs,.chip.off,.chip.none{color:var(--warn);border-color:var(--warn)}
+.sitebox{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.blist{margin:0;padding-left:18px;font-size:.85rem}
+@media (max-width:640px){
+  .syncp thead{display:none}
+  .syncp table,.syncp tbody,.syncp tr,.syncp td{display:block}
+  .syncp tr{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:4px 0}
+  .syncp td{border:0;padding:3px 10px}
+  .syncp td[data-l]:not([data-l=""])::before{content:attr(data-l) ": ";color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+}
+.seg:has(#importFile:disabled){opacity:.5;cursor:not-allowed!important}
+/* Guided tutorial */
+#tour{position:fixed;inset:0;z-index:1000;pointer-events:none}
+.tour-dim{position:absolute;inset:0;background:var(--tour-dim)}
+.tour-dim.block{pointer-events:auto}
+.tour-hole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px var(--tour-dim);pointer-events:none}
+.tour-hole::after{content:"";position:absolute;inset:0;border-radius:10px;border:2px solid var(--accent);animation:tourPulse 1.6s ease-in-out infinite}
+@keyframes tourPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tour-arrow{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;overflow:visible}
+.tour-card{position:fixed;left:0;top:0;width:340px;max-width:calc(100vw - 24px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.3);padding:14px 16px 12px;pointer-events:auto;font-size:14px;line-height:1.45}
+.tour-card.sheet{left:16px!important;right:16px;top:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px));width:auto;max-width:none;max-height:58vh;overflow:auto}
+.tour-step{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tour-title{font-family:var(--display);font-size:1.25rem;font-weight:600;margin:2px 26px 6px 0;line-height:1.2}
+.tour-text{margin:0 0 8px}
+.tour-do{background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid var(--accent);border-radius:10px;padding:7px 10px;font-weight:500;margin:4px 0 8px}
+.tour-ok{color:var(--ok);font-weight:600;margin:4px 0 8px}
+.tour-never{display:flex;flex-direction:row;gap:8px;align-items:center;margin:6px 0 8px;font-size:.85rem;color:var(--muted)}
+.tour-btns{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:6px}
+.tour-btns .tour-skip{margin-right:auto}
+.tour-skip{border:0;background:transparent;color:var(--muted);text-decoration:underline;padding:4px 2px;font-size:.8rem}
+.tour-x{position:absolute;right:8px;top:8px;border:0;background:transparent;font-size:1.3rem;line-height:1;padding:2px 8px;color:var(--muted)}
+.tour-next.muted{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
+@media (max-width:639px){body.tour-open .app{padding-bottom:300px}}
+@media (prefers-reduced-motion:reduce){.tour-hole::after{animation:none}}
+@media (max-width:980px){
+  .app{height:auto}
+  .main{grid-template-columns:1fr}
+  .stagewrap{height:62vh;order:-1}
+  .panel.lib .list{max-height:300px}
+}
+
+.menu{position:relative}
+.menu>summary{list-style:none;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap;user-select:none}
+.menu>summary::-webkit-details-marker{display:none}
+.menu>summary::after{content:" ▾";color:var(--muted)}
+.menu[open]>summary,.menu>summary:hover{border-color:var(--accent)}
+.menu>summary:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.menu-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:200px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menu.right .menu-pop{left:auto;right:0}
+.menu-pop>button,.menu-pop>.mbtn{text-align:left;width:100%}
+.menu-pop .seg{align-self:flex-start}
+.mbtn{display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.mbtn:hover{border-color:var(--accent)}
+.mbtn:focus-within{outline:2px solid var(--sel);outline-offset:1px}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Land in Motion Puzzle</h1>
+    <span class="sub">Seven programmes, every room at true m², fitted into frames across levels</span>
+    <span class="status" id="status">Loading…</span>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="levelTabs" role="tablist" aria-label="Levels"></div>
+    <button id="addLevel" title="Add a level">+ Level</button>
+    <div class="seg" aria-label="View">
+      <button id="vPlan" aria-pressed="true">Plan</button>
+      <button id="vStack" aria-pressed="false">3D</button>
+    </div>
+    <details class="menu" id="viewMenu"><summary>View</summary><div class="menu-pop" role="group" aria-label="Display options">
+      <button id="tGhost" aria-pressed="true" title="Show the level below faintly">Level below</button>
+      <button id="tLinks" aria-pressed="true" title="Show programme relationships on the site level">Links</button>
+      <button id="tSite" aria-pressed="true" title="Show the plot and land uses faintly under the building levels">Site underlay</button>
+      <div class="seg" role="group" aria-label="Text size"><span class="segl">Text</span><button id="tS" aria-pressed="false" title="Small text">S</button><button id="tM" aria-pressed="true" title="Medium text">M</button><button id="tL" aria-pressed="false" title="Large text">L</button></div>
+    </div></details>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="addPiece">+ Space</button>
+    <span id="pluginBar" style="display:contents"></span>
+    <button id="syncBtn" title="See how the site and the buildings agree">Site ↔ Buildings</button>
+    <span class="spacer"></span>
+    <button id="helpBtn" aria-label="Open the tutorial" title="Open the tutorial" disabled>? Help</button>
+    <details class="menu right" id="fileMenu"><summary>File</summary><div class="menu-pop" id="fileMenuPop">
+      <button id="exportBtn" title="Download your layout as a file you can send">Export layout file</button>
+      <label class="mbtn"><span>Import layout file</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button id="aboutBtn" title="What this tool is, how your data is handled, and who made the parts">About, credits &amp; privacy</button>
+      <button id="resetBtn" class="danger" title="Go back to the starting layout">Reset to the A1 programme</button>
+    </div></details>
+    <button id="saveBtn" class="primary">Save</button>
+  </div>
+
+  <div class="main">
+    <section class="panel lib" aria-label="Spaces">
+      <h2>Spaces</h2>
+      <input class="search" id="search" type="search" placeholder="Filter rooms or programmes">
+      <div class="list" id="list"></div>
+    </section>
+
+    <section class="stagewrap" id="stagewrap">
+      <svg id="plan" aria-label="Plan canvas"></svg>
+      <div class="hint" id="hint">Drag pieces into the dashed frames. Corner handle reshapes, Shape (right) makes hollow, L, U or round pieces; area always stays fixed. R rotates.</div>
+      <div class="legend" id="scaleLegend"></div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
+      <div class="stack" id="stack" hidden>
+        <div class="gl" id="glHost"></div>
+        <div class="lbls" id="glLbls"></div>
+        <div class="stackctl">
+          <label>Show <select id="stackWhat"><option value="b">Buildings</option><option value="s">Site</option><option value="sb">Site + buildings</option></select></label>
+          <label>Spread <input id="gap" type="range" min="0" max="12" step="0.5" value="0"></label>
+          <label>Floor height <input id="floorH" type="range" min="2.6" max="5" step="0.1" value="3.2"></label>
+          <button id="glFit">Fit</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Inspector">
+      <h2 id="inspTitle">Selected</h2>
+      <div class="insp" id="insp"></div>
+      <div class="totals" id="totals"></div>
+    </section>
+  </div>
+  <footer class="foot">Indicative design study — not for construction or professional advice. Check local regulations.</footer>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<div id="tour" hidden>
+  <div class="tour-dim"></div>
+  <div class="tour-hole" hidden></div>
+  <svg class="tour-arrow" aria-hidden="true"><defs><marker id="tourHead" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M2,2 L12,7 L2,12 z" fill="var(--accent)"/></marker></defs><path class="tour-line" d="" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" marker-end="url(#tourHead)" hidden/></svg>
+  <div class="tour-card" role="dialog" aria-live="polite" aria-label="Tutorial"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+"use strict";
+// ---------- programme data (from the A1 panels) ----------
+const PROG = {
+  A:{name:"A / Outdoor market",c:"#c7d8a3"}, B:{name:"B / Indoor market",c:"#dcc6a0"},
+  C:{name:"C / Farmer housing",c:"#e8bca6"}, D:{name:"D / Nursery",c:"#a7d3bb"},
+  E:{name:"E / Workshop",c:"#cfb48a"}, F1:{name:"F1 / Daily resident food",c:"#a3c98c"},
+  F2:{name:"F2 / Orchard + events",c:"#86b077"}, F3:{name:"F3 / Material trials",c:"#c4b475"},
+  G:{name:"G / Study centre",c:"#a9c6dc"}, W:{name:"Water + maintenance",c:"#93cbd8"},
+  R:{name:"Routes + services",c:"#cdd0c8"}, L:{name:"Landscape + reserve",c:"#dfe7d2"}
+};
+const LINKS = [["G","D"],["G","F1"],["D","F1"],["F3","E"],["C","A"],["E","A"],["W","F1"]];
+const SITE = {"outline":[[5.01,3.33],[6.19,0.93],[8.09,0.0],[43.15,0.93],[78.93,2.86],[114.7,4.04],[137.39,5.22],[140.36,7.26],[141.89,9.77],[141.68,30.52],[141.89,54.38],[141.89,77.03],[140.71,78.93],[137.96,80.0],[135.6,83.22],[133.81,88.37],[131.41,89.8],[102.79,91.09],[67.01,91.59],[31.23,92.31],[7.37,92.77],[3.33,91.95],[0.47,89.55],[0.0,85.37],[1.43,66.3],[2.61,42.43],[3.22,24.54],[4.4,9.05]],"retained":[[116.49,52.45],[124.01,52.81],[123.79,62.36],[116.28,61.9]],"internal":[[[16.31,3.08],[13.35,44.83],[10.13,79.43],[13.35,85.37],[18.1,87.15],[43.15,85.37],[67.01,84.18],[72.99,81.79],[75.13,77.03],[76.06,45.44],[77.49,4.29]],[[16.31,3.08],[46.73,2.15],[77.49,4.29]],[[46.73,2.15],[43.4,44.83],[40.18,85.97]],[[13.09,44.83],[43.15,44.83],[76.06,45.44]],[[77.49,4.29],[90.88,6.08],[102.79,7.87],[112.91,12.63],[115.92,14.06],[117.71,7.26],[133.81,10.84],[134.38,9.05],[138.57,10.23]],[[90.88,6.08],[89.66,46.98],[88.48,77.03],[90.88,81.22],[94.45,83.0],[114.7,82.4],[131.41,80.86]],[[89.66,46.98],[137.39,46.98]],[[138.57,10.23],[136.42,68.69],[132.02,69.27],[131.41,82.4],[108.76,88.37],[78.93,87.76],[10.95,93.95],[-1.57,90.16]],[[75.6,54.02],[84.65,53.52],[87.05,61.54],[75.6,63.18]],[[3.79,61.9],[11.56,61.29]]],"context":[{"kind":"parcel","points":[[-70.73,-67.87],[-22.43,-66.8],[-24.22,-30.3],[-40.32,-27.44],[-65.37,-26.73],[-68.94,-43.9]]},{"kind":"parcel","points":[[-24.22,-60.71],[54.49,-56.06],[131.41,-52.49],[140.36,-49.98],[141.43,-12.41],[136.78,-3.47],[131.41,1.9],[88.48,-1.68],[6.19,-2.4],[6.91,-26.73],[-24.22,-30.3]]},{"kind":"parcel","points":[[-68.94,-43.9],[-38.53,-27.44],[-40.32,-12.41],[-32.45,14.42],[-68.94,18.0]]},{"kind":"parcel","points":[[-38.53,-26.73],[6.91,-27.44],[5.47,-1.68],[2.61,15.49],[-30.3,16.21],[-40.32,-12.41]]},{"kind":"parcel","points":[[-69.66,18.0],[-11.7,16.92],[-11.7,46.62],[-0.25,49.12],[-1.68,59.14],[-71.81,69.16]]},{"kind":"parcel","points":[[-13.49,18.0],[2.61,16.21],[0.82,46.62],[-13.49,47.69]]},{"kind":"parcel","points":[[-71.81,72.74],[-1.68,59.14],[-0.25,63.43],[-12.41,93.13],[-30.3,150.37],[-49.27,150.73],[-61.79,150.37],[-72.52,120.68]]},{"kind":"parcel","points":[[-18.85,97.78],[31.23,95.99],[47.33,134.27],[-18.85,142.14]]},{"kind":"parcel","points":[[33.02,101.36],[70.59,99.21],[76.67,102.07],[77.74,128.91],[47.33,133.56]]},{"kind":"parcel","points":[[90.98,99.21],[134.99,95.99],[139.28,103.86],[138.57,127.12],[116.38,133.56],[93.84,130.7]]},{"kind":"parcel","points":[[130.7,-51.77],[141.43,-52.49],[141.43,-41.04],[130.7,-41.04]]},{"kind":"parcel","points":[[127.83,0.11],[138.57,-5.97],[146.44,-2.4],[142.86,10.84],[136.78,5.47]]},{"kind":"house","points":[[-68.23,-13.13],[-62.5,-13.13],[-61.07,-9.55],[-64.65,-8.84],[-64.65,-4.19],[-68.23,-4.19]]},{"kind":"house","points":[[-66.44,2.25],[-58.93,2.25],[-57.85,14.06],[-65.37,14.78]]},{"kind":"house","points":[[-29.59,18.71],[-23.86,19.43],[-24.22,22.65],[-29.95,21.93]]},{"kind":"house","points":[[-10.63,4.4],[-3.47,4.4],[-2.04,15.85],[-9.55,16.57]]},{"kind":"house","points":[[1.18,14.06],[5.12,14.06],[5.12,19.79],[1.18,19.79]]},{"kind":"house","points":[[-4.19,22.65],[-0.25,22.65],[-0.25,25.87],[-4.19,25.87]]},{"kind":"house","points":[[-3.47,28.37],[-0.25,28.37],[-0.25,32.31],[-3.47,32.31]]},{"kind":"house","points":[[135.35,-51.77],[141.43,-51.77],[141.07,-43.54],[136.78,-42.83],[136.42,-48.19],[135.35,-48.19]]},{"kind":"house","points":[[131.41,-7.41],[138.92,-4.54],[134.63,-0.25],[131.41,3.69],[127.12,2.97]]},{"kind":"house","points":[[18.71,110.3],[24.08,110.3],[25.51,113.52],[30.52,113.88],[30.52,120.68],[23.72,121.75],[19.07,121.39]]},{"kind":"house","points":[[105.65,108.51],[109.23,108.51],[110.66,112.09],[112.81,112.09],[112.81,118.17],[109.94,119.25],[109.23,122.82],[106.72,122.11],[106.72,114.6],[104.58,113.88]]},{"kind":"house","points":[[-57.14,145.36],[-51.77,145.36],[-51.77,149.3],[-57.14,149.3]]}]};
+const ptIn=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
+const ptsAttr=p=>p.map(q=>q.join(",")).join(" ");
+function siteBackdrop(ppm){
+  let s=`<g pointer-events="none">`;
+  for(const c of SITE.context) s+=`<polygon points="${ptsAttr(c.points)}" fill="${c.kind==="house"?"var(--ctx-house)":"var(--ctx-parcel)"}" stroke="var(--sheet)" stroke-width="${1.5/ppm}"/>`;
+  s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="var(--sheet)"/>`;
+  for(const l of SITE.internal) s+=`<polyline points="${ptsAttr(l)}" fill="none" stroke="var(--grid2)" stroke-width="${1/ppm}"/>`;
+  s+=`<polygon points="${ptsAttr(SITE.retained)}" fill="var(--ctx-house)" stroke="var(--ink)" stroke-width="${1/ppm}"/>`;
+  const rc=SITE.retained.reduce((a,p)=>[a[0]+p[0]/SITE.retained.length,a[1]+p[1]/SITE.retained.length],[0,0]);
+  s+=`<text x="${rc[0]}" y="${rc[1]+16/ppm}" font-size="${10.5/ppm}" text-anchor="middle" style="fill:var(--ink);font-family:var(--body);font-weight:600;paint-order:stroke;stroke:var(--halo-sheet, var(--sheet));stroke-width:${3/ppm}px">Retained building</text>`;
+  s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="none" stroke="var(--plot-line)" stroke-width="${2/ppm}" stroke-dasharray="${7/ppm} ${4/ppm}"/>`;
+  return s+`</g>`;
+}
+function plotFill(lv){const ps=plan.items.filter(i=>i.level===lv&&i.kind==="piece"&&ptIn(i.x+i.w/2,i.y+i.h/2,SITE.outline));return {sum:ps.reduce((a,p)=>a+p.area,0),n:ps.length};}
+const DEFAULT_LEVELS = [
+  {id:"site",name:"Site",kind:"site"},
+  {id:"g",name:"Ground",kind:"floor"},
+  {id:"u",name:"Upper",kind:"floor"}
+];
+// cluster: key links ground/upper frames so they stack on the same footprint
+const CLUSTERS = [
+  {level:"site",key:"plot",prog:"L",frame:null,fname:"Land uses: drag onto the plot",rooms:[
+    ["Daily resident food",2000,"1,500 m² net beds + 500 paths","F1"],["Orchard + event beds",3000,"2,800 orchard + 200 event beds","F2"],
+    ["Material trials",1000,"Straw, bamboo, timber, binders","F3"],["Nursery: covered + open",400,"","D"],
+    ["Housing: homes + gardens",420,"120 roof + 300 outdoors","C"],["Markets: indoor + outdoor",588.3,"500 court + 88.3 retained","A"],
+    ["Study centre footprint",240,"","G"],["Workshop footprint",160,"","E"],["Water + maintenance reserve",400,"Canal, pond, maintenance routes","W"],
+    ["Main routes + services",1200,"","R"],["Landscape + future reserve",2921.7,"Held for surveyed constraints","L"]]},
+  {level:"g",key:"study",prog:"G",frame:[12,20],fname:"Study centre ground (12 × 20 m)",rooms:[
+    ["Teaching classroom",40,"16 learners"],["Practical teaching studio",30,"10 learners"],["Wet observation lab",25,"6 learners"],
+    ["Dry observation area",15,"4 learners"],["Seed / sample preparation",15,"2 workers"],["Wash + utility",10,"1–2 workers"],
+    ["Tutor / coordinator office",12,"2 staff"],["Staff work / meeting",8,"3 staff"],["Seed / sample store",6,"1 worker"],
+    ["Teaching tools store",9,"1 worker"],["Accessible WC",5,"Layout to be tested"],["WC",5,""],["WC",5,""],
+    ["Stair + lift",18,"Vertical core"],["Passages + entry",17,"Circulation"],["Walls / service zones",20,"No occupancy"]]},
+  {level:"u",key:"study",prog:"G",frame:[12,10],fname:"Study centre upper (120 m²)",rooms:[
+    ["Reading / study room",24,"8 readers"],["Reference archive",6,"1–2 readers"],["Seminar / meeting room",26,"12 learners"],
+    ["Research workroom",18,"3 researchers"],["WC room 1",5,""],["WC room 2",5,""],["Stair + lift",18,"Continues the core"],
+    ["Landing / short passage",6,""],["Walls / service zones",12,"No occupancy"]]},
+  {level:"g",key:"mktB",prog:"B",frame:[8.2,10.77],fname:"Retained market (8.20 × 10.77 m)",rooms:[
+    ["Six stall / table zones",24,"6 vendors"],["Customer browsing",16,"8 visitors"],["Packing / demo",10,"2 workers"],
+    ["Dry produce storage",8,"1 worker"],["Preparation + wash",8,"1–2 workers"],["WC",5,"Accessible layout to be tested"],
+    ["Entrance / circulation",8,""],["Walls / service zones",9.314,"Existing walls"]]},
+  {level:"g",key:"mktA",prog:"A",frame:[20,25],fname:"Outdoor market court (500 m²)",rooms:[
+    ["12 flexible stall pitches",120,"12 vendors, 12 × 10 m²"],["Customer aisles + entry",180,"Keep clear of stalls"],
+    ["Demonstration / event pad",80,"15 learners"],["Seating + waiting",80,"20 seated"],["Temporary unloading bay",40,"Before opening only"]]},
+  {level:"g",key:"h1",prog:"C",frame:[6,7.5],fname:"Home 1 ground (45 m²)",rooms:[
+    ["Living + dining",18,"4 residents"],["Kitchen",8,"1–2 cooks"],["WC + basin",4,""],["Laundry + storage",3,""],["Stair / walls / route",12,""]]},
+  {level:"u",key:"h1",prog:"C",frame:[6,7.5],fname:"Home 1 upper (45 m²)",rooms:[
+    ["Bedroom 1",13,"2 residents"],["Bedroom 2",13,"2 residents"],["Bathroom",4,""],["Stair / landing / walls",15,""]]},
+  {level:"g",key:"h2",prog:"C",frame:[5,7.5],fname:"Home 2 ground (37.5 m²)",rooms:[
+    ["Living + dining",14,"3 residents"],["Kitchen",7,"1 cook"],["WC + basin",2.5,""],["Laundry + storage",3,""],["Stair / walls / route",11,""]]},
+  {level:"u",key:"h2",prog:"C",frame:[5,7.5],fname:"Home 2 upper (37.5 m²)",rooms:[
+    ["Double bedroom",12,"2 residents"],["Single bedroom",10,"1 resident"],["Bathroom",3.5,""],["Stair / landing / walls",12,""]]},
+  {level:"g",key:"h3",prog:"C",frame:[5,7.5],fname:"Home 3 ground (37.5 m²)",rooms:[
+    ["Living + dining",14,"3 residents"],["Kitchen",7,"1 cook"],["WC + basin",2.5,""],["Laundry + storage",3,""],["Stair / walls / route",11,""]]},
+  {level:"u",key:"h3",prog:"C",frame:[5,7.5],fname:"Home 3 upper (37.5 m²)",rooms:[
+    ["Double bedroom",12,"2 residents"],["Single bedroom",10,"1 resident"],["Bathroom",3.5,""],["Stair / landing / walls",12,""]]},
+  {level:"g",key:"hout",prog:"C",frame:null,fname:"Housing outdoors (300 m²)",rooms:[
+    ["Terraces",90,""],["Shared seating",60,""],["Paths",90,""],["Planting",60,""]]},
+  {level:"g",key:"nHead",prog:"D",frame:[5,8],fname:"Nursery headhouse (40 m²)",rooms:[
+    ["Sowing workroom",12,"2 workers"],["Seed + records",8,"1 worker"],["Tools + supplies",10,"1 worker"],["Wash point",5,""],["Route + walls",5,""]]},
+  {level:"g",key:"nGreen",prog:"D",frame:[10,10],fname:"Greenhouse (100 m²)",rooms:[
+    ["Greenhouse benches",70,"Protected propagation"],["Greenhouse aisles",30,"Access + ventilation"]]},
+  {level:"g",key:"nOpen",prog:"D",frame:[13,20],fname:"Nursery open area (260 m²)",rooms:[
+    ["Hardening benches",130,"Acclimatise plants"],["Trial plants",40,"Small groups"],["Teaching apron",30,"10 learners"],["Service access",60,"Trays, soil, water"]]},
+  {level:"g",key:"shop",prog:"E",frame:[10,16],fname:"Workshop (10 × 16 m)",rooms:[
+    ["Wood / bamboo benches",35,"3 makers"],["Assembly + repair",20,"3 makers"],["Dry timber / pole store",20,"1 worker"],
+    ["Dry fibre / ingredient store",10,"1 worker"],["Farm shop + pickup",20,"4 visitors"],["Wet preparation / wash",10,"1 worker"],
+    ["Binder experiment bench",5,"1 researcher"],["WC",5,""],["Office + records",10,"1–2 staff"],["Internal circulation",15,""],["Walls + service",10,"No occupancy"]]}
+];
+
+const r1 = v => Math.round(v*10)/10;
+const r2 = v => Math.round(v*100)/100;
+const snap = v => Math.round(v*2)/2;
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = v => (Math.round(v*10)/10).toLocaleString("en-GB",{maximumFractionDigits:1});
+let idc = 1; const nid = () => "s"+(Date.now().toString(36))+(idc++);
+
+function shelfPack(rooms, x0, y0, width){
+  let x=x0, y=y0, rowH=0; const out=[]; const gap=0.6;
+  const sorted = rooms.map((r,i)=>({r,i})).sort((a,b)=>b.r[1]-a.r[1]);
+  for(const {r} of sorted){
+    const s = Math.max(1, snap(Math.sqrt(r[1])));
+    const w=s, h=r[1]/w;
+    if(x>x0 && x+w>x0+width){ x=x0; y+=rowH+gap; rowH=0; }
+    out.push({r,x,y,w,h}); x+=w+gap; rowH=Math.max(rowH,h);
+  }
+  return {out, bottom:y+rowH};
+}
+function seed(){
+  const items=[]; const origins={};
+  const rowsMax={site:400,g:95,u:95}; const cursor={};
+  for(const cl of CLUSTERS){
+    const area = cl.rooms.reduce((s,r)=>s+r[1],0);
+    const fw = cl.frame?cl.frame[0]:0, fh = cl.frame?cl.frame[1]:0;
+    const width = Math.max(fw, snap(Math.sqrt(area)*1.35));
+    let ox, oy;
+    if(cl.key==="plot"){ ox=150; oy=4; }
+    else if(cl.level==="u" && origins[cl.key]){ [ox,oy]=origins[cl.key]; }
+    else{
+      const c = cursor[cl.level] || (cursor[cl.level]={x:0,y:cl.level==="site"?0:110,rowH:0});
+      if(c.x>0 && c.x+width>rowsMax[cl.level]){ c.x=0; c.y+=c.rowH+12; c.rowH=0; }
+      ox=c.x; oy=c.y;
+      const est = fh + 2 + Math.ceil(area/width) + cl.rooms.length*0.6 + 6;
+      c.x+=width+12; c.rowH=Math.max(c.rowH,est);
+      origins[cl.key]=[ox,oy];
+    }
+    if(cl.frame) items.push({id:nid(),kind:"frame",name:cl.fname,prog:cl.prog,w:fw,h:fh,area:fw*fh,x:ox,y:oy,level:cl.level,note:""});
+    const top = cl.frame? oy+fh+2.5 : oy;
+    if(!cl.frame) items.push({id:nid(),kind:"label",name:cl.fname,prog:cl.prog,w:width,h:1,area:0,x:ox,y:oy-(cl.level==="site"?5:1.2),level:cl.level,note:""});
+    const p = shelfPack(cl.rooms, ox, top, width);
+    for(const q of p.out){
+      items.push({id:nid(),kind:"piece",name:q.r[0],prog:q.r[3]||cl.prog,area:q.r[1],w:q.w,h:q.h,x:q.x,y:q.y,level:cl.level,note:q.r[2]||"",group:cl.fname});
+    }
+  }
+  const out={version:1,updatedAt:0,levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items};
+  autoLink(out); return out;
+}
+// Link every unlinked building frame to the site footprint of its programme (A and B share the market footprint).
+// Works on a plan object only, so it is safe to call before the app state exists.
+const LINKPROG={A:"A",B:"A",C:"C",D:"D",E:"E",G:"G"};
+function autoLink(p){
+  const siteIds=new Set(p.levels.filter(l=>l.kind==="site").map(l=>l.id)); if(!siteIds.size) return;
+  const best={};
+  for(const i of p.items) if(i.kind==="piece"&&siteIds.has(i.level)&&(!best[i.prog]||i.area>best[i.prog].area)) best[i.prog]=i;
+  for(const f of p.items){
+    if(f.kind!=="frame"||f.link!==undefined||!f.level||siteIds.has(f.level)) continue;
+    const sp=best[LINKPROG[f.prog]]; if(sp) f.link=sp.id;
+  }
+}
+
+// ---------- state ----------
+let plan = seed();
+let ui = {textScale:1, level:"g", view:"plan", sel:null, ghost:true, links:true, siteUnder:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
+const hist=[];
+const pushHist=()=>{hist.push(JSON.stringify(plan)); if(hist.length>60) hist.shift();};
+const byId = id => plan.items.find(i=>i.id===id);
+const levelOf = id => plan.levels.find(l=>l.id===id);
+
+const $ = id => document.getElementById(id);
+const svg = $("plan");
+const statusEl = $("status");
+function setStatus(t,cls){statusEl.textContent=t;statusEl.className="status"+(cls?" "+cls:"");}
+
+function touched(){
+  plan.updatedAt=Date.now();
+  if(ui.tour){ setStatus("Tutorial: sample project, not saved"); schedule(); return; } // the tutorial never touches the real project
+  ui.dirty=true;
+  setStatus("Unsaved changes","dirty");
+  try{localStorage.setItem("lim-draft",JSON.stringify(plan));}catch(e){}
+  schedule();
+}
+
+// ---------- view math ----------
+function levelBounds(lv){
+  const its = plan.items.filter(i=>i.level===lv);
+  if(!its.length) return {x:0,y:0,w:40,h:30};
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const i of its){x0=Math.min(x0,i.x);y0=Math.min(y0,i.y-4);x1=Math.max(x1,i.x+i.w);y1=Math.max(y1,i.y+i.h);}
+  if(levelOf(lv)?.kind==="site"){x0=Math.min(x0,0);y0=Math.min(y0,0);x1=Math.max(x1,141.9);y1=Math.max(y1,92.8);}
+  return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+function fitView(lv){
+  const b=levelBounds(lv); const r=svg.getBoundingClientRect();
+  if(ui.siteUnder&&!ui.tour&&levelOf(lv)?.kind==="floor"&&plan.levels.some(l=>l.kind==="site")){ // show the plot under the buildings
+    const x1=Math.max(b.x+b.w,141.9), y1=Math.max(b.y+b.h,92.8), x0=Math.min(b.x,0), y0=Math.min(b.y,0); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; }
+  const W=r.width||800,H=r.height||500;
+  const ppm=Math.max(0.5,Math.min((W-60)/b.w,(H-130)/b.h,120));
+  ui.views[lv]={cx:b.x+b.w/2, cy:b.y+b.h/2-30/ppm, ppm};
+}
+function view(){ if(!ui.views[ui.level]) fitView(ui.level); return ui.views[ui.level]; }
+function vb(){
+  const v=view(); const r=svg.getBoundingClientRect(); const W=r.width||800,H=r.height||500;
+  return {x:v.cx-W/2/v.ppm, y:v.cy-H/2/v.ppm, w:W/v.ppm, h:H/v.ppm, ppm:v.ppm};
+}
+function toWorld(e){ const b=vb(); const r=svg.getBoundingClientRect(); return {x:b.x+(e.clientX-r.left)/b.ppm, y:b.y+(e.clientY-r.top)/b.ppm}; }
+
+// ---------- shapes (net area always equals the programme m²) ----------
+const SHAPES={rect:"Rectangle",hollow:"Hollow rectangle (courtyard)",L:"L-shape",U:"U-shape",circle:"Circle / ellipse"};
+const VOIDN={hollow:"courtyard",L:"empty corner",U:"open bay",circle:"corners outside curve",rect:""};
+const usesT=sh=>sh==="hollow"||sh==="L"||sh==="U";
+function dims0(i){const odd=(i.rot||0)%2===1; return odd?[i.h,i.w]:[i.w,i.h];}
+function armD(sh,W,H,t){ if(sh==="hollow") return t*Math.min(W,H)/2; if(sh==="L") return t*Math.min(W,H); if(sh==="U") return t*Math.min(W/2,H); return 0; }
+function netOf(sh,W,H,t){
+  const d=armD(sh,W,H,t);
+  if(sh==="hollow") return W*H-Math.max(0,W-2*d)*Math.max(0,H-2*d);
+  if(sh==="L") return W*H-(W-d)*(H-d);
+  if(sh==="U") return W*H-(W-2*d)*(H-d);
+  if(sh==="circle") return Math.PI/4*W*H;
+  return W*H;
+}
+const T=i=>i.t??0.4;
+const FL=i=>Math.max(1,Math.min(6,i.floors|0||1));
+const fpArea=i=>i.area/FL(i);
+function net(i){const [W,H]=dims0(i); return netOf(i.shape||"rect",W,H,T(i));}
+function voidArea(i){return i.w*i.h-net(i);}
+function rescale(i){const n=net(i); if(n<=0) return; const k=Math.sqrt(fpArea(i)/n); const cx=i.x+i.w/2,cy=i.y+i.h/2; i.w*=k; i.h*=k; i.x=cx-i.w/2; i.y=cy-i.h/2;}
+function solveH(i,w){ // keep width w, find height so net area == programme area
+  let lo=0.02,hi=Math.max(1,fpArea(i)*4/w+w*4); const o={...i,w};
+  for(let k=0;k<60;k++){const m=(lo+hi)/2; o.h=m; if(net(o)<fpArea(i)) lo=m; else hi=m;}
+  return (lo+hi)/2;
+}
+function mapPt(i,x,y){const [W0,H0]=dims0(i); const r=(i.rot||0)%4;
+  const p=r===0?[x,y]:r===1?[H0-y,x]:r===2?[W0-x,H0-y]:[y,W0-x]; return [i.x+p[0],i.y+p[1]];}
+function mapRect(i,[x,y,w,h]){const a=mapPt(i,x,y),b=mapPt(i,x+w,y+h);
+  return {x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(a[0]-b[0]),h:Math.abs(a[1]-b[1])};}
+function geom(i){
+  const sh=i.shape||"rect"; const [W,H]=dims0(i); const d=armD(sh,W,H,T(i));
+  let polys,rects;
+  if(sh==="hollow"){polys=[[[0,0],[W,0],[W,H],[0,H]],[[d,d],[W-d,d],[W-d,H-d],[d,H-d]]];
+    rects=[[0,0,W,d],[0,H-d,W,d],[0,d,d,H-2*d],[W-d,d,d,H-2*d]];}
+  else if(sh==="L"){polys=[[[0,0],[d,0],[d,H-d],[W,H-d],[W,H],[0,H]]]; rects=[[0,0,d,H],[d,H-d,W-d,d]];}
+  else if(sh==="U"){polys=[[[0,0],[d,0],[d,H-d],[W-d,H-d],[W-d,0],[W,0],[W,H],[0,H]]]; rects=[[0,0,d,H],[W-d,0,d,H],[d,H-d,W-2*d,d]];}
+  else if(sh==="circle"){polys=null; rects=[]; const n=8;
+    for(let k=0;k<n;k++){const y0=H*k/n,y1=H*(k+1)/n; const yy=Math.max(Math.abs(y0-H/2),Math.abs(y1-H/2))/(H/2);
+      const hw=W/2*Math.sqrt(Math.max(0,1-yy*yy)); rects.push([W/2-hw,y0,2*hw,y1-y0]);}
+    rects.label=[W*0.15,H*0.15,W*0.7,H*0.7];}
+  else {polys=[[[0,0],[W,0],[W,H],[0,H]]]; rects=[[0,0,W,H]];}
+  const wr=rects.map(r=>mapRect(i,r));
+  let lab; if(rects.label) lab=mapRect(i,rects.label); else lab=wr.reduce((a,b)=>b.w*Math.min(b.w,b.h)>a.w*Math.min(a.w,a.h)?b:a);
+  const path=polys?polys.map(pl=>"M"+pl.map(([x,y])=>mapPt(i,x,y).map(v=>+v.toFixed(3)).join(" ")).join("L")+"Z").join(""):null;
+  const wp=polys?polys.map(pl=>pl.map(([x,y])=>mapPt(i,x,y))):null;
+  return {sh,path,rects:wr,lab,d,wp};
+}
+
+function outline(i){ // {outer:[[x,y]..], holes:[[[x,y]..]..]} in world metres
+  const G=geom(i);
+  if(G.sh==="circle"){const n=48,cx=i.x+i.w/2,cy=i.y+i.h/2,o=[]; for(let k=0;k<n;k++){const a=2*Math.PI*k/n; o.push([cx+i.w/2*Math.cos(a),cy+i.h/2*Math.sin(a)]);} return {outer:o,holes:[]};}
+  return {outer:G.wp[0],holes:G.wp.slice(1)};
+}
+// floors: a piece on floor level k occupies levels k..k+FL-1 (floor-kind levels only)
+function spanLevels(i){
+  const lv=i.level&&levelOf(i.level); if(!lv) return [];
+  if(lv.kind==="site") return [i.level];
+  const fl=plan.levels.filter(l=>l.kind!=="site"); const k=fl.findIndex(l=>l.id===i.level);
+  return fl.slice(k,k+FL(i)).map(l=>l.id);
+}
+function ensureLevels(i){ // auto-append floor levels so the span fits (only on user edits, never during render)
+  const lv=i.level&&levelOf(i.level); if(!lv||lv.kind==="site") return;
+  const need=plan.levels.filter(l=>l.kind!=="site").findIndex(l=>l.id===i.level)+FL(i); let n=0;
+  while(plan.levels.filter(l=>l.kind!=="site").length<need){n++; const idx=plan.levels.length;
+    plan.levels.push({id:"L"+Date.now().toString(36)+n,name:"Level "+(idx+1),kind:"floor"});}
+}
+
+// ---------- analysis ----------
+function overlaps(lv){
+  const ps=plan.items.filter(i=>i.kind==="piece"&&spanLevels(i).includes(lv)); const bad=new Set();
+  const rs=ps.map(p=>geom(p).rects);
+  for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){
+    const p=ps[a],q=ps[b];
+    if(Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x)<=0.05||Math.min(p.y+p.h,q.y+q.h)-Math.max(p.y,q.y)<=0.05) continue;
+    let hit=false;
+    for(const r of rs[a]){for(const u of rs[b]){
+      if(Math.min(r.x+r.w,u.x+u.w)-Math.max(r.x,u.x)>0.05&&Math.min(r.y+r.h,u.y+u.h)-Math.max(r.y,u.y)>0.05){hit=true;break;}} if(hit)break;}
+    if(hit){bad.add(p.id);bad.add(q.id);}
+  }
+  return bad;
+}
+const inside=(p,f)=>{const cx=p.x+p.w/2,cy=p.y+p.h/2;return cx>f.x&&cx<f.x+f.w&&cy>f.y&&cy<f.y+f.h;};
+function frameFill(f){
+  const ps=plan.items.filter(i=>i.kind==="piece"&&spanLevels(i).includes(f.level)&&inside(i,f));
+  return {sum:ps.reduce((s,p)=>s+fpArea(p),0), n:ps.length};
+}
+function rectGap(p,q){
+  const dx=Math.max(0,Math.max(p.x,q.x)-Math.min(p.x+p.w,q.x+q.w));
+  const dy=Math.max(0,Math.max(p.y,q.y)-Math.min(p.y+p.h,q.y+q.h));
+  return Math.hypot(dx,dy);
+}
+
+// ---------- render plan ----------
+// ---- text helpers: sizes are in screen px and converted to world units by /ppm ----
+const CW=0.56; // average glyph width as a fraction of font px
+function wrapText(txt,cpl,maxLines){ // word-wrap to cpl characters; returns {lines, cut}
+  const words=String(txt).split(/\s+/).filter(Boolean); const lines=[]; let cur="", cut=false;
+  for(let w of words){
+    if(w.length>cpl){ // a single word longer than the box: hard-cut with an ellipsis
+      if(cur){lines.push(cur);cur="";}
+      lines.push(w.slice(0,Math.max(1,cpl-1))+"…"); cut=true; continue; }
+    if(!cur) cur=w; else if((cur+" "+w).length<=cpl) cur+=" "+w; else {lines.push(cur);cur=w;}
+  }
+  if(cur) lines.push(cur);
+  if(lines.length>maxLines){ cut=true; lines.length=maxLines; const l=lines[maxLines-1]; lines[maxLines-1]=(l.length>=cpl?l.slice(0,Math.max(1,cpl-1)):l)+"…"; }
+  return {lines:lines.length?lines:[""],cut};
+}
+function codeOf(n){
+  const w=String(n).split(/\s+/).filter(x=>/[A-Za-z0-9À-ɏ]/.test(x));
+  if(!w.length) return "";
+  if(w.length===1) return w[0].replace(/[^A-Za-z0-9À-ɏ]/g,"").slice(0,w[0].length<=3?3:2).toUpperCase();
+  return w.map(x=>x.replace(/[^A-Za-z0-9À-ɏ]/,"").charAt(0)).join("").slice(0,3).toUpperCase();
+}
+const HALO=ppm=>`stroke-width="${3/ppm}"`;
+function pieceLabel(i,ppm,showArea,box,sub){
+  const B=box||i, ts=ui.textScale||1, PAD=6;
+  const bw=B.w*ppm, bh=B.h*ppm, availW=bw-2*PAD;
+  const namePx=12.5*ts, areaPx=11*ts, minPx=10*ts;
+  const fitsOne=Math.floor(availW/(CW*minPx))>=4 && bh>=minPx*1.2+6;
+  if(!fitsOne){ // too small for words: centred initials if they fit, else nothing
+    const c=codeOf(i.name); if(!c) return "";
+    for(let px=namePx;px>=minPx-0.01;px-=0.5){
+      if(c.length*0.62*px<=bw-4 && px*1.2<=bh-2)
+        return `<text x="${B.x+B.w/2}" y="${B.y+B.h/2+px*0.35/ppm}" font-size="${px/ppm}" text-anchor="middle" class="pl" ${HALO(ppm)}>${esc(c)}</text>`;
+    } return "";
+  }
+  const l2=sub||(showArea?`${fmt(fpArea(i))} m²${FL(i)>1?" ×"+FL(i):""}`:"");
+  const LH=1.18; let px=namePx, wr=null;
+  const maxRows=px=>Math.max(1,Math.min(3,Math.floor((bh-8)/(px*LH))));
+  for(;px>=minPx-0.01;px-=0.5){ // largest size at which the whole name fits without cutting
+    const r=wrapText(i.name,Math.floor(availW/(CW*px)),3);
+    if(!r.cut && r.lines.length<=maxRows(px)){wr=r;break;}
+  }
+  if(!wr){px=minPx; wr=wrapText(i.name,Math.floor(availW/(CW*px)),maxRows(px));}
+  const tx=B.x+PAD/ppm; let y=B.y+(4+px*0.9)/ppm;
+  let s=`<text x="${tx}" y="${y}" font-size="${px/ppm}" class="pl" ${HALO(ppm)}>`;
+  wr.lines.forEach((ln,k)=>{ s+=`<tspan x="${tx}" dy="${k?px*LH/ppm:0}">${esc(ln)}</tspan>`; });
+  s+=`</text>`;
+  const used=4+px*0.9+(wr.lines.length-1)*px*LH;
+  if(l2 && used+areaPx*1.35+4<=bh && l2.length*0.6*areaPx<=availW)
+    s+=`<text x="${tx}" y="${B.y+(used+areaPx*1.2)/ppm}" font-size="${areaPx/ppm}" class="pa" ${HALO(ppm)}>${esc(l2)}</text>`;
+  return s;
+}
+// ---------- plugin hooks (see window.LIM at the end of this script) ----------
+const HOOKS={pieceDecor:[],underlay:[],overlay:[],afterRender:[],inspector:[]};
+const runHook=(name,...a)=>{let out="";for(const f of HOOKS[name]){try{const r=f(...a);if(typeof r==="string")out+=r;}catch(e){console.warn("hook",name,e);}}return out;};
+function levelSVG(lv,opts){
+  const {ppm,bad,interactive,ghost}=opts; let s="", handle="";
+  const its=plan.items.filter(i=>i.level===lv);
+  for(const f of its.filter(i=>i.kind==="frame")){
+    const ff=interactive?frameFill(f):null;
+    const full=ff&&Math.abs(ff.sum-f.area)<0.5;
+    const sel=interactive&&ui.sel===f.id;
+    s+=`<g data-id="${esc(f.id)}" class="it"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="${PROG[f.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.08:0.16}" stroke="${sel?"var(--sel)":"var(--ink)"}" stroke-width="${(sel?2.2:1.3)/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}" vector-effect="none"/>`;
+    if(interactive){
+      const ts=ui.textScale||1, npx=12.5*ts, fpx=11*ts; let wpx=Math.max(f.w*ppm,140);
+      const nb=its.filter(o=>o!==f&&(o.kind==='frame'||o.kind==='label')&&o.x>f.x+0.5&&Math.abs(o.y-f.y)<60/ppm).reduce((m,o)=>Math.min(m,o.x),Infinity);
+      if(isFinite(nb)) wpx=Math.max(Math.min(wpx,(nb-f.x)*ppm-10),Math.min(wpx,f.w*ppm),64); // don't run into the next title
+      const wr=wrapText(f.name,Math.floor(wpx/(CW*npx)),2);
+      const fy=f.y-4/ppm; let fitLine=`${fmt(ff.sum)} / ${fmt(f.area)} m²${full?" ✓":""}`;
+      if(fitLine.length*0.6*fpx>wpx) fitLine=`${fmt(ff.sum)} / ${fmt(f.area)}${full?" ✓":""}`; // short form when the title is squeezed
+      let ny=fy-(fpx*1.3+(wr.lines.length-1)*npx*1.2)/ppm; // baseline of the first name line
+      s+=`<text x="${f.x}" y="${ny}" font-size="${npx/ppm}" class="fl" ${HALO(ppm)}>`;
+      wr.lines.forEach((ln,k)=>{ s+=`<tspan x="${f.x}" dy="${k?npx*1.2/ppm:0}">${esc(ln)}</tspan>`; });
+      s+=`</text><text x="${f.x}" y="${fy}" font-size="${fpx/ppm}" class="fl fm ${full?"okt":"mt"}" ${HALO(ppm)}>${esc(fitLine)}</text>`;
+    }
+    s+=`</g>`;
+  }
+  for(const l of its.filter(i=>i.kind==="label")){
+    if(!interactive) continue;
+    const fs=12.5*(ui.textScale||1)/ppm; s+=`<g data-id="${esc(l.id)}" class="it"><text x="${l.x}" y="${l.y+fs*0.4}" font-size="${fs}" class="fl" ${HALO(ppm)}>${esc(l.name)}</text></g>`;
+  }
+  for(const i of plan.items.filter(p=>p.kind==="piece"&&p.level&&p.level!==lv)){
+    const sp=spanLevels(i); const k=sp.indexOf(lv); if(k<1) continue;
+    const sel=interactive&&ui.sel===i.id; const G=geom(i);
+    const stroke=sel?"var(--sel)":"rgba(20,45,30,.55)"; const sw=(sel?2.4:1)/ppm;
+    const at=`stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${4/ppm} ${3/ppm}"`;
+    const sh=(extra)=>G.sh==="rect"?`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${extra}/>`:G.sh==="circle"?`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${extra}/>`:`<path d="${G.path}" fill-rule="evenodd" stroke-linejoin="round" ${extra}/>`;
+    s+=`<g data-id="${esc(i.id)}" class="it pc cont">`+sh(`fill="${PROG[i.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.2:0.45}" ${at}`)+(ghost?"":sh(`fill="url(#hatch)" stroke="none"`));
+    if(!ghost) s+=pieceLabel(i,ppm,true,G.lab,`floor ${k+1} of ${sp.length}`);
+    s+=`</g>`;
+  }
+  for(const i of its.filter(i=>i.kind==="piece")){
+    const sel=interactive&&ui.sel===i.id, isBad=bad&&bad.has(i.id);
+    const stroke=sel?"var(--sel)":isBad?"var(--warn)":"rgba(20,45,30,.55)";
+    const sw=(sel?2.4:isBad?2:1)/ppm;
+    const G=geom(i); const fill=`fill="${PROG[i.prog]?.c||"#ccc"}" ${ghost?'fill-opacity="0.35"':""} stroke="${stroke}" stroke-width="${sw}"`;
+    s+=`<g data-id="${esc(i.id)}" class="it pc">`;
+    if(sel&&G.sh!=="rect") s+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="none" stroke="var(--sel)" stroke-width="${1/ppm}" stroke-dasharray="${3/ppm} ${3/ppm}" pointer-events="none"/>`;
+    if(G.sh==="rect") s+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${fill} rx="${Math.min(0.25,i.w/10)}"/>`;
+    else if(G.sh==="circle") s+=`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${fill}/>`;
+    else s+=`<path d="${G.path}" fill-rule="evenodd" ${fill} stroke-linejoin="round"/>`;
+    s+=runHook("pieceDecor",i,ppm,{ghost:!!ghost,interactive:!!interactive,geom:G});
+    if(!ghost) s+=pieceLabel(i,ppm,interactive,G.lab);
+    if(sel){const hs=10/ppm; handle=`<rect data-handle="1" x="${i.x+i.w-hs/2}" y="${i.y+i.h-hs/2}" width="${hs}" height="${hs}" fill="var(--sel)" stroke="var(--sheet)" stroke-width="${1.5/ppm}" style="cursor:nwse-resize"/>`;}
+    s+=`</g>`;
+  }
+  return s+handle;
+}
+function gridDefs(b){
+  const ppm=b.ppm; let minor=1; if(ppm<6)minor=5; if(ppm<1.5)minor=10; if(ppm<0.6)minor=50;
+  const major=minor*10;
+  return `<defs><pattern id="gm" width="${minor}" height="${minor}" patternUnits="userSpaceOnUse"><path d="M ${minor} 0 L 0 0 0 ${minor}" fill="none" stroke="var(--grid)" stroke-width="${1/ppm}"/></pattern>
+  <pattern id="hatch" width="${5/ppm}" height="${5/ppm}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${5/ppm}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="${1/ppm}"/></pattern>
+  <pattern id="gM" width="${major}" height="${major}" patternUnits="userSpaceOnUse"><rect width="${major}" height="${major}" fill="url(#gm)"/><path d="M ${major} 0 L 0 0 0 ${major}" fill="none" stroke="var(--grid2)" stroke-width="${1/ppm}"/></pattern></defs>
+  <rect x="${Math.floor(b.x/major)*major-major}" y="${Math.floor(b.y/major)*major-major}" width="${b.w+major*3}" height="${b.h+major*3}" fill="url(#gM)"/>`;
+}
+let raf=0; function schedule(){ if(!raf) raf=requestAnimationFrame(()=>{raf=0;renderAll();}); }
+function renderPlan(){
+  const b=vb(); const bad=overlaps(ui.level);
+  svg.setAttribute("viewBox",`${b.x} ${b.y} ${b.w} ${b.h}`);
+  let s=`<style>.pl,.pa,.fl,.lt{paint-order:stroke;stroke-linejoin:round;pointer-events:none}.pl{fill:var(--piece-ink);stroke:var(--halo);font-family:var(--body);font-weight:600}.pa{fill:var(--piece-ink);stroke:var(--halo);font-family:var(--mono);font-weight:500}.fl{fill:var(--ink);stroke:var(--halo-sheet);font-family:var(--body);font-weight:600}.fl.fm{font-family:var(--mono);font-weight:500}.mt{fill:var(--muted)}.okt{fill:var(--ok)}.lk{stroke:var(--accent);fill:none}.lt{fill:var(--accent);stroke:var(--halo-sheet);font-family:var(--mono);font-weight:500}.it{cursor:move}</style>`;
+  s+=gridDefs(b);
+  const lvIdx=plan.levels.findIndex(l=>l.id===ui.level);
+  const lvl=plan.levels[lvIdx];
+  if(lvl&&lvl.kind==="site") s+=siteBackdrop(b.ppm);
+  else if(lvl&&ui.siteUnder&&!ui.tour&&plan.levels.some(l=>l.kind==="site")) s+=siteUnderlaySVG(b.ppm);
+  if(ui.ghost && lvl && lvl.kind!=="site"){
+    const below=plan.levels.slice(0,lvIdx).reverse().find(l=>l.kind!=="site");
+    if(below) s+=`<g opacity="0.55" pointer-events="none">${levelSVG(below.id,{ppm:b.ppm,ghost:true})}</g>`;
+  }
+  s+=runHook("underlay",lvl,b);
+  s+=levelSVG(ui.level,{ppm:b.ppm,bad,interactive:true});
+  if(lvl&&lvl.kind==="site"&&!ui.tour) s+=siteBuildingsSVG(b.ppm);
+  if(ui.links && lvl && lvl.kind==="site"){
+    const big={}; for(const i of plan.items) if(i.level===ui.level&&i.kind==="piece"&&(!big[i.prog]||i.area>big[i.prog].area)) big[i.prog]=i;
+    const drawn=[];
+    for(const [a,c] of LINKS){const p=big[a],q=big[c]; if(!p||!q) continue;
+      const x1=p.x+p.w/2,y1=p.y+p.h/2,x2=q.x+q.w/2,y2=q.y+q.h/2; const g=rectGap(p,q); const lpx=11*(ui.textScale||1), fs=lpx/b.ppm;
+      s+=`<line class="lk" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${1.6/b.ppm}" stroke-dasharray="${5/b.ppm} ${4/b.ppm}" pointer-events="none"/>`;
+      const txt=`${a}–${c} ${g<0.1?"touching":fmt(g)+" m"}`;
+      const bw=txt.length*0.6*lpx, bh=lpx*1.3, sx=((x1+x2)/2-b.x)*b.ppm-bw/2, sy=((y1+y2)/2-b.y)*b.ppm-bh/2;
+      if(drawn.some(r=>sx<r.x+r.w+2&&sx+bw+2>r.x&&sy<r.y+r.h+2&&sy+bh+2>r.y)) continue; // greedy: skip overlapping labels
+      drawn.push({x:sx,y:sy,w:bw,h:bh});
+      s+=`<text class="lt" x="${(x1+x2)/2}" y="${(y1+y2)/2+fs*0.35}" font-size="${fs}" text-anchor="middle" ${HALO(b.ppm)}>${esc(txt)}</text>`;}
+  }
+  s+=runHook("overlay",lvl,b);
+  svg.innerHTML=s;
+  // scale legend
+  let m=[1,2,5,10,20,50,100,200].find(v=>v*b.ppm>=60)||200;
+  $("scaleLegend").innerHTML=`<span style="display:inline-block;width:${m*b.ppm}px;border-bottom:2px solid currentColor;margin-right:6px;vertical-align:middle"></span>${m} m · ${esc(lvl?lvl.name:"")}`;
+}
+
+// ---------- site <-> buildings sync ----------
+// One world: every level uses the site's metre coordinates. Frames may carry link = id of a site footprint piece.
+const isSiteLv=id=>levelOf(id)?.kind==="site";
+const floorLevels=()=>plan.levels.filter(l=>l.kind!=="site");
+const sitePieces=()=>plan.items.filter(i=>i.kind==="piece"&&i.level&&isSiteLv(i.level));
+function linkedFrames(id){ return plan.items.filter(f=>f.kind==="frame"&&f.link===id&&f.level&&!isSiteLv(f.level)); }
+function outdoorRooms(sp){ // housing's 300 m² of outdoor rooms belong to the biggest C footprint (they have no frame)
+  if(sp.prog!=="C") return [];
+  const top=sitePieces().filter(p=>p.prog==="C").sort((a,b)=>b.area-a.area)[0]; if(top!==sp) return [];
+  return plan.items.filter(i=>(i.kind==="piece"&&i.level&&!isSiteLv(i.level)&&/Housing outdoors/i.test(i.group||""))||(i.kind==="label"&&i.level&&!isSiteLv(i.level)&&/Housing outdoors/i.test(i.name)));
+}
+function members(sp){ // linked frames plus everything sitting inside them (all floors)
+  const frames=linkedFrames(sp.id); const set=new Set(frames);
+  for(const f of frames) for(const p of plan.items) if(p.kind==="piece"&&p.level===f.level&&inside(p,f)) set.add(p);
+  const names=new Set(frames.map(f=>f.name)); // loose rooms of the building: same group as a linked frame
+  for(const p of plan.items) if(p.kind==="piece"&&p.level&&!isSiteLv(p.level)&&names.has(p.group)) set.add(p);
+  for(const o of outdoorRooms(sp)) set.add(o);
+  return {frames,all:[...set]};
+}
+function refFrames(sp){ const fr=linkedFrames(sp.id), low=floorLevels()[0]; const g=fr.filter(f=>low&&f.level===low.id); return g.length?g:fr; }
+const bboxOf=list=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const f of list){x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);} return {x:x0,y:y0,w:x1-x0,h:y1-y0};};
+function areaAgree(sp){
+  const low=floorLevels()[0]; const fr=linkedFrames(sp.id).filter(f=>low&&f.level===low.id);
+  const bld=fr.reduce((s,f)=>s+f.area,0)+outdoorRooms(sp).filter(o=>o.kind==="piece").reduce((s,p)=>s+p.area,0);
+  const diff=bld-sp.area, linked=linkedFrames(sp.id).length>0, ok=linked&&Math.abs(diff)<=1;
+  const text=!linked?"no buildings linked":ok?"matches":`Site ${fmt(sp.area)} m² · buildings ${fmt(bld)} m² (${diff>0?"+":"-"}${fmt(Math.abs(diff))})`;
+  return {site:sp.area,bld,diff,linked,ok,text};
+}
+function doPlace(sp){
+  const m=members(sp); if(!m.frames.length) return false;
+  const bb=bboxOf(refFrames(sp)); const dx=snap(sp.x+sp.w/2-bb.w/2)-bb.x, dy=snap(sp.y+sp.h/2-bb.h/2)-bb.y;
+  if(dx||dy) for(const o of m.all){ o.x+=dx; o.y+=dy; }
+  return true;
+}
+function placeOnFootprint(id){ const sp=byId(id); if(!sp||sp.kind!=="piece"||!linkedFrames(id).length) return false; pushHist(); doPlace(sp); touched(); return true; }
+function placeAll(){ const sps=syncFootprints().filter(p=>linkedFrames(p.id).length); if(!sps.length) return 0; pushHist(); for(const sp of sps) doPlace(sp); touched(); return sps.length; }
+function showBuilding(id){
+  const sp=byId(id); if(!sp) return false; const ref=refFrames(sp); if(!ref.length) return false;
+  const lv=ref[0].level; const bb=bboxOf(ref.filter(f=>f.level===lv));
+  const r=svg.getBoundingClientRect(); const W=r.width||800,H=r.height||500;
+  ui.level=lv; ui.sel=null; if(ui.view!=="plan") setView("plan");
+  ui.views[lv]={cx:bb.x+bb.w/2,cy:bb.y+bb.h/2,ppm:Math.max(1,Math.min(60,(W-80)/(bb.w*1.5),(H-140)/(bb.h*1.5)))};
+  if(dlg.open) dlg.close(); schedule(); return true;
+}
+function syncFootprints(){
+  const sps=sitePieces(), cand=new Map();
+  for(const code of ["A","C","D","E","G"]){ const b=sps.filter(p=>p.prog===code).sort((a,b)=>b.area-a.area)[0]; if(b) cand.set(b.id,b); }
+  for(const p of sps) if(linkedFrames(p.id).length) cand.set(p.id,p);
+  const order=Object.keys(PROG); return [...cand.values()].sort((a,b)=>order.indexOf(a.prog)-order.indexOf(b.prog)||b.area-a.area);
+}
+function syncReport(){
+  const rows=[]; const flIds=new Set(floorLevels().map(l=>l.id));
+  const roomStats=progs=>{ const ps=plan.items.filter(i=>i.kind==="piece"&&progs.has(i.prog));
+    const pl=ps.filter(i=>i.level&&flIds.has(i.level)), tr=ps.filter(i=>!i.level);
+    return {roomsPlaced:pl.reduce((s,p)=>s+p.area,0),roomsPlacedCount:pl.length,tray:tr.length,trayArea:tr.reduce((s,p)=>s+p.area,0)}; };
+  for(const sp of syncFootprints()){
+    const fr=linkedFrames(sp.id), ag=areaAgree(sp), inPlot=ptIn(sp.x+sp.w/2,sp.y+sp.h/2,SITE.outline);
+    const progs=new Set([sp.prog,...fr.map(f=>f.prog)]);
+    const status=!inPlot?"off":!ag.linked?"nobld":ag.ok?"matches":"differs";
+    rows.push({id:sp.id,prog:sp.prog,name:sp.name,footprint:sp.area,inPlot,
+      frames:fr.map(f=>({id:f.id,name:f.name,level:f.level,levelName:levelOf(f.level)?.name||"",area:f.area})),
+      groundFootprint:ag.bld,diff:ag.diff,areaText:ag.text,...roomStats(progs),status,
+      statusText:{off:"not placed on plot",nobld:"no buildings linked",matches:"matches",differs:"differs"}[status]});
+  }
+  const un={}; for(const f of plan.items) if(f.kind==="frame"&&f.level&&flIds.has(f.level)){ const sp=f.link&&byId(f.link); if(!sp||sp.kind!=="piece"||!isSiteLv(sp.level)) (un[f.prog]||(un[f.prog]=[])).push(f); }
+  for(const [code,fr] of Object.entries(un)){ const low=floorLevels()[0];
+    rows.push({id:null,prog:code,name:"Frames not linked to a footprint",footprint:null,inPlot:false,
+      frames:fr.map(f=>({id:f.id,name:f.name,level:f.level,levelName:levelOf(f.level)?.name||"",area:f.area})),
+      groundFootprint:fr.filter(f=>low&&f.level===low.id).reduce((s,f)=>s+f.area,0),diff:null,areaText:"no footprint",...roomStats(new Set([code])),status:"none",statusText:"no footprint"}); }
+  return rows;
+}
+function openSync(){
+  const rows=syncReport(); const sid=plan.levels.find(l=>l.kind==="site")?.id; const pf=sid?plotFill(sid).sum:0;
+  const body=rows.map(r=>{
+    const frs=r.frames.length?r.frames.map(f=>`${esc(f.name)} <span class="sub">(${esc(f.levelName)})</span>`).join("<br>"):"None yet";
+    const btns=r.id?`<button data-place="${esc(r.id)}"${r.frames.length?"":" disabled"}>Place on footprint</button> <button data-show="${esc(r.id)}"${r.frames.length?"":" disabled"}>Show</button>`:"";
+    return `<tr><td data-l="Land use"><b>${esc(r.name)}</b><br><span class="sub">${esc(PROG[r.prog]?.name||r.prog)}</span></td>
+    <td data-l="On the site">${r.footprint==null?"-":fmt(r.footprint)+" m²<br>"+(r.inPlot?"inside the plot":"outside the plot")}</td>
+    <td data-l="Buildings">${frs}</td><td data-l="Ground footprint">${fmt(r.groundFootprint)} m²<br><span class="sub">${esc(r.areaText)}</span></td>
+    <td data-l="Rooms placed">${fmt(r.roomsPlaced)} m²<br><span class="sub">${r.tray?r.tray+" still in the tray ("+fmt(r.trayArea)+" m²)":"none in the tray"}</span></td>
+    <td data-l="Status"><span class="chip ${r.status}">${esc(r.statusText)}</span></td><td data-l="">${btns}</td></tr>`;}).join("");
+  openDlg(`<div class="syncp"><h3>Site ↔ Buildings</h3>
+  <p class="empty">Synced means the buildings you draw on the floors sit on the same plot as the land uses on the Site level, so moving a footprint moves its buildings, and the footprint size can be checked against the rooms inside.</p>
+  <p class="sline">Land uses inside the plot: <b>${fmt(pf)} / 12,330 m²</b></p>
+  <div class="swrap"><table><thead><tr><th>Land use</th><th>On the site</th><th>Buildings</th><th>Ground footprint</th><th>Rooms placed</th><th>Status</th><th></th></tr></thead><tbody>${body||`<tr><td colspan="7">No footprints yet.</td></tr>`}</tbody></table></div>
+  <div class="btns"><button id="syAll">Place all buildings</button><button id="dNo" class="primary">Close</button></div></div>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("syAll").onclick=()=>{const n=placeAll(); setStatus(n?"Moved the buildings onto their footprints":"No buildings are linked yet",n?"dirty":""); openSync();};
+    dlg.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>{placeOnFootprint(b.dataset.place); openSync();});
+    dlg.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>showBuilding(b.dataset.show));
+  });
+}
+function shapeSVG(i,extra){
+  const G=geom(i);
+  return G.sh==="rect"?`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${extra}/>`:G.sh==="circle"?`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${extra}/>`:`<path d="${G.path}" fill-rule="evenodd" stroke-linejoin="round" ${extra}/>`;
+}
+// Site underlay for floor levels: plot, retained building and context at half strength, plus faint outlines of the Site-level pieces.
+function siteUnderlaySVG(ppm){
+  let s=`<g opacity="0.5" pointer-events="none">${siteBackdrop(ppm)}</g><g pointer-events="none">`;
+  for(const i of sitePieces()){
+    s+=shapeSVG(i,`fill="none" stroke="var(--muted)" stroke-width="${1.2/ppm}"`);
+    if(i.w*ppm>=40){ const fs=10.5*(ui.textScale||1)/ppm;
+      s+=`<text x="${i.x+i.w/2}" y="${i.y+i.h/2+fs*0.35}" font-size="${fs}" text-anchor="middle" style="fill:var(--muted);font-family:var(--body);font-weight:600;paint-order:stroke;stroke:var(--halo-sheet);stroke-width:${3/ppm}px">${esc(i.name)}</text>`; }
+  }
+  return s+`</g>`;
+}
+// Buildings on the Site level: the lowest floor's frames (dashed) and rooms (soft fill) at their real positions.
+function siteBuildingsSVG(ppm){
+  const low=floorLevels()[0]; if(!low) return "";
+  let s=`<g pointer-events="none">`;
+  for(const f of plan.items) if(f.kind==="frame"&&f.level===low.id)
+    s+=`<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="none" stroke="var(--ink)" stroke-width="${1.3/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}"/>`;
+  for(const i of plan.items) if(i.kind==="piece"&&i.level===low.id){
+    s+=shapeSVG(i,`fill="${PROG[i.prog]?.c||"#ccc"}" fill-opacity="0.35" stroke="rgba(20,45,30,.55)" stroke-width="${1/ppm}"`);
+    if(i.w*ppm>=60) s+=pieceLabel(i,ppm,false,geom(i).lab);
+  }
+  return s+`</g>`;
+}
+function siteBlockHTML(i){
+  if(!i.level||!isSiteLv(i.level)) return "";
+  const fr=linkedFrames(i.id); if(!fr.length&&!["A","C","D","E","G"].includes(i.prog)) return "";
+  const ag=areaAgree(i);
+  const list=fr.length?`<ul class="blist">${fr.map(f=>`<li>${esc(f.name)} <span class="sub">(${esc(levelOf(f.level)?.name||"")})</span></li>`).join("")}</ul>`:`<p class="empty">No buildings yet. Pick this footprint in a frame's “Site footprint” box.</p>`;
+  return `<div class="sitebox"><div class="grp-h">Buildings on this footprint</div>${list}
+    <div class="${ag.linked?(ag.ok?"okline":"warnline"):"empty"}" id="dAgree">${esc(ag.text)}</div>
+    <div class="btns"><button id="bPlace"${fr.length?"":" disabled"}>Place on footprint</button><button id="bShow"${fr.length?"":" disabled"}>Show building</button></div></div>`;
+}
+
+// ---------- 3D view (three.js, lazy) ----------
+let gl=null;
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888";
+const SITE_TALL=new Set(["C","D","E","G","B"]);
+function glMsg(t){ $("glHost").innerHTML=`<p class="empty" style="padding:16px">${esc(t)}</p>`; $("glLbls").innerHTML=""; }
+function glInit(){
+  if(gl) return true;
+  if(!window.THREE||!THREE.OrbitControls){ glMsg("3D could not load; check your connection."); return false; }
+  try{
+    const host=$("glHost"); host.innerHTML="";
+    const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    const w=host.clientWidth||600,h=host.clientHeight||400;
+    renderer.setSize(w,h); host.appendChild(renderer.domElement);
+    const scene=new THREE.Scene(); const group=new THREE.Group(); scene.add(group);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a8e,0.85));
+    const sun=new THREE.DirectionalLight(0xffffff,0.55); sun.position.set(-40,80,30); scene.add(sun);
+    const camera=new THREE.PerspectiveCamera(40,w/h,0.1,2000);
+    const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=0.08;
+    gl={renderer,scene,group,camera,controls,w,h,labels:[],pickables:[],bounds:{x0:0,x1:40,z0:0,z1:30,y1:3},fitNext:true,raf:0,run:false,grid:null,ray:new THREE.Raycaster()};
+    new ResizeObserver(()=>{const W=host.clientWidth,H=host.clientHeight; if(!W||!H) return; gl.w=W;gl.h=H; renderer.setSize(W,H); camera.aspect=W/H; camera.updateProjectionMatrix();}).observe(host);
+    let down=null; const el=renderer.domElement;
+    el.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};});
+    el.addEventListener("pointerup",e=>{
+      if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){down=null;return;} down=null;
+      const r=el.getBoundingClientRect();
+      gl.ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},camera);
+      const hit=gl.ray.intersectObjects(gl.pickables,false)[0];
+      ui.sel=hit?hit.object.userData.id:null; schedule();
+    });
+    return true;
+  }catch(err){ gl=null; glMsg("3D could not start in this browser."); return false; }
+}
+function glFit(){ glFitAt(45,35); }
+function glFitAt(azDeg,elDeg){ // frame the bounds so they fill ~80% of the view along the tighter axis
+  const g=gl,b=g.bounds; const top=Math.max(b.y1,1);
+  const C=[(b.x0+b.x1)/2,top/2,(b.z0+b.z1)/2];
+  const el=elDeg*Math.PI/180, az=azDeg*Math.PI/180; const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
+  const corners=[]; for(const x of [b.x0,b.x1])for(const y of [0,top])for(const z of [b.z0,b.z1]) corners.push(new THREE.Vector3(x,y,z));
+  const cam=g.camera, target=new THREE.Vector3(...C);
+  const ext=(dist)=>{ cam.position.copy(target).addScaledVector(dir,dist); cam.lookAt(target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const c of corners){const v=c.clone().project(cam); x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
+    return {w:(x1-x0)/2,h:(y1-y0)/2,cx:(x0+x1)/2,cy:(y0+y1)/2}; };
+  let dist=Math.max(5,0.5*Math.hypot(b.x1-b.x0,b.z1-b.z0,top)*2);
+  for(let it=0;it<4;it++){
+    let lo=0.5,hi=dist*20; for(let k=0;k<30;k++){const m=(lo+hi)/2; const e=ext(m); if(Math.max(e.w,e.h)>0.8) lo=m; else hi=m;} dist=(lo+hi)/2;
+    const e=ext(dist); // recentre on the projected bounds
+    const right=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0), up=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+    const vh=dist*Math.tan(cam.fov*Math.PI/360), vw=vh*cam.aspect;
+    target.addScaledVector(right,e.cx*vw).addScaledVector(up,e.cy*vh);
+  }
+  ext(dist);
+  g.controls.target.copy(target);
+  cam.near=Math.max(0.05,dist/200); cam.far=dist*20; cam.updateProjectionMatrix(); g.controls.update();
+}
+function glBuild(){
+  const g=gl, what=$("stackWhat").value, both=what==="sb", siteOnly=what==="s", site=siteOnly||both;
+  const fH=plan.floorH||3.2, spread=+$("gap").value||0;
+  for(const o of [...g.group.children]){ g.group.remove(o); o.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); }); }
+  if(g.grid){ g.scene.remove(g.grid); g.grid.geometry.dispose(); g.grid.material.dispose(); g.grid=null; }
+  g.labels.forEach(l=>l.el.remove()); g.labels=[]; g.pickables=[];
+  const ink=cssv("--ink"), muted=cssv("--muted");
+  g.scene.background=new THREE.Color(cssv("--sheet"));
+  const floorLv=plan.levels.filter(l=>l.kind!=="site"); const base={}; floorLv.forEach((l,k)=>base[l.id]=k*(fH+spread));
+  const items=plan.items.filter(i=>(i.kind==="piece"||i.kind==="frame")&&i.level&&levelOf(i.level)&&(both||(levelOf(i.level).kind==="site")===siteOnly));
+  const B={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,y1:0};
+  const grow=(x0,z0,x1,z1,y)=>{B.x0=Math.min(B.x0,x0);B.z0=Math.min(B.z0,z0);B.x1=Math.max(B.x1,x1);B.z1=Math.max(B.z1,z1);B.y1=Math.max(B.y1,y);};
+  const lblHost=$("glLbls"); const lblItems=[];
+  for(const i of items){
+    const sl=levelOf(i.level).kind==="site"; // site-level pieces lie flat on the ground; floor pieces stand at their true height
+    const y0=sl?0:base[i.level];
+    if(i.kind==="frame"){
+      const hh=sl?0.3:fH; const bg=new THREE.BoxGeometry(i.w,hh,i.h); const eg=new THREE.EdgesGeometry(bg); bg.dispose();
+      const ls=new THREE.LineSegments(eg,new THREE.LineDashedMaterial({color:new THREE.Color(muted),dashSize:0.6,gapSize:0.4}));
+      ls.computeLineDistances(); ls.position.set(i.x+i.w/2,y0+hh/2,i.y+i.h/2); g.group.add(ls);
+      grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+hh); continue;
+    }
+    const n=FL(i); const height=sl?(both?0.2:SITE_TALL.has(i.prog)?6:0.3):n*fH+(n-1)*spread-0.15;
+    const o=outline(i);
+    const shape=new THREE.Shape(o.outer.map(([x,y])=>new THREE.Vector2(x,-y)));
+    for(const h of o.holes) shape.holes.push(new THREE.Path(h.map(([x,y])=>new THREE.Vector2(x,-y))));
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
+    const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(PROG[i.prog]?.c||"#cccccc"),roughness:0.85,metalness:0});
+    if(ui.sel===i.id){mat.emissive=new THREE.Color(cssv("--sel")); mat.emissiveIntensity=0.55;}
+    const mesh=new THREE.Mesh(geo,mat); mesh.rotation.x=-Math.PI/2; mesh.position.y=y0; mesh.userData.id=i.id;
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color:new THREE.Color(ink),transparent:true,opacity:0.5}));
+    mesh.add(edges); g.group.add(mesh); g.pickables.push(mesh);
+    grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+height);
+    const el=document.createElement("div"); el.className="lbl"; el.style.fontSize=(12.5*(ui.textScale||1))+"px"; el.textContent=`${i.name} · ${fmt(fpArea(i))} m²${n>1?" ×"+n:""}`;
+    lblItems.push({el,id:i.id,a:fpArea(i),pos:new THREE.Vector3(i.x+i.w/2,y0+height,i.y+i.h/2),w:0,h:0});
+  }
+  if(site){ // plot outline and retained building (plan x → X, plan y → Z, up = Y)
+    const ol=SITE.outline.map(([x,y])=>new THREE.Vector3(x,0.06,y));
+    g.group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ol),new THREE.LineBasicMaterial({color:new THREE.Color(cssv("--plot-line"))})));
+    const rs=new THREE.Shape(SITE.retained.map(([x,y])=>new THREE.Vector2(x,-y)));
+    const rg=new THREE.ExtrudeGeometry(rs,{depth:4,bevelEnabled:false,curveSegments:1});
+    const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:new THREE.Color(cssv("--ctx-house")),roughness:0.85,metalness:0}));
+    rm.rotation.x=-Math.PI/2; g.group.add(rm);
+  }
+  if(!isFinite(B.x0)){B.x0=0;B.x1=40;B.z0=0;B.z1=30;B.y1=fH;}
+  g.bounds=B;
+  const span=Math.max(B.x1-B.x0,B.z1-B.z0); const step=span>60?5:1; const size=Math.ceil((span+10)/step/2)*2*step;
+  g.grid=new THREE.GridHelper(size,size/step,new THREE.Color(cssv("--grid2")),new THREE.Color(cssv("--grid2")));
+  g.grid.position.set((B.x0+B.x1)/2,-0.02,(B.z0+B.z1)/2); g.scene.add(g.grid);
+  lblItems.sort((a,b)=>(b.id===ui.sel)-(a.id===ui.sel)||b.a-a.a);
+  lblHost.innerHTML=""; for(const l of lblItems) lblHost.appendChild(l.el);
+  for(const l of lblItems){l.w=l.el.offsetWidth; l.h=l.el.offsetHeight;}
+  g.labels=lblItems;
+}
+function glLabels(){
+  const g=gl; const placed=[]; g.camera.updateMatrixWorld();
+  for(const l of g.labels){
+    if(!l.w){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight;}
+    const v=l.pos.clone().applyMatrix4(g.camera.matrixWorldInverse); const behind=v.z>=0;
+    v.copy(l.pos).project(g.camera);
+    const x=(v.x*0.5+0.5)*g.w-l.w/2, y=(-v.y*0.5+0.5)*g.h-l.h/2;
+    let show=!behind&&x+l.w>0&&x<g.w&&y+l.h>0&&y<g.h;
+    const clash=(X,Y)=>placed.some(p=>X<p.x+p.w+2&&X+l.w+2>p.x&&Y<p.y+p.h+2&&Y+l.h+2>p.y);
+    let yy=y;
+    if(show&&clash(x,yy)){ yy=y+l.h+3; if(clash(x,yy)||yy+l.h>g.h) show=false; } // second try: just below the anchor
+    if(show){ placed.push({x,y:yy,w:l.w,h:l.h}); l.el.style.transform=`translate(${x.toFixed(1)}px,${yy.toFixed(1)}px)`; }
+    l.el.style.visibility=show?"visible":"hidden";
+  }
+}
+function glLoop(){
+  const g=gl; if(!g||ui.view!=="stack"){ if(g){g.raf=0;g.run=false;} return; }
+  g.controls.update(); g.renderer.render(g.scene,g.camera); glLabels(); g.raf=requestAnimationFrame(glLoop);
+}
+function renderStack(){
+  if(!glInit()) return;
+  $("floorH").value=plan.floorH||3.2;
+  glBuild();
+  if(gl.fitNext){ glFit(); gl.fitNext=false; }
+  if(ui.view==="stack"&&!gl.raf){ gl.run=true; gl.raf=requestAnimationFrame(glLoop); }
+}
+
+// ---------- side panels ----------
+function renderTabs(){
+  $("levelTabs").innerHTML=plan.levels.map(l=>`<button role="tab" data-lv="${esc(l.id)}" aria-pressed="${l.id===ui.level}">${esc(l.name)}</button>`).join("");
+}
+function renderList(){
+  const q=ui.filter.trim().toLowerCase();
+  const groups=Object.create(null);
+  for(const i of plan.items){ if(i.kind!=="piece") continue;
+    const lvName=i.level?(levelOf(i.level)?.name||"?"):"";
+    const hay=(i.name+" "+(PROG[i.prog]?.name||"")+" "+(i.group||"")+" "+lvName).toLowerCase();
+    if(q&&!hay.includes(q)) continue;
+    const gk=Object.prototype.hasOwnProperty.call(PROG,i.prog)?i.prog:"L"; (groups[gk]||(groups[gk]=[])).push(i);}
+  let s="";
+  for(const k of Object.keys(PROG)){ const g=groups[k]; if(!g) continue;
+    const placed=g.filter(i=>i.level).length;
+    s+=`<div class="grp"><div class="grp-h"><span class="sw" style="background:${PROG[k].c}"></span>${esc(PROG[k].name)}<span style="margin-left:auto">${placed}/${g.length}</span></div>`;
+    for(const i of g){const lv=i.level?levelOf(i.level):null;
+      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
+    s+=`</div>`;}
+  $("list").innerHTML=s||`<p class="empty" style="padding:8px">No spaces match “${esc(ui.filter)}”.</p>`;
+}
+function renderInsp(){
+  const i=ui.sel?byId(ui.sel):null; const el=$("insp");
+  if(!i){ $("inspTitle").textContent="Selected";
+    el.innerHTML=`<p class="empty">Click a piece or a dashed frame to edit it. Each piece keeps its programme area when you reshape it, so a frame shows how much of its brief you have fitted.</p>`; return; }
+  $("inspTitle").textContent=i.kind==="frame"?"Frame":i.kind==="label"?"Label":"Space";
+  const progOpts=Object.entries(PROG).map(([k,p])=>`<option value="${k}"${k===i.prog?" selected":""}>${esc(p.name)}</option>`).join("");
+  const lvOpts=`<option value="">Tray (not placed)</option>`+plan.levels.map(l=>`<option value="${esc(l.id)}"${l.id===i.level?" selected":""}>${esc(l.name)}</option>`).join("");
+  let s=`<label>Name<input id="fName" value="${esc(i.name)}"></label>`;
+  if(i.kind!=="label") s+=`<label>Programme<select id="fProg">${progOpts}</select></label>`;
+  if(i.kind==="piece"){
+    const sh=i.shape||"rect"; const shOpts=Object.entries(SHAPES).map(([k,v])=>`<option value="${k}"${k===sh?" selected":""}>${v}</option>`).join("");
+    const tLabel=sh==="hollow"?"Wall thickness":"Arm thickness";
+    s+=`<div class="two"><label>Area m²<input id="fArea" type="number" step="0.5" min="0.5" value="${r2(i.area)}"></label><label>Floors<input id="fFloors" type="number" step="1" min="1" max="6" value="${FL(i)}"></label></div>
+    <div class="two"><label>Outer width m<input id="fW" type="number" step="0.5" min="0.5" value="${r2(i.w)}"></label><label>Shape<select id="fShape">${shOpts}</select></label></div>`;
+    if(FL(i)>1) s+=`<div class="dims" id="dFloors">${fmt(i.area)} m² over ${FL(i)} floors · ${fmt(fpArea(i))} m² per floor</div>`;
+    if(usesT(sh)) s+=`<label>${tLabel} · ${r2(geom(i).d)} m<input id="fT" type="range" min="0.1" max="0.95" step="0.05" value="${T(i)}"></label>`;
+    s+=`<div class="dims" id="dOuter">Outer ${r2(i.w)} × ${r2(i.h)} m · net ${fmt(net(i))} m²${voidArea(i)>0.05?` · ${VOIDN[sh]} ${fmt(voidArea(i))} m² (not counted)`:""}</div>`;
+    s+=`
+    <label>Level<select id="fLevel">${lvOpts}</select></label>
+    <label>Users / note<textarea id="fNote">${esc(i.note||"")}</textarea></label>
+    <div class="btns"><button id="bRot">Rotate 90°</button><button id="bDup">Duplicate</button><button id="bTray">To tray</button><button id="bDel" class="danger">Delete</button></div>`;
+    if(i.group) s+=`<div class="dims">From: ${esc(i.group)}</div>`;
+    s+=siteBlockHTML(i);
+  } else if(i.kind==="frame"){
+    const ff=frameFill(i);
+    s+=`<div class="two"><label>Width m<input id="fFW" type="number" step="0.5" min="1" value="${r2(i.w)}"></label><label>Depth m<input id="fFH" type="number" step="0.5" min="1" value="${r2(i.h)}"></label></div>
+    <div class="dims">${fmt(i.area)} m² frame · ${ff.n} pieces inside = ${fmt(ff.sum)} m²</div>
+    <label>Level<select id="fLevel">${lvOpts.replace('<option value="">Tray (not placed)</option>',"")}</select></label>
+    ${(()=>{ if(isSiteLv(i.level)||!plan.levels.some(l=>l.kind==="site")) return ""; const sps=sitePieces();
+      return `<label>Site footprint<select id="fLink"><option value="">None</option>${sps.map(sp=>`<option value="${esc(sp.id)}"${sp.id===i.link?" selected":""}>${esc(sp.name)}</option>`).join("")}</select></label>`; })()}
+    <p class="empty">Dragging a frame carries the pieces sitting inside it. Dragging a site footprint carries the buildings linked to it.</p>
+    <div class="btns"><button id="bRot">Rotate 90°</button><button id="bDup">Duplicate</button><button id="bDel" class="danger">Delete</button></div>`;
+  } else {
+    s+=`<div class="btns"><button id="bDel" class="danger">Delete</button></div>`;
+  }
+  el.innerHTML=s;
+  const on=(id,ev,fn)=>{const n=$(id); if(n) n.addEventListener(ev,fn);};
+  const edit=fn=>{pushHist();fn();touched();};
+  on("fName","change",e=>edit(()=>i.name=e.target.value||"Untitled"));
+  on("fProg","change",e=>edit(()=>i.prog=e.target.value));
+  on("fArea","change",e=>{const a=Math.max(0.5,+e.target.value||i.area);edit(()=>{i.area=a;rescale(i);});});
+  on("fW","change",e=>{const w=Math.max(0.5,+e.target.value||i.w);edit(()=>{i.w=w;i.h=solveH(i,w);});});
+  on("fFloors","change",e=>{const n=Math.max(1,Math.min(6,Math.round(+e.target.value)||1)); edit(()=>{i.floors=n; ensureLevels(i); rescale(i);});});
+  on("fShape","change",e=>edit(()=>{i.shape=e.target.value; if(i.t==null) i.t=0.4; rescale(i);}));
+  on("fT","input",e=>{if(!tDrag){pushHist();tDrag=true;} i.t=+e.target.value; rescale(i); renderPlanOnly();});
+  on("fT","change",e=>{tDrag=false; touched();});
+  on("fFW","change",e=>edit(()=>{i.w=Math.max(1,+e.target.value||i.w);i.area=i.w*i.h;}));
+  on("fFH","change",e=>edit(()=>{i.h=Math.max(1,+e.target.value||i.h);i.area=i.w*i.h;}));
+  on("fNote","change",e=>edit(()=>i.note=e.target.value));
+  on("fLevel","change",e=>edit(()=>{const v=e.target.value||null; if(v&&!i.level){const b=view();i.x=snap(b.cx-i.w/2);i.y=snap(b.cy-i.h/2);} i.level=v; if(v){ensureLevels(i);ui.level=v;}}));
+  on("fLink","change",e=>edit(()=>{i.link=e.target.value;}));
+  on("bPlace","click",()=>placeOnFootprint(i.id));
+  on("bShow","click",()=>showBuilding(i.id));
+  on("bRot","click",()=>edit(()=>rotate(i)));
+  on("bDup","click",()=>edit(()=>{const c={...i,id:nid(),x:i.x+1,y:i.y+1};plan.items.push(c);ui.sel=c.id;}));
+  on("bTray","click",()=>edit(()=>{i.level=null;}));
+  on("bDel","click",()=>confirmBox(`Delete “${i.name}”?`,"This removes it from the plan. Undo brings it back.",()=>edit(()=>{plan.items=plan.items.filter(x=>x.id!==i.id);ui.sel=null;})));
+}
+let tDrag=false;
+function rotate(i){const cx=i.x+i.w/2,cy=i.y+i.h/2;[i.w,i.h]=[i.h,i.w];i.rot=((i.rot||0)+1)%4;i.x=snap(cx-i.w/2);i.y=snap(cy-i.h/2);}
+function renderPlanOnly(){ if(ui.view==="plan") renderPlan(); else renderStack(); renderTotals();
+  const i=ui.sel&&byId(ui.sel); const dm=$("dOuter"); if(i&&dm&&i.kind==="piece"){const sh=i.shape||"rect";
+    dm.textContent=`Outer ${r2(i.w)} × ${r2(i.h)} m · net ${fmt(net(i))} m²`+(voidArea(i)>0.05?` · ${VOIDN[sh]} ${fmt(voidArea(i))} m² (not counted)`:"");
+    const lb=$("fT")?.parentElement?.firstChild; if(lb) lb.textContent=(sh==="hollow"?"Wall thickness":"Arm thickness")+` · ${r2(geom(i).d)} m`;}}
+function renderTotals(){
+  const lv=ui.level; const ps=plan.items.filter(i=>i.kind==="piece"&&spanLevels(i).includes(lv));
+  const sums={}; for(const p of ps) sums[p.prog]=(sums[p.prog]||0)+fpArea(p);
+  const total=ps.reduce((s,p)=>s+fpArea(p),0); const bad=overlaps(lv).size;
+  const tray=plan.items.filter(i=>i.kind==="piece"&&!i.level).length;
+  let s=`<div class="trow"><strong class="n">${esc(levelOf(lv)?.name||"")} level</strong><span class="a">${fmt(total)} m²</span></div>`;
+  for(const k of Object.keys(PROG)) if(sums[k]) s+=`<div class="trow"><span class="sw" style="background:${PROG[k].c}"></span><span class="n">${esc(PROG[k].name)}</span><span class="a">${fmt(sums[k])}</span></div>`;
+  if(levelOf(lv)?.kind==="site"){const pf=plotFill(lv); s+=`<div class="trow${Math.abs(pf.sum-12330)<1?" okline":""}"><span class="n">Inside the plot: ${fmt(pf.sum)} / 12,330 m²</span></div>`;}
+  s+=`<div class="trow ${bad?"warnline":"okline"}">${bad?bad+" pieces overlap (red outline)":"No overlaps on this level"}</div>`;
+  if(tray) s+=`<div class="trow warnline">${tray} in tray, not placed</div>`;
+  $("totals").innerHTML=s;
+}
+function renderAll(){
+  renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
+  if(ui.view==="plan") renderPlan(); else renderStack();
+  runHook("afterRender");
+}
+
+// ---------- interaction ----------
+let drag=null;
+svg.addEventListener("pointerdown",e=>{
+  if(e.button!==0) return; $("hint").hidden=true;
+  const g=e.target.closest("[data-id]"); const w=toWorld(e);
+  svg.setPointerCapture(e.pointerId);
+  if(e.target.dataset.handle){const i=byId(ui.sel); drag={type:"resize",i,start:w,w0:i.w,h0:i.h,moved:false}; return;}
+  if(g){
+    const i=byId(g.dataset.id); ui.sel=i.id;
+    const carried=i.kind==="frame"?plan.items.filter(p=>p.level===i.level&&p.kind==="piece"&&inside(p,i)).map(p=>({p,x:p.x,y:p.y}))
+      :(i.kind==="piece"&&i.level&&isSiteLv(i.level)&&!ui.tour)?members(i).all.map(p=>({p,x:p.x,y:p.y})):[]; // a site footprint carries its buildings
+    drag={type:"move",i,start:w,x0:i.x,y0:i.y,carried,moved:false}; schedule(); return;
+  }
+  drag={type:"pan",sx:e.clientX,sy:e.clientY,v0:{...view()},moved:false};
+});
+svg.addEventListener("pointermove",e=>{
+  if(!drag) return;
+  if(drag.type==="pan"){const v=view();const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;svg.classList.add("panning");}
+    v.cx=drag.v0.cx-dx/v.ppm; v.cy=drag.v0.cy-dy/v.ppm; schedule(); return;}
+  const w=toWorld(e); const dx=w.x-drag.start.x, dy=w.y-drag.start.y;
+  if(!drag.moved){ if(Math.hypot(dx,dy)*view().ppm<3) return; pushHist(); drag.moved=true; }
+  if(drag.type==="move"){const nx=snap(drag.x0+dx),ny=snap(drag.y0+dy); drag.i.x=nx; drag.i.y=ny;
+    for(const c of drag.carried){c.p.x=c.x+(nx-drag.x0);c.p.y=c.y+(ny-drag.y0);} }
+  else if(drag.type==="resize"){const i=drag.i;
+    if(i.kind==="piece"){const nw=Math.max(0.5,snap(drag.w0+dx)); i.w=nw; i.h=solveH(i,nw);}
+    else{i.w=Math.max(1,snap(drag.w0+dx)); i.h=Math.max(1,snap(drag.h0+dy)); i.area=i.w*i.h;}}
+  schedule();
+});
+const endDrag=()=>{ if(!drag) return;
+  if(drag.type==="pan"&&!drag.moved){ui.sel=null;}
+  if(drag.moved&&drag.type!=="pan") touched();
+  drag=null; svg.classList.remove("panning"); schedule(); };
+svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
+svg.addEventListener("wheel",e=>{e.preventDefault(); const v=view(); const before=toWorld(e);
+  v.ppm=Math.max(0.3,Math.min(200,v.ppm*Math.exp(-e.deltaY*0.0015)));
+  const after=toWorld(e); v.cx+=before.x-after.x; v.cy+=before.y-after.y; schedule();},{passive:false});
+const zoomBy=f=>{const v=view();v.ppm=Math.max(0.3,Math.min(200,v.ppm*f));schedule();};
+$("zIn").onclick=()=>zoomBy(1.35); $("zOut").onclick=()=>zoomBy(1/1.35); $("zFit").onclick=()=>{fitView(ui.level);schedule();};
+
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea,select")) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return;}
+  const i=ui.sel?byId(ui.sel):null; if(!i||ui.view!=="plan") return;
+  const mv={ArrowLeft:[-0.5,0],ArrowRight:[0.5,0],ArrowUp:[0,-0.5],ArrowDown:[0,0.5]}[e.key];
+  if(mv){e.preventDefault();pushHist();
+    if(i.kind==="piece"&&i.level&&isSiteLv(i.level)&&!ui.tour) for(const o of members(i).all){o.x+=mv[0];o.y+=mv[1];}
+    i.x+=mv[0];i.y+=mv[1];touched();}
+  else if(e.key==="r"||e.key==="R"){pushHist();rotate(i);touched();}
+  else if((e.key==="Delete"||e.key==="Backspace")&&i.kind==="piece"){pushHist();i.level=null;touched();}
+  else if(e.key==="Escape"){ui.sel=null;schedule();}
+});
+function undo(){ if(!hist.length) return; plan=JSON.parse(hist.pop()); if(ui.sel&&!byId(ui.sel)) ui.sel=null; touched(); }
+$("undo").onclick=undo;
+
+$("levelTabs").addEventListener("click",e=>{const b=e.target.closest("[data-lv]"); if(!b) return; ui.level=b.dataset.lv; ui.sel=null; schedule();});
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-pick]"); if(!b) return; const i=byId(b.dataset.pick); ui.sel=i.id;
+  if(i.level){ui.level=i.level; const v=view(); v.cx=i.x+i.w/2; v.cy=i.y+i.h/2; if(ui.view==="stack") setView("plan");}
+  schedule();});
+$("search").addEventListener("input",e=>{ui.filter=e.target.value;renderList();});
+const setView=v=>{ui.view=v; if(v==="plan"&&gl) gl.run=false;$("vPlan").setAttribute("aria-pressed",v==="plan");$("vStack").setAttribute("aria-pressed",v==="stack");$("stack").hidden=v!=="stack";$("hint").hidden=true;schedule();};
+$("vPlan").onclick=()=>setView("plan"); $("vStack").onclick=()=>setView("stack");
+$("gap").addEventListener("input",schedule);
+$("stackWhat").addEventListener("change",()=>{if(gl)gl.fitNext=true;schedule();});
+$("floorH").addEventListener("input",e=>{plan.floorH=+e.target.value;touched();});
+$("glFit").onclick=()=>{if(gl&&gl.scene)glFit();};
+const toggle=(id,key)=>{$(id).onclick=()=>{ui[key]=!ui[key];$(id).setAttribute("aria-pressed",ui[key]);schedule();};};
+toggle("tGhost","ghost"); toggle("tLinks","links"); toggle("tSite","siteUnder");
+$("syncBtn").onclick=()=>{ if(!ui.tour) openSync(); };
+const TS={tS:0.85,tM:1,tL:1.25};
+function setTextScale(v,save){ ui.textScale=v;
+  for(const [id,k] of Object.entries(TS)) $(id).setAttribute("aria-pressed",String(k===v));
+  if(save){ try{localStorage.setItem("lim-text",String(v));}catch(e){} } schedule(); }
+for(const [id,k] of Object.entries(TS)) $(id).onclick=()=>setTextScale(k,true);
+try{ const v=parseFloat(localStorage.getItem("lim-text")); if(Object.values(TS).includes(v)) setTextScale(v,false); }catch(e){}
+// hover tooltip
+const tipEl=$("tip"), stageEl=$("stagewrap");
+const hideTip=()=>{tipEl.hidden=true;};
+svg.addEventListener("pointermove",e=>{
+  if(drag||e.pointerType==="touch") return hideTip();
+  const g=e.target.closest&&e.target.closest("[data-id]"); const i=g&&byId(g.dataset.id);
+  if(!i||(i.kind!=="piece"&&i.kind!=="frame")) return hideTip();
+  tipEl.innerHTML=""; const add=(cls,txt,tag)=>{const d=document.createElement(tag||"div"); if(cls)d.className=cls; d.textContent=txt; tipEl.appendChild(d); return d;};
+  add("",i.name,"b"); add("",PROG[i.prog]?.name||"");
+  if(i.kind==="frame"){ const ff=frameFill(i); add("tm",`${fmt(ff.sum)} / ${fmt(i.area)} m² fitted`); }
+  else add("tm",`${fmt(i.area)} m²`+(FL(i)>1?` over ${FL(i)} floors, ${fmt(fpArea(i))} m² each`:""));
+  const sh=i.shape||"rect"; if(sh!=="rect") add("",SHAPES[sh]||sh);
+  if(i.note) add("tn",i.note);
+  tipEl.hidden=false;
+  const r=stageEl.getBoundingClientRect(); const tw=tipEl.offsetWidth, th=tipEl.offsetHeight;
+  const x=Math.max(4,Math.min(e.clientX-r.left+14,r.width-tw-4)), y=Math.max(4,Math.min(e.clientY-r.top+14,r.height-th-4));
+  tipEl.style.transform=`translate(${x}px,${y}px)`;
+});
+svg.addEventListener("pointerleave",hideTip); svg.addEventListener("pointerdown",hideTip);
+window.addEventListener("resize",schedule);
+
+// ---------- dialogs ----------
+const dlg=$("dlg");
+function openDlg(html,bind){dlg.innerHTML=html; bind&&bind(); if(!dlg.open) dlg.showModal();}
+function confirmBox(title,body,yes){
+  openDlg(`<h3>${esc(title)}</h3><p class="empty">${esc(body)}</p><div class="btns"><button id="dNo">Cancel</button><button id="dYes" class="primary">Confirm</button></div>`,
+    ()=>{$("dNo").onclick=()=>dlg.close();$("dYes").onclick=()=>{dlg.close();yes();};});
+}
+$("addPiece").onclick=()=>{
+  const progOpts=Object.entries(PROG).map(([k,p])=>`<option value="${k}">${esc(p.name)}</option>`).join("");
+  openDlg(`<h3>Add a space</h3><form id="addF" class="fgrid"><label>Name<input id="aName" required value="New space"></label>
+  <label>Programme<select id="aProg">${progOpts}</select></label><label>Area m²<input id="aArea" type="number" min="0.5" step="0.5" value="12"></label>
+  <label>Shape<select id="aShape">${Object.entries(SHAPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+  <label><span><input id="aFrame" type="checkbox"> Make it a frame (an empty envelope to fill)</span></label>
+  <div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Add to ${esc(levelOf(ui.level)?.name||"")}</button></div></form>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("addF").onsubmit=e=>{e.preventDefault(); const a=Math.max(0.5,+$("aArea").value||12); const s=snap(Math.sqrt(a))||1; const v=view();
+      pushHist(); const it={id:nid(),kind:$("aFrame").checked?"frame":"piece",name:$("aName").value||"New space",prog:$("aProg").value,area:a,w:s,h:a/s,x:snap(v.cx-s/2),y:snap(v.cy-a/s/2),level:ui.level,note:""};
+      if(it.kind==="frame"){it.h=snap(a/s)||1;it.area=it.w*it.h;} else {it.shape=$("aShape").value;it.t=0.4;rescale(it);}
+      plan.items.push(it); if(it.kind==="frame") autoLink(plan); ui.sel=it.id; dlg.close(); setView("plan"); touched();};
+  });
+};
+$("addLevel").onclick=()=>{
+  openDlg(`<h3>Add a level</h3><form id="lvF" class="fgrid"><label>Level name<input id="lvName" required value="Roof"></label>
+  <div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Add level</button></div></form>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("lvF").onsubmit=e=>{e.preventDefault(); pushHist(); const id="L"+Date.now().toString(36); plan.levels.push({id,name:$("lvName").value||"Level",kind:"floor"});
+      const cur=view(); ui.level=id; ui.views[id]={...cur}; dlg.close(); touched();};
+  });
+};
+$("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
+  const where=STANDALONE
+    ? "This page does not use cookies, analytics or tracking, and it does not send your plan anywhere. The page uses no external fonts or scripts. Save keeps your layout in this browser only. The website is hosted on GitHub Pages, which keeps normal server logs (such as your IP address) under GitHub's privacy statement."
+    : "This page does not use cookies, analytics or tracking. When you press Save, your layout is stored with this Claude artifact, so anyone who can open it can see it. Fonts and the 3D and PDF libraries are loaded from public servers (Google Fonts, cdnjs and jsDelivr), which can see your IP address.";
+  openDlg(`<div class="about"><h3>About Land in Motion</h3>
+  <p>A study tool for arranging the rooms of a productive neighbourhood at true m², across floors and in 3D, on a traced site plan.</p>
+  <p><b>Indicative design study.</b> It is made for a university project. Not for construction and not professional advice. Areas and rule-of-thumb checks are planning figures; always check local building regulations and accessibility standards with a qualified professional.</p>
+  <h4>Privacy</h4>
+  <p>${esc(where)}</p>
+  <p>Your layout, text size and the PDF cover details you type (title, name, studio, tutor) are kept in this browser on your device so you can carry on later. Clear your browser data to remove them. Export saves a file to your computer and Import reads one back; nothing is uploaded.</p>
+  <h4>Credits and licences</h4>
+  <ul><li><b>three.js</b> (r128) with OrbitControls. © three.js authors. MIT licence.</li>
+  <li><b>jsPDF</b> 4.2.1. © James Hall and contributors. MIT licence.</li>
+  <li><b>IBM Plex Sans and IBM Plex Mono</b>. © IBM Corp. SIL Open Font License 1.1.</li>
+  <li><b>Newsreader</b>. © The Newsreader Project Authors. SIL Open Font License 1.1.</li>
+  <li>The design tool, programme data and code: © the project author. All rights reserved.</li></ul>
+  <p>Full notices are in the NOTICE.txt file of the GitHub project.</p>
+  <div class="btns"><button id="dNo" class="primary">Close</button></div></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
+};
+$("resetBtn").onclick=()=>confirmBox("Reset to the A1 programme?","Every piece goes back to its starting spot from the PDF panels. Undo can bring your layout back during this visit.",()=>{pushHist();plan=seed();ui.sel=null;ui.views={};touched();});
+
+// ---------- save / load ----------
+let artifactApi=null, downloadsApi=null;
+const STANDALONE=!window.claude; // true on a normal website (e.g. GitHub Pages)
+function saveLocal(){
+  try{localStorage.setItem("lim-draft",JSON.stringify(plan)); ui.dirty=false; setStatus("Saved in this browser · use Export to send your layout","ok");}
+  catch(e){setStatus("This browser blocked saving; use Export to keep a copy","dirty");}
+}
+async function save(){
+  if(ui.tour) return;
+  if(STANDALONE){saveLocal();return;}
+  if(!artifactApi){setStatus("Saving is not available here; kept in this browser","dirty");return;}
+  setStatus("Saving…");
+  try{ await artifactApi.publish({"plan.json":{content:JSON.stringify(plan),contentType:"application/json"}});
+    ui.dirty=false; setStatus("Saved for everyone with the link","ok");
+    try{localStorage.removeItem("lim-draft");}catch(e){}
+  }catch(err){
+    const c=err&&err.code;
+    if(c==="conflict") setStatus("Someone saved first; reloading their version","dirty");
+    else if(["not_writer","not_granted","capability_disabled","not_declared","consent_required","capability_removed"].includes(c)){artifactApi=null;setStatus("View only: changes stay in this browser","dirty");}
+    else if(c==="rate_limited") setStatus("Saving too often; wait a moment and save again","dirty");
+    else setStatus("Save failed; try again","dirty");
+  }
+}
+$("saveBtn").onclick=save;
+$("exportBtn").onclick=async()=>{
+  const data=JSON.stringify(plan,null,1);
+  if(downloadsApi){try{await downloadsApi.save({filename:"land-in-motion-plan.json",data});return;}catch(e){}}
+  if(STANDALONE){try{const u=URL.createObjectURL(new Blob([data],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="land-in-motion-plan.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);setStatus("Exported land-in-motion-plan.json","ok");return;}catch(e){}}
+  openDlg(`<h3>Plan data</h3><p class="empty">Copy this JSON and keep it; Import reads it back.</p><textarea id="exT" readonly></textarea><div class="btns"><button id="dCopy">Copy</button><button id="dNo" class="primary">Done</button></div>`,()=>{
+    $("exT").value=data; $("dNo").onclick=()=>dlg.close();
+    $("dCopy").onclick=async()=>{try{await navigator.clipboard.writeText(data);$("dCopy").textContent="Copied";}catch(e){$("exT").select();}};
+  });
+};
+$("importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ if(f.size>5*1024*1024){ setStatus("That file is too big to be a plan (limit 5 MB)","dirty"); e.target.value=""; return; }
+    const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
+    const trimmed=sanitizePlan.report.notes.length>0;
+    autoLink(p); pushHist(); plan=p; ui.sel=null; ui.views={}; ui.level=p.levels[1]?.id||p.levels[0].id; touched(); setStatus(trimmed?"Imported. Some parts of this file were too large and were left out. Press Save to keep it.":"Imported; press Save to keep it","dirty");}
+  catch(_){setStatus("That file is not a plan export","dirty");}
+  e.target.value="";
+});
+
+// ---------- guided tutorial (runs on a throwaway sample project; the real one is stashed and restored) ----------
+const tourEl=$("tour"), tourDim=tourEl.querySelector(".tour-dim"), tourHole=tourEl.querySelector(".tour-hole"),
+  tourArrow=tourEl.querySelector(".tour-arrow"), tourPath=tourArrow.querySelector(".tour-line"), tourCard=tourEl.querySelector(".tour-card");
+const TOUR_LOCK=["aboutBtn","saveBtn","exportBtn","resetBtn","importFile","syncBtn","tSite","pdfBtn"];
+let tourSaved=null, tourIdx=0, tourRaf=0, tourAutoT=0, tourDone=false, tourKeyKey="", tourNeverOn=false, tourBase=0;
+const TID={};
+const sf=(fn,d)=>{try{return fn();}catch(e){return d;}};
+function tourSeen(){ try{return localStorage.getItem("lim-tour-done")==="1";}catch(e){return false;} }
+function tourSample(){
+  const items=[]; const fid=nid();
+  items.push({id:fid,kind:"piece",name:"Sample house footprint",prog:"C",area:48,w:6,h:8,x:66,y:40,level:"ts",note:""});
+  items.push({id:nid(),kind:"frame",name:"Sample house (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:110,level:"tg",note:"",link:fid});
+  let x=0;
+  for(const [name,a,note] of [["Living room",20,"Everyday seating"],["Kitchen",10,""],["Bathroom",6,""],["Stair",12,"Goes up to the bedroom"]]){
+    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y:121,level:"tg",note}); x+=w+0.8;
+  }
+  items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:110,level:"tu",note:"",link:fid});
+  const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:0,y:121,level:"tu",note:""});
+  return {version:1,updatedAt:0,levels:[{id:"ts",name:"Site",kind:"site"},{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items};
+}
+const tItem=n=>byId(TID[n]);
+const tEl=n=>{const q=svg.querySelectorAll(`[data-id="${TID[n]}"]`); return q.length?q[q.length-1]:null;};
+const pickKitchen=()=>{ if(tItem("Kitchen")) ui.sel=TID["Kitchen"]; };
+const STEPS=[
+  {title:"Welcome to Land in Motion Puzzle", text:"This tool lets you arrange every room of a brief at its real size, like puzzle pieces, across floors and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tutorial ends.", never:true, level:"tg", view:"plan"},
+  {title:"Floors", text:"These tabs are the floors. You are on Ground. Each floor has its own pieces.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
+  {title:"Your list of rooms", text:"Every room is listed here with its area in m². Click a name to find it on the plan.", target:()=>document.querySelector(".panel.lib"), level:"tg", view:"plan"},
+  {title:"Move a room", text:"Each coloured block is a room, drawn at its real size. The dashed outline is the building it should fit into.", doit:"Press and drag the Living room into the dashed frame",
+    target:()=>tEl("Living room"), level:"tg", view:"plan", done:()=>inside(tItem("Living room"),tItem("Sample house (6 × 8 m)"))},
+  {title:"The frame counter", text:"The dashed outline is the building. Its label counts how much of the 48 m² you have fitted so far. It turns green with ✓ when full.", target:()=>tEl("Sample house (6 × 8 m)"), level:"tg", view:"plan"},
+  {title:"Pick a room", text:"Click any room to select it, so you can change it.", doit:"Click the Kitchen to select it",
+    target:()=>tEl("Kitchen"), level:"tg", view:"plan", done:()=>ui.sel===TID["Kitchen"]},
+  {title:"The room panel", text:"The right panel edits the selected room: name, programme, area and notes. The area never changes when you reshape.", target:()=>$("insp"), level:"tg", view:"plan", prep:pickKitchen},
+  {title:"Change the shape", text:"Rooms do not have to be rectangles.", doit:"Change Shape to L-shape", okMore:"Same 10 m², new form.",
+    target:()=>$("fShape"), level:"tg", view:"plan", prep:pickKitchen, done:()=>tItem("Kitchen").shape==="L"},
+  {title:"Make it longer or wider", text:"The small blue square on the corner reshapes the room. The area stays the same, so it gets thinner as it gets longer.", doit:"Drag the small blue square to make the room longer or wider",
+    target:()=>svg.querySelector("[data-handle]"), level:"tg", view:"plan", prep:pickKitchen, enter:()=>{tourBase=tItem("Kitchen").w;}, done:()=>Math.abs(tItem("Kitchen").w-tourBase)>=0.5},
+  {title:"A room over two floors", text:"Some rooms, like a stair, run through more than one floor. Type 2 and press Enter.", doit:"Click the Stair, then set Floors to 2",
+    target:()=>ui.sel===TID["Stair"]&&$("fFloors")?$("fFloors"):tEl("Stair"), level:"tg", view:"plan", done:()=>tItem("Stair").floors===2},
+  {title:"Go upstairs", text:"The Stair now continues upstairs, shown hatched.", doit:"Press Upper",
+    target:()=>document.querySelector('[data-lv="tu"]'), level:"tg", view:"plan", done:()=>ui.level==="tu"},
+  {title:"See it in 3D", text:"The 3D view stacks all the floors into one model.", doit:"Press 3D",
+    target:()=>$("vStack"), view:"plan", done:()=>ui.view==="stack"},
+  {title:"Look around in 3D", text:"Drag to orbit, scroll to zoom. Spread pulls the floors apart so you can see inside. Click a block to select it.",
+    target:()=>$("stack").querySelector(".stackctl")||$("stack"), view:"stack"},
+  {title:"The site", text:"This is the real plot traced from your site drawing. The red dashed line is the boundary; the coloured blocks are land uses.", doit:"Press Site",
+    target:()=>document.querySelector('[data-lv="ts"]'), level:"tg", view:"plan", done:()=>ui.level==="ts"},
+  {title:"Put the building on the site", text:"Each building can be linked to a footprint on the site. One button moves the building onto it.", doit:"Click the house footprint, then press Place on footprint", okMore:"The house now sits on the plot. Moving the footprint moves the building too.",
+    target:()=>{ if(ui.sel!==TID["Sample house footprint"]) return tEl("Sample house footprint"); const pb=[...$("insp").querySelectorAll("button")].find(b=>b.textContent.trim()==="Place on footprint"); if(!pb) return $("insp"); pb.scrollIntoView({block:"nearest"}); return pb; },
+    level:"ts", view:"plan", done:()=>{const f=tItem("Sample house (6 × 8 m)"), p=tItem("Sample house footprint"); const cx=f.x+f.w/2, cy=f.y+f.h/2; return cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h;}},
+  {title:"Site ↔ Buildings", text:"This panel checks that each land use on the site matches the buildings drawn on the floors, and can place them all at once.", target:()=>$("syncBtn"), level:"ts", view:"plan"},
+  {title:"Add site elements", text:"Site elements are things like parking, roads and trees. First press + Site element. A window opens with cards: find the Car bay card and press its Add button. The window closes and the car bay appears on the Site level.", doit:"Press + Site element and add a Car bay",
+    target:()=>$("elemBtn"), skip:()=>!$("elemBtn"), level:"ts", view:"plan", done:()=>plan.items.some(i=>i.el)},
+  {title:"Brief check", text:"Brief check lists things architects usually remember (toilets, plant rooms, parking, fire access) with an Add button for each. They are rules of thumb, so always check local regulations.", target:()=>$("checkBtn"), level:"ts", view:"plan"},
+  {title:"View options", text:"View holds display options: the level below, relationship links, the site under your floors, and text size.", target:()=>$("viewMenu").querySelector("summary"), level:"ts", view:"plan"},
+  {title:"Checks", text:"This panel totals each floor. A red outline means two rooms overlap.", target:()=>$("totals"), view:"plan"},
+  {title:"Saving", text:"In your own project, Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu has Export presentation PDF (pick what to include, it is made right here in your browser), Export and Import layout files to share with others, and Reset. (These are switched off during this tutorial.)", target:()=>$("fileMenu").querySelector("summary"), view:"plan"},
+  {title:"You're ready", text:"Press Help any time to see this again. Finishing brings your own project back.", target:()=>$("helpBtn"), never:true, view:"plan"}
+];
+function startTour(){
+  if(ui.tour||!$("helpBtn")) return;
+  tourSaved={plan:JSON.stringify(plan),hist:hist.slice(),status:[statusEl.textContent,statusEl.className],
+    ui:{level:ui.level,view:ui.view,sel:ui.sel,views:structuredClone(ui.views),filter:ui.filter,dirty:ui.dirty}};
+  ui.tour=true; plan=tourSample(); hist.length=0; ui.views={}; ui.level="tg"; ui.sel=null; ui.filter=""; $("search").value=""; drag=null;
+  for(const i of plan.items) TID[i.name]=i.id;
+  for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=true;}
+  setStatus("Tutorial: sample project, not saved");
+  setView("plan"); fitView("tg"); if(gl) gl.fitNext=true;
+  tourNeverOn=tourSeen();
+  tourEl.hidden=false; document.body.classList.add("tour-open");
+  window.addEventListener("keydown",tourKey,true);
+  tourIdx=0; enterStep();
+  tourRaf=requestAnimationFrame(tourTick);
+}
+function endTour(){
+  if(!ui.tour) return;
+  cancelAnimationFrame(tourRaf); clearTimeout(tourAutoT);
+  window.removeEventListener("keydown",tourKey,true);
+  try{ if(tourNeverOn) localStorage.setItem("lim-tour-done","1"); else localStorage.removeItem("lim-tour-done"); }catch(e){}
+  const s=tourSaved; tourSaved=null;
+  plan=JSON.parse(s.plan); hist.length=0; hist.push(...s.hist);
+  ui.tour=false; ui.level=s.ui.level; ui.sel=s.ui.sel; ui.views=s.ui.views; ui.filter=s.ui.filter; ui.dirty=s.ui.dirty; $("search").value=s.ui.filter; drag=null;
+  for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=false;}
+  statusEl.textContent=s.status[0]; statusEl.className=s.status[1];
+  tourEl.hidden=true; document.body.classList.remove("tour-open");
+  setView(s.ui.view); if(gl) gl.fitNext=true;
+  renderAll();
+}
+function tourGo(d){
+  clearTimeout(tourAutoT);
+  let n=tourIdx+d;
+  while(n>=0&&n<STEPS.length&&STEPS[n].skip&&sf(STEPS[n].skip,false)) n+=d;
+  if(n>=STEPS.length){endTour();return;}
+  if(n<0) return;
+  tourIdx=n; enterStep();
+}
+function enterStep(){
+  clearTimeout(tourAutoT);
+  const st=STEPS[tourIdx];
+  if(st.level&&levelOf(st.level)) ui.level=st.level;
+  if(st.view&&ui.view!==st.view) setView(st.view);
+  if(st.prep) sf(st.prep);
+  renderAll();
+  if(st.enter) sf(st.enter);
+  tourDone=!!st.done&&sf(st.done,false); // already done when we arrive (e.g. coming Back): no auto-advance
+  renderCard(); tourKeyKey=""; layout(); ensureVisible(); tourKeyKey="";
+  const nb=tourCard.querySelector(".tour-next"); if(nb) nb.focus({preventScroll:true});
+}
+function renderCard(){
+  const st=STEPS[tourIdx], last=tourIdx===STEPS.length-1;
+  tourCard.innerHTML=`<button class="tour-x" aria-label="Close the tutorial">×</button>
+    <div class="tour-step">Step ${tourIdx+1} of ${STEPS.length}</div>
+    <h3 class="tour-title">${esc(st.title)}</h3>
+    <p class="tour-text">${esc(st.text)}</p>
+    ${st.doit?`<div class="tour-do">👉 ${esc(st.doit)}</div>`:""}
+    <div class="tour-ok" hidden></div>
+    ${st.never?`<label class="tour-never"><input type="checkbox" id="tourNever"${tourNeverOn?" checked":""}> Don't show this again</label>`:""}
+    <div class="tour-btns"><button class="tour-skip">Skip tutorial</button><button class="tour-back"${tourIdx===0?" hidden":""}>Back</button><button class="tour-next primary"></button></div>`;
+  tourCard.querySelector(".tour-x").onclick=endTour;
+  tourCard.querySelector(".tour-skip").onclick=endTour;
+  tourCard.querySelector(".tour-back").onclick=()=>tourGo(-1);
+  tourCard.querySelector(".tour-next").onclick=()=>tourGo(1);
+  const nv=$("tourNever"); if(nv) nv.onchange=()=>{tourNeverOn=nv.checked;};
+  updateNext(last);
+}
+function updateNext(last){
+  const st=STEPS[tourIdx]; if(last===undefined) last=tourIdx===STEPS.length-1;
+  const nb=tourCard.querySelector(".tour-next"), ok=tourCard.querySelector(".tour-ok"); if(!nb) return;
+  const waiting=!!st.done&&!tourDone;
+  nb.textContent=tourIdx===0?"Start":last?"Finish":waiting?"Skip this step":"Next";
+  nb.classList.toggle("muted",waiting);
+  nb.classList.toggle("primary",!waiting);
+  ok.hidden=!(st.done&&tourDone);
+  ok.textContent="Nice! ✓"+(st.okMore?" "+st.okMore:"");
+}
+function markDone(){
+  if(tourDone) return; tourDone=true; updateNext(); tourKeyKey="";
+  const i=tourIdx; clearTimeout(tourAutoT);
+  tourAutoT=setTimeout(()=>{ if(ui.tour&&tourIdx===i) tourGo(1); },700);
+}
+function tourTick(){
+  if(!ui.tour) return;
+  tourRaf=requestAnimationFrame(tourTick);
+  const st=STEPS[tourIdx];
+  if(st.done&&!tourDone&&sf(st.done,false)) markDone();
+  layout();
+}
+function tourKey(e){
+  if(!ui.tour||dlg.open||document.querySelector("dialog[open]")) return;
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();endTour();return;}
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const t=e.target; if(t&&t.matches&&t.matches("input,textarea,select")) return;
+  if(e.key==="ArrowRight"||(e.key==="Enter"&&!(t&&t.closest&&t.closest("button")))){e.preventDefault();e.stopPropagation();tourGo(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();tourGo(-1);}
+}
+function layout(){
+  const st=STEPS[tourIdx]; if(!st) return;
+  const vw=innerWidth, vh=innerHeight, mobile=vw<640;
+  tourCard.classList.toggle("sheet",mobile);
+  const el=st.target?sf(st.target,null):null; let r=null;
+  if(el&&el.isConnected){const b=el.getBoundingClientRect(); if(b.width>0&&b.height>0) r=b;}
+  const cw=tourCard.offsetWidth, ch=tourCard.offsetHeight;
+  const key=[r?[r.left,r.top,r.width,r.height].map(Math.round).join():"-",vw,vh,cw,ch].join("|");
+  if(key===tourKeyKey) return; tourKeyKey=key;
+  tourDim.hidden=!!r; tourDim.classList.toggle("block",!st.target); tourHole.hidden=!r;
+  const M=12, GAP=44, clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+  let H=null;
+  if(r){ H={l:r.left-6,t:r.top-6,w:r.width+12,h:r.height+12}; H.r=H.l+H.w; H.b=H.t+H.h;
+    Object.assign(tourHole.style,{left:H.l+"px",top:H.t+"px",width:H.w+"px",height:H.h+"px"}); }
+  if(!mobile){
+    let x=(vw-cw)/2, y=(vh-ch)/2;
+    if(H){
+      const cx=H.l+H.w/2, cy=H.t+H.h/2, cl=v=>clamp(v,M,vw-cw-M), ct=v=>clamp(v,M,vh-ch-M);
+      const opts=[[H.b+GAP+ch<=vh-M,cl(cx-cw/2),H.b+GAP],[H.r+GAP+cw<=vw-M,H.r+GAP,ct(cy-ch/2)],[H.l-GAP-cw>=M,H.l-GAP-cw,ct(cy-ch/2)],[H.t-GAP-ch>=M,cl(cx-cw/2),H.t-GAP-ch]];
+      const o=opts.find(q=>q[0]); if(o){x=o[1];y=o[2];}
+    }
+    tourCard.style.left=x+"px"; tourCard.style.top=y+"px";
+  } else { tourCard.style.left=""; tourCard.style.top=""; }
+  // arrow from the card edge nearest the target to the target's nearest edge
+  let show=false;
+  if(H){
+    const c=tourCard.getBoundingClientRect();
+    const overlap=c.left<H.r+4&&c.right>H.l-4&&c.top<H.b+4&&c.bottom>H.t-4;
+    if(!overlap){
+      const cp=[[c.left+c.width/2,c.top],[c.left+c.width/2,c.bottom],[c.left,c.top+c.height/2],[c.right,c.top+c.height/2]];
+      const hp=[[H.l+H.w/2,H.t],[H.l+H.w/2,H.b],[H.l,H.t+H.h/2],[H.r,H.t+H.h/2]];
+      let best=null;
+      for(const a of cp)for(const b of hp){const d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(!best||d<best.d) best={a,b,d};}
+      if(best.d>=24){
+        const a=best.a,b=best.b; const dx=b[0]-a[0], dy=b[1]-a[1];
+        const q=[(a[0]+b[0])/2-dy*0.22,(a[1]+b[1])/2+dx*0.22];
+        let tx=b[0]-q[0], ty=b[1]-q[1]; const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+        const e=[b[0]-tx*4,b[1]-ty*4];
+        tourPath.setAttribute("d",`M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${q[0].toFixed(1)},${q[1].toFixed(1)} ${e[0].toFixed(1)},${e[1].toFixed(1)}`);
+        show=true;
+      }
+    }
+  }
+  tourPath.toggleAttribute("hidden",!show);
+}
+function ensureVisible(){ // on phones the card is docked at the bottom: scroll so the target stays above it
+  const st=STEPS[tourIdx]; const el=st.target?sf(st.target,null):null; if(!el) return;
+  const r=el.getBoundingClientRect(); if(!r.width&&!r.height) return;
+  const top=12, bottom=innerWidth<640?tourCard.getBoundingClientRect().top-12:innerHeight-12;
+  let d=0;
+  if(r.height>bottom-top||r.top<top) d=r.top-top; else if(r.bottom>bottom) d=r.bottom-bottom;
+  if(d) window.scrollBy(0,d);
+}
+$("helpBtn").onclick=startTour;
+
+
+document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]")) if(!m.contains(e.target)) m.removeAttribute("open");});
+document.addEventListener("keydown",e=>{if(e.key==="Escape") for(const m of document.querySelectorAll("details.menu[open]")) m.removeAttribute("open");});
+// ---------- print helpers + public plugin API ----------
+function lightTokens(){ // values of the light :root block, for print output whatever the screen theme
+  const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
+  const m=[...css.matchAll(/:root\s*\{([^}]*)\}/g)].find(x=>x[1].includes("--sheet")); const t={}; // skip any other :root block (e.g. the GitHub page wrapper) that has no colour tokens
+  if(m) for(const d of m[1].split(";")){const k=d.indexOf(":"); if(k>0){const n=d.slice(0,k).trim(); if(n.startsWith("--")) t[n]=d.slice(k+1).trim();}}
+  return t;
+}
+function resolveVars(str,tok){ for(let k=0;k<4;k++) str=str.replace(/var\((--[a-z0-9-]+)(?:\s*,\s*([^()]*))?\)/gi,(_,n,f)=>String(tok[n]??(f||"#888")).replace(/"/g,"'")); return str; }
+/** Standalone SVG of one level for print/PDF. opts: {pad (m), grid (bool), site (bool backdrop), maxPx (longest side px)} → {svg, w, h, ppm, bounds} */
+function printSVG(lv,opts={}){
+  const pad=opts.pad??4, lvo=levelOf(lv); const b0=levelBounds(lv);
+  const under=opts.underlay!==false&&lvo&&lvo.kind!=="site"&&plan.levels.some(l=>l.kind==="site")&&!ui.tour;
+  if(under){const x1=Math.max(b0.x+b0.w,141.9),y1=Math.max(b0.y+b0.h,92.8),x0=Math.min(b0.x,0),y0=Math.min(b0.y,0);b0.x=x0;b0.y=y0;b0.w=x1-x0;b0.h=y1-y0;}
+  const b={x:b0.x-pad,y:b0.y-pad,w:b0.w+pad*2,h:b0.h+pad*2};
+  const maxPx=opts.maxPx||1600; const ppm=maxPx/Math.max(b.w,b.h);
+  const keep={sel:ui.sel,ts:ui.textScale}; ui.sel=null;
+  let s=`<style>.pl,.pa,.fl,.lt{paint-order:stroke;stroke-linejoin:round}.pl{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif;font-weight:700}.pa{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif}.fl{fill:var(--ink);stroke:var(--halo-sheet);font-family:Arial,Helvetica,sans-serif;font-weight:700}.fl.fm{font-weight:400}.mt{fill:var(--muted)}.okt{fill:var(--ok)}</style>`;
+  try{
+    if(opts.grid!==false) s+=gridDefs({x:b.x,y:b.y,w:b.w,h:b.h,ppm});
+    if(lvo&&lvo.kind==="site"&&opts.site!==false) s+=siteBackdrop(ppm);
+    if(under) s+=siteUnderlaySVG(ppm);
+    s+=runHook("underlay",lvo,{x:b.x,y:b.y,w:b.w,h:b.h,ppm,print:true});
+    s+=levelSVG(lv,{ppm,bad:overlaps(lv),interactive:true});
+    if(lvo&&lvo.kind==="site"&&!ui.tour) s+=siteBuildingsSVG(ppm);
+    s+=runHook("overlay",lvo,{x:b.x,y:b.y,w:b.w,h:b.h,ppm,print:true});
+  } finally { ui.sel=keep.sel; }
+  const W=Math.round(b.w*ppm), H=Math.round(b.h*ppm);
+  const out=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="var(--sheet)"/>${s}</svg>`;
+  return {svg:resolveVars(out,lightTokens()),w:W,h:H,ppm,bounds:b};
+}
+/** Render a printSVG result to a PNG data URL (Promise). */
+function svgToPng(r,scale=1){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=Math.round(r.w*scale); c.height=Math.round(r.h*scale); const x=c.getContext("2d"); x.drawImage(img,0,0,c.width,c.height); res(c.toDataURL("image/png")); }; img.onerror=rej; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.svg); }); }
+/** 3D snapshot without labels. opts {site:bool, w, h, az (deg, default 45), el (deg, default 35), spread (m)} → PNG data URL or null if 3D unavailable. */
+function snapshot3D(opts={}){
+  if(!glInit()) return null;
+  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:ui.sel,pos:gl.camera.position.clone(),tgt:gl.controls.target.clone()};
+  try{
+    sw.value=opts.site?"s":"b"; if(opts.spread!=null) gp.value=opts.spread; ui.sel=null;
+    const W=opts.w||1600,H=opts.h||1000; gl.renderer.setPixelRatio(1); gl.renderer.setSize(W,H,false); gl.camera.aspect=W/H; gl.w=W; gl.h=H; gl.camera.updateProjectionMatrix();
+    glBuild(); glFitAt(opts.az??45,opts.el??35);
+    const bg=gl.scene.background; gl.scene.background=new THREE.Color(lightTokens()["--sheet"]||"#ffffff");
+    gl.renderer.render(gl.scene,gl.camera); const url=gl.renderer.domElement.toDataURL("image/png");
+    gl.scene.background=bg; return url;
+  } finally {
+    sw.value=keep.what; gp.value=keep.gap; ui.sel=keep.sel;
+    gl.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); gl.renderer.setSize(keep.w,keep.h); gl.w=keep.w; gl.h=keep.h; gl.camera.aspect=keep.w/keep.h; gl.camera.updateProjectionMatrix();
+    gl.camera.position.copy(keep.pos); gl.controls.target.copy(keep.tgt); gl.controls.update();
+    if(ui.view==="stack") glBuild();
+  }
+}
+window.LIM=Object.freeze({
+  get plan(){return plan;}, ui, PROG, SITE, LINKS, SHAPES, STANDALONE,
+  hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
+  byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
+  esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
+  printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
+  linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
+  closeDlg:()=>dlg.close(), version:"5",
+  /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */
+  saveFile:async(name,data,mime)=>{
+    if(downloadsApi){try{await downloadsApi.save({filename:name,data});return true;}catch(e){}}
+    try{const blob=data instanceof Blob?data:new Blob([data],{type:mime||"application/octet-stream"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true;}catch(e){return false;}
+  }
+});
+// ---- import hardening (see sdd3/D/sanitize.js) ----
+/* ============================================================================
+   sanitizePlan(obj [, opts])  -- drop-in import hardening for "Land in Motion Puzzle"
+
+   WHAT IT DOES
+   Takes ANY parsed JSON (an Import file, plan.json from the artifact store, or
+   the localStorage draft) and returns a brand-new, safe plan object, or null if
+   the input is not usable as a plan.  Nothing from the input object is reused:
+   a new object is built field by field from a whitelist, so unknown keys,
+   "__proto__"/"constructor" keys, functions, nested junk, NaN/Infinity, wrong
+   types and over-long strings cannot get through.
+
+   WHERE TO CALL IT (inside the main IIFE, anywhere above the handlers; PROG is
+   already in scope there, so no arguments are needed)
+     1. Import handler  ($("importFile") change)  -- see the patch in D-report.md:
+          if(f.size>5*1024*1024) throw 0;                 // 5 MB cap BEFORE reading
+          const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
+     2. init(): after `saved=await r.json()` and after `draft=JSON.parse(...)`:
+          saved=sanitizePlan(saved); draft=sanitizePlan(draft);
+        (then the existing valid(saved)/valid(draft) checks work unchanged)
+     3. Optional: undo()/tour restore use JSON.parse(own JSON) -> no need.
+
+   RULES (all numbers are finite; all ranges are clamped, never trusted)
+     counts   : items <= 5000, levels <= 20, dismissed <= 200 entries
+     strings  : name/group <= 200, note <= 2000, level name <= 80; control
+                characters and bidi-override characters removed; total text
+                budget 3,000,000 characters per plan
+     ids      : /^[A-Za-z0-9_-]{1,40}$/ ; invalid or duplicate ids are replaced
+                by fresh ones ("i1", "i2", ...) and `link` references follow
+     kind     : piece | frame | label (anything else -> item dropped)
+     prog     : must be an OWN key of PROG, else a safe default ("L")
+     shape    : rect | hollow | L | U | circle (anything else -> omitted)
+     numbers  : area 0..1e6, w/h 0.1..2000, x/y -10000..10000, t 0.1..0.95,
+                rot int 0..3, floors int 1..6, floorH 2..10, updatedAt 0..8.64e15
+     level    : must be an existing level id; piece -> tray (null) if unknown,
+                frame/label -> dropped if unknown
+   Preserved item fields: id kind name prog area w h x y level note group shape
+                          t rot floors link el   (link = another item id, el = preset id string)
+   Preserved plan fields: version updatedAt levels items floorH dismissed
+
+   opts (all optional)
+     opts.prog   : object or array of allowed programme codes (default: PROG / LIM.PROG)
+     opts.el     : optional object/map of allowed site-element preset ids (arch module PBY); default: any safe id
+     opts.extra  : extra item fields other modules add, e.g. {myField:"num"}
+                   types: "num" (finite number, clamped +-1e6), "str" (<=200),
+                          "id" (id pattern), "bool"
+   After a call, sanitizePlan.report = {items:{in,out}, levels:{in,out}, notes:[...]}
+   ========================================================================== */
+function sanitizePlan(input, opts) {
+  "use strict";
+  opts = opts || {};
+  var hasOwn = Object.prototype.hasOwnProperty;
+  var MAX_ITEMS = 5000, MAX_LEVELS = 20, MAX_DISMISSED = 200, TEXT_BUDGET = 3000000;
+  var ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  var KEY_RE = /^[A-Za-z0-9_:. -]{1,80}$/;   // "dismissed" keys look like "site:shade"
+  var KINDS = { piece: 1, frame: 1, label: 1 };
+  var SHAPES = { rect: 1, hollow: 1, L: 1, U: 1, circle: 1 };
+  var report = { items: { "in": 0, out: 0 }, levels: { "in": 0, out: 0 }, notes: [] };
+  sanitizePlan.report = report;
+
+  // ---- helpers ------------------------------------------------------------
+  function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function own(o, k) { return o != null && hasOwn.call(o, k) ? o[k] : undefined; }
+  var budget = TEXT_BUDGET;
+  function str(v, max, multiline, def) {
+    if (typeof v !== "string") return def;
+    // control chars (keep \n and \t only for multiline), bidi overrides/isolates, zero-width joiner tricks stay (emoji need them)
+    var s = v.replace(multiline ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩﻿]/g
+                                : /[\u0000-\u001F\u007F‪-‮⁦-⁩﻿]/g, multiline ? "" : " ");
+    if (s.length > max) { s = s.slice(0, max); var c = s.charCodeAt(max - 1); if (c >= 0xD800 && c <= 0xDBFF) s = s.slice(0, max - 1); } // don't cut a surrogate pair
+    if (s.length > budget) { s = ""; report.notes.push("text too large"); }
+    budget -= s.length;
+    return s;
+  }
+  function num(v, min, max, def) {
+    if (typeof v === "string" && v.trim() !== "" && v.length < 40) v = Number(v);
+    if (typeof v !== "number" || !isFinite(v)) return def;
+    return v < min ? min : v > max ? max : v;
+  }
+  function int(v, min, max, def) { var n = num(v, min, max, def); return n === def ? def : Math.round(n); }
+  function idOf(v) { return typeof v === "string" && ID_RE.test(v) && !/^(__proto__|constructor|prototype)$/.test(v) ? v : null; } // these names would clash with Object.prototype if the app ever uses ids as object keys
+
+  // ---- allowed programme codes -------------------------------------------
+  var progSrc = opts.prog || (typeof PROG !== "undefined" ? PROG : null) ||
+                (typeof window !== "undefined" && window.LIM && window.LIM.PROG) || null;
+  var progCodes = Object.create(null);
+  if (Array.isArray(progSrc)) progSrc.forEach(function (k) { if (typeof k === "string" && ID_RE.test(k)) progCodes[k] = 1; });
+  else if (progSrc) Object.keys(progSrc).forEach(function (k) { if (ID_RE.test(k)) progCodes[k] = 1; });
+  else "A B C D E F1 F2 F3 G W R L".split(" ").forEach(function (k) { progCodes[k] = 1; });
+  var progDefault = hasOwn.call(progCodes, "L") ? "L" : Object.keys(progCodes)[0] || "L";
+
+  // ---- top level ----------------------------------------------------------
+  if (!isObj(input)) return null;
+  var rawLevels = own(input, "levels"), rawItems = own(input, "items");
+  if (!Array.isArray(rawLevels) || !Array.isArray(rawItems)) return null;
+  report.levels["in"] = rawLevels.length; report.items["in"] = rawItems.length;
+
+  // ---- levels -------------------------------------------------------------
+  var levels = [], levelIds = Object.create(null);
+  for (var li = 0; li < rawLevels.length && levels.length < MAX_LEVELS; li++) {
+    var L = rawLevels[li]; if (!isObj(L)) continue;
+    var lid = idOf(own(L, "id"));
+    if (!lid || hasOwn.call(levelIds, lid)) continue;            // a level without a valid, unique id is useless: skip it
+    var kind = own(L, "kind") === "site" ? "site" : "floor";
+    levelIds[lid] = 1;
+    levels.push({ id: lid, name: str(own(L, "name"), 80, false, "") || "Level", kind: kind });
+  }
+  if (!levels.length) return null;
+  report.levels.out = levels.length;
+  if (rawLevels.length > MAX_LEVELS) report.notes.push("levels cut to " + MAX_LEVELS);
+
+  // ---- items --------------------------------------------------------------
+  var items = [], used = Object.create(null), remap = Object.create(null), fresh = 0, extra = isObj(opts.extra) ? opts.extra : {};
+  function newId() { var k; do { k = "i" + (++fresh); } while (hasOwn.call(used, k)); return k; }
+  var pendingLinks = [];
+  for (var ii = 0; ii < rawItems.length && items.length < MAX_ITEMS; ii++) {
+    var r = rawItems[ii]; if (!isObj(r)) continue;
+    var k = own(r, "kind"); if (typeof k !== "string" || !hasOwn.call(KINDS, k)) continue;
+    var oldId = idOf(own(r, "id"));
+    var id = oldId && !hasOwn.call(used, oldId) ? oldId : newId();
+    used[id] = 1; if (oldId && !hasOwn.call(remap, oldId)) remap[oldId] = id;
+    var lv = own(r, "level"); lv = (typeof lv === "string" && hasOwn.call(levelIds, lv)) ? lv : null;
+    if (k !== "piece" && lv === null) continue;                  // frames and labels only make sense on a level
+    var prog = own(r, "prog"); prog = (typeof prog === "string" && hasOwn.call(progCodes, prog)) ? prog : progDefault;
+    var area = num(own(r, "area"), 0, 1e6, NaN);
+    var w = num(own(r, "w"), 0.1, 2000, NaN), h = num(own(r, "h"), 0.1, 2000, NaN);
+    if (k === "label") { if (isNaN(w)) w = 10; if (isNaN(h)) h = 1; area = 0; }
+    else {
+      if (isNaN(area)) area = !isNaN(w) && !isNaN(h) ? Math.min(1e6, w * h) : 10;
+      if (k === "piece" && area < 0.01) area = 0.01;
+      if (isNaN(w) && isNaN(h)) { w = Math.max(0.1, Math.min(2000, Math.sqrt(area) || 3)); h = Math.max(0.1, Math.min(2000, area / w)); }
+      else if (isNaN(w)) w = Math.max(0.1, Math.min(2000, area / h));
+      else if (isNaN(h)) h = Math.max(0.1, Math.min(2000, area / w));
+    }
+    var it = {
+      id: id, kind: k,
+      name: str(own(r, "name"), 200, false, "") || "Untitled",
+      prog: prog, area: area, w: w, h: h,
+      x: num(own(r, "x"), -10000, 10000, 0), y: num(own(r, "y"), -10000, 10000, 0),
+      level: lv, note: str(own(r, "note"), 2000, true, "")
+    };
+    var g = str(own(r, "group"), 200, false, ""); if (g) it.group = g;
+    var sh = own(r, "shape"); if (typeof sh === "string" && hasOwn.call(SHAPES, sh)) it.shape = sh;
+    var t = num(own(r, "t"), 0.1, 0.95, NaN); if (!isNaN(t)) it.t = t;
+    var rot = int(own(r, "rot"), 0, 3, NaN); if (!isNaN(rot)) it.rot = ((rot % 4) + 4) % 4;
+    var fl = int(own(r, "floors"), 1, 6, NaN); if (!isNaN(fl)) it.floors = fl;
+    var lk = own(r, "link"); if (lk === "") it.link = ""; else if (idOf(lk)) pendingLinks.push([it, lk]);   // "" = user chose "None" (autoLink must not re-link it)
+    var el = own(r, "el");   // id of a site-element preset (arch module, e.g. "bay", "tree"); used as PBY[it.el]
+    if (idOf(el) && !(el in Object.prototype) && (!opts.el || hasOwn.call(opts.el, el))) it.el = el;
+    // fields added by other modules, declared by the caller
+    Object.keys(extra).forEach(function (name) {
+      if (!ID_RE.test(name) || name === "__proto__" || hasOwn.call(it, name)) return;
+      var v = own(r, name), type = extra[name], out;
+      if (type === "num") out = num(v, -1e6, 1e6, undefined);
+      else if (type === "str") out = str(v, 200, false, undefined);
+      else if (type === "id") out = idOf(v) || undefined;
+      else if (type === "bool") out = typeof v === "boolean" ? v : undefined;
+      if (out !== undefined) it[name] = out;
+    });
+    items.push(it);
+  }
+  pendingLinks.forEach(function (p) { var target = hasOwn.call(remap, p[1]) ? remap[p[1]] : null; if (target && target !== p[0].id) p[0].link = target; });
+  report.items.out = items.length;
+  if (rawItems.length > MAX_ITEMS) report.notes.push("items cut to " + MAX_ITEMS);
+
+  // ---- plan-level fields --------------------------------------------------
+  var plan = {
+    version: int(own(input, "version"), 1, 99, 1),
+    updatedAt: num(own(input, "updatedAt"), 0, 8.64e15, 0),
+    levels: levels, items: items
+  };
+  var fh = num(own(input, "floorH"), 2, 10, NaN); if (!isNaN(fh)) plan.floorH = fh;
+  var dis = own(input, "dismissed");
+  if (Array.isArray(dis)) {
+    plan.dismissed = dis.slice(0, MAX_DISMISSED).filter(function (s) { return typeof s === "string" && KEY_RE.test(s); });
+  } else if (isObj(dis)) {
+    var d = {}, n = 0, ks = Object.keys(dis);
+    for (var q = 0; q < ks.length && n < MAX_DISMISSED; q++) {
+      var key = ks[q]; if (!KEY_RE.test(key) || key === "__proto__") continue;
+      var val = dis[key]; if (typeof val === "boolean" || val === 0 || val === 1) { d[key] = !!val; n++; }
+      else if (typeof val === "number" && isFinite(val)) { d[key] = val; n++; }
+    }
+    plan.dismissed = d;
+  }
+  return plan;
+}
+
+function valid(p){return p&&Array.isArray(p.items)&&Array.isArray(p.levels)&&p.levels.length;}
+async function init(){
+  if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true})); // wait until add-on modules have registered their programme codes
+  let draft=null; try{draft=sanitizePlan(JSON.parse(localStorage.getItem("lim-draft")||"null"));}catch(e){}
+  let saved=null; try{const r=await fetch("plan.json",{cache:"no-store"}); if(r.ok) saved=sanitizePlan(await r.json());}catch(e){}
+  if(valid(saved)) plan=saved;
+  if(valid(draft)&&draft.updatedAt>(valid(saved)?saved.updatedAt:0)){plan=draft;ui.dirty=!STANDALONE;setStatus(STANDALONE?"Your layout from this browser":"Unsaved changes from this browser",STANDALONE?"":"dirty");}
+  else setStatus(valid(saved)?"Saved layout loaded":"Starting layout from the A1 panels");
+  plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
+  autoLink(plan);
+  if(!levelOf(ui.level)) ui.level=plan.levels[0].id;
+  ui.views={}; schedule();
+}
+renderAll();
+init().finally(()=>{ $("helpBtn").disabled=false; if(!tourSeen()) startTour(); });
+(async()=>{
+  try{ if(window.claude&&claude.use){
+    artifactApi=await claude.use("artifact");
+    downloadsApi=await claude.use("downloads");
+    if(!artifactApi) setStatus(ui.dirty?"Unsaved changes (saving not available here)":statusEl.textContent);
+  }}catch(e){}
+})();
+window.addEventListener("beforeunload",()=>{});
+})();
+</script>
+<!--MODULES-->
