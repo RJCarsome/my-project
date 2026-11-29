@@ -101,8 +101,25 @@ button.warnbtn{color:var(--warn);border-color:var(--warn);font-weight:600}
 .gl{position:absolute;inset:0}
 .gl canvas{display:block;touch-action:none}
 .lbls{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--piece-ink);background:color-mix(in srgb,var(--panel) 88%,transparent);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo);padding:2px 6px;border-radius:4px;pointer-events:none;visibility:hidden}
-.stackctl{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:1px 6px;border-radius:4px;pointer-events:none;visibility:hidden}
+.glhelp{flex-basis:100%;font-size:.72rem}
+.vcwrap{position:absolute;right:14px;top:10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vchome{padding:3px 6px;line-height:0}
+.vc{position:relative;width:60px;height:60px;margin:6px;transform-style:preserve-3d;pointer-events:none}
+.vcf{pointer-events:auto}
+.vcf{position:absolute;inset:0;display:grid;grid-template:1fr 2fr 1fr/1fr 2fr 1fr;background:var(--panel);border:1px solid var(--muted);backface-visibility:hidden}
+.vcf>*{cursor:pointer}
+.vcf>span:hover{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.vcf>button{border:0;border-radius:0;padding:0;background:none;font:600 9px var(--body);letter-spacing:0;color:var(--ink)}
+.vcf>button:hover{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.lg3{position:absolute;left:10px;bottom:10px;max-width:min(260px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.74rem}
+#lg3b{max-height:min(38vh,300px);overflow:auto}
+.lg3 summary{cursor:pointer;font-weight:600;padding:2px 0}
+.lg3h{margin:6px 0 2px;font-weight:600;color:var(--muted)}
+.lg3 button{display:flex;gap:6px;align-items:center;width:100%;border:0;border-radius:4px;background:none;color:var(--ink);padding:1px 4px;text-align:left}
+.lg3 button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
+.lg3 .a{margin-left:auto;padding-left:10px;font-family:var(--mono);color:var(--muted)}
+.stackctl{position:absolute;left:10px;top:10px;max-width:calc(100% - 110px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.78rem;color:var(--muted)}
 .stackctl input{width:100px}
 .stackctl select{padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--sheet)}
 .stackctl button{padding:2px 9px}
@@ -256,7 +273,15 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
           <label>Spread <input id="gap" type="range" min="0" max="12" step="0.5" value="0"></label>
           <label>Floor height <input id="floorH" type="range" min="2.6" max="5" step="0.1" value="3.2"></label>
           <button id="glFit">Fit</button>
+          <button id="sbBtn" aria-pressed="false">Section box</button>
+          <button id="sbReset" hidden>Reset box</button>
+          <span class="glhelp">Drag to orbit · Shift+middle-drag orbit · Middle or right drag to pan · Scroll to zoom · F to fit</span>
         </div>
+        <div class="vcwrap">
+          <button id="vcHome" class="vchome" aria-label="Home view" title="Home view"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 7 7 2.5 12 7M3.5 6v5.5h7V6"/></svg></button>
+          <div class="vc" id="vc" role="group" aria-label="View cube"></div>
+        </div>
+        <details class="lg3" id="lg3" open><summary>Legend</summary><div id="lg3b"></div></details>
       </div>
     </section>
 
@@ -714,8 +739,10 @@ const HOOKS={pieceDecor:[],underlay:[],overlay:[],afterRender:[],inspector:[]};
 const runHook=(name,...a)=>{let out="";for(const f of HOOKS[name]){try{const r=f(...a);if(typeof r==="string")out+=r;}catch(e){console.warn("hook",name,e);}}return out;};
 function levelSVG(lv,opts){
   const {ppm,bad,interactive,ghost}=opts; let s="", handle="";
-  const its=plan.items.filter(i=>i.level===lv);
-  for(const f of its.filter(i=>i.kind==="frame")){
+  const its=plan.items.filter(i=>i.level===lv), lpx=12.5*(ui.textScale||1); // placed: text already on the plan (screen px); free labels stay, frame titles give way
+  let tt=""; // frame titles, drawn after the pieces so pieces never cover them
+  const placed=its.filter(i=>i.kind==="label").map(l=>({x:l.x*ppm,y:l.y*ppm-lpx*0.6,w:l.name.length*CW*lpx,h:lpx*1.2}));
+  for(const f of its.filter(i=>i.kind==="frame").sort((a,b)=>isSel(b.id)-isSel(a.id)||b.area-a.area)){ // biggest frames claim their title space first
     const ff=interactive?frameFill(f):null;
     const full=ff&&Math.abs(ff.sum-f.area)<0.5;
     const sel=interactive&&isSel(f.id);
@@ -728,9 +755,12 @@ function levelSVG(lv,opts){
       const fy=f.y-4/ppm; let fitLine=`${fmt(ff.sum)} / ${fmt(f.area)} m²${full?" ✓":""}`;
       if(fitLine.length*0.6*fpx>wpx) fitLine=`${fmt(ff.sum)} / ${fmt(f.area)}${full?" ✓":""}`; // short form when the title is squeezed
       let ny=fy-(fpx*1.3+(wr.lines.length-1)*npx*1.2)/ppm; // baseline of the first name line
-      s+=`<text x="${f.x}" y="${ny}" font-size="${npx/ppm}" class="fl" ${HALO(ppm)}>`;
-      wr.lines.forEach((ln,k)=>{ s+=`<tspan x="${f.x}" dy="${k?npx*1.2/ppm:0}">${esc(ln)}</tspan>`; });
-      s+=`</text><text x="${f.x}" y="${fy}" font-size="${fpx/ppm}" class="fl fm ${full?"okt":"mt"}" ${HALO(ppm)}>${esc(fitLine)}</text>`;
+      const r={x:f.x*ppm,y:ny*ppm-npx,w:Math.max(...wr.lines.map(l=>l.length*CW*npx),fitLine.length*0.6*fpx),h:fy*ppm+3-(ny*ppm-npx)};
+      if(sel||!placed.some(p=>r.x<p.x+p.w+4&&r.x+r.w+4>p.x&&r.y<p.y+p.h&&r.y+r.h>p.y)){ // else it would run into a bigger frame's title: hover shows it
+        placed.push(r);
+        tt+=`<text x="${f.x}" y="${ny}" font-size="${npx/ppm}" class="fl" ${HALO(ppm)}>`;
+        wr.lines.forEach((ln,k)=>{ tt+=`<tspan x="${f.x}" dy="${k?npx*1.2/ppm:0}">${esc(ln)}</tspan>`; });
+        tt+=`</text><text x="${f.x}" y="${fy}" font-size="${fpx/ppm}" class="fl fm ${full?"okt":"mt"}" ${HALO(ppm)}>${esc(fitLine)}</text>`; }
     }
     s+=`</g>`;
   }
@@ -763,7 +793,7 @@ function levelSVG(lv,opts){
     if(sel&&!ui.more.length){const hs=10/ppm; handle=`<rect data-handle="1" x="${i.x+i.w-hs/2}" y="${i.y+i.h-hs/2}" width="${hs}" height="${hs}" fill="var(--sel)" stroke="var(--sheet)" stroke-width="${1.5/ppm}" style="cursor:nwse-resize"/>`;}
     s+=`</g>`;
   }
-  return s+handle;
+  return s+tt+handle;
 }
 function gridDefs(b){
   const ppm=b.ppm; let minor=1; if(ppm<6)minor=5; if(ppm<1.5)minor=10; if(ppm<0.6)minor=50;
@@ -1046,7 +1076,7 @@ function siteUnderlaySVG(ppm){
   let s=`<g opacity="0.5" pointer-events="none">${siteBackdrop(ppm)}</g><g pointer-events="none">`;
   for(const i of sitePieces()){
     s+=shapeSVG(i,`fill="none" stroke="var(--muted)" stroke-width="${1.2/ppm}"`);
-    if(i.w*ppm>=40){ const fs=10.5*(ui.textScale||1)/ppm;
+    if(i.w*ppm>=Math.max(40,i.name.length*CW*10.5*(ui.textScale||1))){ const fs=10.5*(ui.textScale||1)/ppm; // only when the name fits on the footprint
       s+=`<text x="${i.x+i.w/2}" y="${i.y+i.h/2+fs*0.35}" font-size="${fs}" text-anchor="middle" style="fill:var(--muted);font-family:var(--body);font-weight:600;paint-order:stroke;stroke:var(--halo-sheet);stroke-width:${3/ppm}px">${esc(i.name)}</text>`; }
   }
   return s+`</g>`+zonesSVG(ppm,true);
@@ -1085,28 +1115,101 @@ function glInit(){
   try{
     const host=$("glHost"); host.innerHTML="";
     const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); renderer.localClippingEnabled=true;
     const w=host.clientWidth||600,h=host.clientHeight||400;
     renderer.setSize(w,h); host.appendChild(renderer.domElement);
     const scene=new THREE.Scene(); const group=new THREE.Group(); scene.add(group);
     scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a8e,0.85));
     const sun=new THREE.DirectionalLight(0xffffff,0.55); sun.position.set(-40,80,30); scene.add(sun);
     const camera=new THREE.PerspectiveCamera(40,w/h,0.1,2000);
-    const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=0.08;
-    gl={renderer,scene,group,camera,controls,w,h,labels:[],pickables:[],bounds:{x0:0,x1:40,z0:0,z1:30,y1:3},fitNext:true,raf:0,run:false,grid:null,ray:new THREE.Raycaster()};
+    const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enabled=false; // mouse handling is our own (Revit style); OrbitControls only keeps camera and target in step
+    // section box: a wire box and 6 face handles, outside `group` so they are never clipped
+    const sb=new THREE.Group(); sb.visible=false; scene.add(sb);
+    const sbWire=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial()); sb.add(sbWire);
+    const sbHandles=["x0","x1","y0","y1","z0","z1"].map(k=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({depthTest:false,transparent:true,opacity:0.9})); m.renderOrder=10; m.userData.k=k; sb.add(m); return m; });
+    gl={renderer,scene,group,camera,controls,w,h,labels:[],pickables:[],bounds:{x0:0,x1:40,z0:0,z1:30,y1:3},fitNext:true,raf:0,run:false,grid:null,ray:new THREE.Raycaster(),
+      sb,sbWire,sbHandles,clip:[0,1,2,3,4,5].map(()=>new THREE.Plane()),anim:null,lblKey:"",cubeKey:""};
     new ResizeObserver(()=>{const W=host.clientWidth,H=host.clientHeight; if(!W||!H) return; gl.w=W;gl.h=H; renderer.setSize(W,H); camera.aspect=W/H; camera.updateProjectionMatrix();}).observe(host);
-    let down=null; const el=renderer.domElement;
-    el.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};});
-    el.addEventListener("pointerup",e=>{
-      if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){down=null;return;} down=null;
-      const r=el.getBoundingClientRect();
-      gl.ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},camera);
-      const hit=gl.ray.intersectObjects(gl.pickables,false)[0];
-      ui.sel=hit?hit.object.userData.id:null; schedule();
+    const el=renderer.domElement, ptrs=new Map(); let drag=null, lastMid=0;
+    const aim=e=>{ const r=el.getBoundingClientRect(); gl.ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},camera); };
+    el.addEventListener("contextmenu",e=>e.preventDefault());
+    el.addEventListener("pointerdown",e=>{
+      gl.anim=null; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(e.button===1){ e.preventDefault(); if(e.timeStamp-lastMid<400){ lastMid=0; drag=null; glFitView(); return; } lastMid=e.timeStamp; }
+      if(ptrs.size>1){ drag={mode:"touch"}; return; } // two fingers: pinch to zoom, move to pan
+      aim(e); const hd=gl.sb.visible&&gl.ray.intersectObjects(gl.sbHandles,false)[0];
+      if(hd){ drag={mode:"box",k:hd.object.userData.k}; return; }
+      const hit=glHit();
+      drag={mode:e.button===0||e.shiftKey?"orbit":"pan",btn:e.button,sx:e.clientX,sy:e.clientY,pivot:hit?hit.point:controls.target.clone()};
     });
+    el.addEventListener("pointermove",e=>{
+      const p=ptrs.get(e.pointerId); if(!p||!drag) return;
+      if(drag.mode==="touch"){ const [a,b]=[...ptrs.values()]; if(!b) return;
+        const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d0=Math.hypot(a.x-b.x,a.y-b.y); p.x=e.clientX; p.y=e.clientY;
+        glPan((a.x+b.x)/2-mx,(a.y+b.y)/2-my); glZoom(d0/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2}); return; }
+      const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+      if(drag.mode==="orbit") glOrbit(dx,dy,drag.pivot); else if(drag.mode==="pan") glPan(dx,dy); else glBoxDrag(drag.k,dx,dy);
+    });
+    const end=e=>{ ptrs.delete(e.pointerId); const d=drag; if(!d) return; drag=null;
+      if(e.type==="pointerup"&&!ptrs.size&&d.mode==="orbit"&&d.btn===0&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<=4){ // a click without drag selects
+        aim(e); const hit=glHit(); ui.sel=hit?hit.object.userData.id:null; schedule(); } };
+    el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+    el.addEventListener("wheel",e=>{ e.preventDefault(); gl.anim=null; glZoom(Math.exp(e.deltaY*(e.deltaMode?0.05:0.0015)),e); },{passive:false});
     return true;
   }catch(err){ gl=null; glMsg("3D could not start in this browser."); return false; }
 }
+const glHit=()=>gl.ray.intersectObjects(gl.pickables,false).find(h=>!ui.sb||gl.clip.every(p=>p.distanceToPoint(h.point)>=-1e-3)); // ignore parts cut away by the section box
+function glOrbit(dx,dy,P){ // turn camera and target together about the pivot P
+  const g=gl,c=g.camera,t=g.controls.target, off=c.position.clone().sub(t);
+  const phi=Math.acos(Math.max(-1,Math.min(1,off.y/off.length())));
+  const dphi=Math.max(0.01,Math.min(Math.PI-0.01,phi-2*Math.PI*dy/g.h))-phi;
+  const right=new THREE.Vector3(0,1,0).cross(off).normalize();
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-2*Math.PI*dx/g.h).multiply(new THREE.Quaternion().setFromAxisAngle(right,dphi));
+  c.position.sub(P).applyQuaternion(q).add(P); t.sub(P).applyQuaternion(q).add(P); g.controls.update();
+}
+function glPan(dx,dy){
+  const g=gl,c=g.camera,t=g.controls.target, s=2*c.position.distanceTo(t)*Math.tan(c.fov*Math.PI/360)/g.h;
+  c.updateMatrixWorld(); const m=new THREE.Vector3().setFromMatrixColumn(c.matrixWorld,0).multiplyScalar(-dx*s).addScaledVector(new THREE.Vector3().setFromMatrixColumn(c.matrixWorld,1),dy*s);
+  c.position.add(m); t.add(m); g.controls.update();
+}
+function glZoom(f,e){ // scale the camera towards the point under the cursor
+  const g=gl,c=g.camera,t=g.controls.target, r=g.renderer.domElement.getBoundingClientRect(), d=c.position.distanceTo(t);
+  g.ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},c);
+  const hit=glHit(), Q=hit?hit.point:g.ray.ray.at(d,new THREE.Vector3());
+  f=Math.max(0.5/d,Math.min(f,c.far*0.3/d)); // stay between 0.5 m and well inside the far clip
+  c.position.sub(Q).multiplyScalar(f).add(Q); t.sub(Q).multiplyScalar(f).add(Q);
+  c.near=Math.max(0.05,d*f/200); c.updateProjectionMatrix(); g.controls.update();
+}
+function glGo(az,el){ // fit the model from this direction, animated (~300 ms, instant with reduced motion)
+  const g=gl,c=g.camera,t=g.controls.target, p0=c.position.clone(), t0=t.clone();
+  glFitAt(az,el); g.lblKey="";
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t1=t.clone(), o0=new THREE.Spherical().setFromVector3(p0.clone().sub(t0)), o1=new THREE.Spherical().setFromVector3(c.position.clone().sub(t1));
+  let dth=o1.theta-o0.theta; dth-=Math.round(dth/(2*Math.PI))*2*Math.PI;
+  c.position.copy(p0); t.copy(t0);
+  g.anim={t:performance.now(),f:k=>{ const e=k<0.5?2*k*k:1-(2-2*k)**2/2;
+    t.lerpVectors(t0,t1,e); c.position.setFromSpherical(new THREE.Spherical(o0.radius+(o1.radius-o0.radius)*e,o0.phi+(o1.phi-o0.phi)*e,o0.theta+dth*e)).add(t); }};
+}
+function glFitView(){ const o=gl.camera.position.clone().sub(gl.controls.target).normalize(); // zoom to fit, keep the viewing direction
+  glGo(Math.atan2(o.x,o.z)*180/Math.PI,Math.max(-89.9,Math.min(89.9,Math.asin(o.y)*180/Math.PI))); }
+function glSB(){ // apply ui.sb (section box) to the clipping planes, materials, wire box and handles
+  const g=gl,s=ui.sb; g.sb.visible=!!s; g.lblKey="";
+  g.group.traverse(n=>{ if(n.material) n.material.clippingPlanes=s?g.clip:null; });
+  if(!s) return;
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z), P=g.clip, col=new THREE.Color(cssv("--accent"));
+  P[0].set(V(1,0,0),-s.x0); P[1].set(V(-1,0,0),s.x1); P[2].set(V(0,1,0),-s.y0); P[3].set(V(0,-1,0),s.y1); P[4].set(V(0,0,1),-s.z0); P[5].set(V(0,0,-1),s.z1);
+  const cx=(s.x0+s.x1)/2,cy=(s.y0+s.y1)/2,cz=(s.z0+s.z1)/2, at={x0:[s.x0,cy,cz],x1:[s.x1,cy,cz],y0:[cx,s.y0,cz],y1:[cx,s.y1,cz],z0:[cx,cy,s.z0],z1:[cx,cy,s.z1]};
+  g.sbWire.position.set(cx,cy,cz); g.sbWire.scale.set(s.x1-s.x0,s.y1-s.y0,s.z1-s.z0); g.sbWire.material.color=col;
+  for(const h of g.sbHandles){ h.position.set(...at[h.userData.k]); h.material.color=col; }
+}
+function glBoxDrag(k,dx,dy){ // move one face of the section box along its axis by the mouse movement projected on that axis
+  const g=gl,s=ui.sb,c=g.camera,ax="xyz".indexOf(k[0]), h=g.sbHandles.find(m=>m.userData.k===k);
+  const a=h.position.clone().project(c), b=h.position.clone().setComponent(ax,h.position.getComponent(ax)+1).project(c);
+  const sx=(b.x-a.x)*g.w/2, sy=-(b.y-a.y)*g.h/2, L=sx*sx+sy*sy; if(L<1e-6) return; // the axis points straight at the viewer
+  const d=(dx*sx+dy*sy)/L;
+  s[k]=k[1]==="0"?Math.min(s[k]+d,s[k[0]+"1"]-0.5):Math.max(s[k]+d,s[k[0]+"0"]+0.5); glSB();
+}
+const sbFull=()=>{ const b=gl.bounds; return {x0:b.x0-0.5,x1:b.x1+0.5,y0:Math.min(b.y0||0,0)-0.5,y1:b.y1+0.5,z0:b.z0-0.5,z1:b.z1+0.5}; };
 function glFit(){ glFitAt(45,35); }
 function glFitAt(azDeg,elDeg){ // frame the bounds so they fill ~80% of the view along the tighter axis
   const g=gl,b=g.bounds; const top=Math.max(b.y1,1), bot=Math.min(b.y0||0,0);
@@ -1158,12 +1261,13 @@ function glBuild(){
     const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
     const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(PROG[i.prog]?.c||"#cccccc"),roughness:0.85,metalness:0});
     if(isSel(i.id)){mat.emissive=new THREE.Color(cssv("--sel")); mat.emissiveIntensity=0.55;}
+    const dim=ui.hiProg&&i.prog!==ui.hiProg; if(dim){ mat.transparent=true; mat.opacity=0.15; mat.depthWrite=false; } // legend highlight: other programmes fade
     const mesh=new THREE.Mesh(geo,mat); mesh.rotation.x=-Math.PI/2; mesh.position.y=y0; mesh.userData.id=i.id;
-    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color:new THREE.Color(ink),transparent:true,opacity:0.5}));
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color:new THREE.Color(ink),transparent:true,opacity:dim?0.1:0.5}));
     mesh.add(edges); g.group.add(mesh); g.pickables.push(mesh);
-    grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+height,y0);
+    grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+height,y0); if(dim) continue;
     const el=document.createElement("div"); el.className="lbl"; el.style.fontSize=(12.5*(ui.textScale||1))+"px"; el.textContent=`${i.name} · ${fmt(fpArea(i))} m²${n>1?" ×"+n:""}`;
-    lblItems.push({el,id:i.id,a:fpArea(i),pos:new THREE.Vector3(i.x+i.w/2,y0+height,i.y+i.h/2),w:0,h:0});
+    lblItems.push({el,id:i.id,a:fpArea(i),b:{x0:i.x,x1:i.x+i.w,z0:i.y,z1:i.y+i.h,y0,y1:y0+height},w:0,h:0});
   }
   if(site){ // plot outline and retained building (plan x → X, plan y → Z, up = Y)
     if(SITE.outline.length>2){
@@ -1191,33 +1295,54 @@ function glBuild(){
   lblItems.sort((a,b)=>(b.id===ui.sel)-(a.id===ui.sel)||b.a-a.a);
   lblHost.innerHTML=""; for(const l of lblItems) lblHost.appendChild(l.el);
   for(const l of lblItems){l.w=l.el.offsetWidth; l.h=l.el.offsetHeight;}
-  g.labels=lblItems;
+  g.labels=lblItems; glSB();
 }
-function glLabels(){
-  const g=gl; const placed=[]; g.camera.updateMatrixWorld();
+function glLabels(){ // declutter: a label shows only when its room, as seen, covers at least 30% of the label's area, and does not overlap a bigger room's label; the selected room's label always shows
+  const g=gl,c=g.camera; c.updateMatrixWorld();
+  const key=c.matrixWorld.elements.join()+c.near+","+g.w+","+g.h; if(key===g.lblKey) return; g.lblKey=key; // only when the view changed
+  const placed=[], s=ui.sb, v=new THREE.Vector3();
   for(const l of g.labels){
     if(!l.w){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight;}
-    const v=l.pos.clone().applyMatrix4(g.camera.matrixWorldInverse); const behind=v.z>=0;
-    v.copy(l.pos).project(g.camera);
-    const x=(v.x*0.5+0.5)*g.w-l.w/2, y=(-v.y*0.5+0.5)*g.h-l.h/2;
-    let show=!behind&&x+l.w>0&&x<g.w&&y+l.h>0&&y<g.h;
-    const clash=(X,Y)=>placed.some(p=>X<p.x+p.w+2&&X+l.w+2>p.x&&Y<p.y+p.h+2&&Y+l.h+2>p.y);
-    let yy=y;
-    if(show&&clash(x,yy)){ yy=y+l.h+3; if(clash(x,yy)||yy+l.h>g.h) show=false; } // second try: just below the anchor
-    if(show){ placed.push({x,y:yy,w:l.w,h:l.h}); l.el.style.transform=`translate(${x.toFixed(1)}px,${yy.toFixed(1)}px)`; }
+    const b=l.b, top=s?Math.min(b.y1,s.y1):b.y1, sel=l.id===ui.sel;
+    let show=!s||(b.x1>s.x0&&b.x0<s.x1&&b.z1>s.z0&&b.z0<s.z1&&b.y1>s.y0&&b.y0<s.y1);
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const [px,pz] of [[b.x0,b.z0],[b.x1,b.z0],[b.x0,b.z1],[b.x1,b.z1]]){
+      v.set(px,top,pz).applyMatrix4(c.matrixWorldInverse); if(v.z>=0) show=false; // behind the camera
+      v.set(px,top,pz).project(c); const X=(v.x*0.5+0.5)*g.w, Y=(-v.y*0.5+0.5)*g.h; x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y); }
+    const x=(x0+x1)/2-l.w/2, y=(y0+y1)/2-l.h/2;
+    show=show&&(sel||(x1-x0)*(y1-y0)>=0.3*l.w*l.h)&&x+l.w>0&&x<g.w&&y+l.h>0&&y<g.h
+      &&(sel||!placed.some(p=>x<p.x+p.w+2&&x+l.w+2>p.x&&y<p.y+p.h+2&&y+l.h+2>p.y));
+    if(show){ placed.push({x,y,w:l.w,h:l.h}); l.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
     l.el.style.visibility=show?"visible":"hidden";
   }
 }
+function glCube(){ // turn the view cube with the camera (world Y up -> CSS y down)
+  const S=new THREE.Matrix4().makeScale(1,-1,1), m=new THREE.Matrix4().extractRotation(gl.camera.matrixWorldInverse).premultiply(S).multiply(S);
+  const t=`matrix3d(${m.elements.map(v=>v.toFixed(4)).join(",")})`; if(t!==gl.cubeKey){ gl.cubeKey=t; $("vc").style.transform=t; }
+}
 function glLoop(){
   const g=gl; if(!g||ui.view!=="stack"){ if(g){g.raf=0;g.run=false;} return; }
-  g.controls.update(); g.renderer.render(g.scene,g.camera); glLabels(); g.raf=requestAnimationFrame(glLoop);
+  if(g.anim){ const k=Math.min(1,(performance.now()-g.anim.t)/300); g.anim.f(k); if(k>=1) g.anim=null; }
+  g.controls.update();
+  if(g.sb.visible){ const d=g.camera.position.distanceTo(g.controls.target)*0.012; for(const h of g.sbHandles) h.scale.setScalar(d); }
+  g.renderer.render(g.scene,g.camera); glLabels(); glCube(); g.raf=requestAnimationFrame(glLoop);
 }
 function renderStack(){
   if(!glInit()) return;
   $("floorH").value=plan.floorH||3.2;
-  glBuild();
-  if(gl.fitNext){ glFit(); gl.fitNext=false; }
+  glBuild(); legend3D();
+  if(gl.fitNext){ glFit(); gl.fitNext=false; if(ui.sb){ ui.sb=sbFull(); glSB(); } } // new project or view: the section box starts around the whole model again
   if(ui.view==="stack"&&!gl.raf){ gl.run=true; gl.raf=requestAnimationFrame(glLoop); }
+}
+
+function legend3D(){ // every programme on every level, top level first, basements below Ground, Site last
+  const lvs=plan.levels.filter(l=>l.kind!=="site").reverse().concat(plan.levels.filter(l=>l.kind==="site"));
+  let s="";
+  for(const l of lvs){ const sums={}; for(const p of plan.items) if(p.kind==="piece"&&p.level&&spanLevels(p).includes(l.id)) sums[p.prog]=(sums[p.prog]||0)+fpArea(p);
+    const ks=Object.keys(PROG).filter(k=>sums[k]); if(!ks.length) continue;
+    s+=`<div class="lg3h">${esc(l.name)}</div>`+ks.map(k=>`<button data-hp="${esc(k)}" aria-pressed="${ui.hiProg===k}" title="Highlight these rooms"><span class="sw" style="background:${esc(PROG[k].c)}"></span><span>${esc(PROG[k].name)}</span><span class="a">${fmt(sums[k])} m²</span></button>`).join("");
+  }
+  $("lg3b").innerHTML=s||`<p class="empty">No rooms placed yet.</p>`;
 }
 
 // ---------- side panels ----------
@@ -1396,6 +1521,7 @@ $("zIn").onclick=()=>zoomBy(1.35); $("zOut").onclick=()=>zoomBy(1/1.35); $("zFit
 document.addEventListener("keydown",e=>{
   if(e.target.matches("input,textarea,select")) return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return;}
+  if((e.key==="f"||e.key==="F")&&!e.ctrlKey&&!e.metaKey&&ui.view==="stack"&&gl){glFitView();return;}
   const i=ui.sel?byId(ui.sel):null; if(!i||ui.view!=="plan") return;
   const mv={ArrowLeft:[-0.5,0],ArrowRight:[0.5,0],ArrowUp:[0,-0.5],ArrowDown:[0,0.5]}[e.key];
   if(mv){e.preventDefault();moveWithSync(selIds(),mv[0],mv[1]);}
@@ -1415,7 +1541,18 @@ $("vPlan").onclick=()=>setView("plan"); $("vStack").onclick=()=>setView("stack")
 $("gap").addEventListener("input",schedule);
 $("stackWhat").addEventListener("change",()=>{if(gl)gl.fitNext=true;schedule();});
 $("floorH").addEventListener("input",e=>{plan.floorH=+e.target.value;touched();});
-$("glFit").onclick=()=>{if(gl&&gl.scene)glFit();};
+$("glFit").onclick=()=>{if(gl&&gl.scene)glFitView();};
+$("vcHome").onclick=()=>{if(gl) glGo(45,35);};
+$("vc").innerHTML=[["TOP","rotateX(90deg)",[0,1,0],[1,0,0],[0,0,-1]],["BOTTOM","rotateX(-90deg)",[0,-1,0],[1,0,0],[0,0,1]],["FRONT","",[0,0,1],[1,0,0],[0,1,0]], // [label, CSS turn, face normal, face right, face up] in world axes
+  ["BACK","rotateY(180deg)",[0,0,-1],[-1,0,0],[0,1,0]],["RIGHT","rotateY(90deg)",[1,0,0],[0,0,-1],[0,1,0]],["LEFT","rotateY(-90deg)",[-1,0,0],[0,0,1],[0,1,0]]]
+  .map(([n,t,N,U,V])=>`<div class="vcf" style="transform:${t} translateZ(30px)">${[1,0,-1].flatMap(j=>[-1,0,1].map(i=>{ const d=N.map((v,k)=>v+i*U[k]+j*V[k]).join(" "); // centre = face, sides = edges, corners = corners
+    return i||j?`<span data-d="${d}" title="Turn to this view"></span>`:`<button data-d="${d}" aria-label="${n.toLowerCase()} view">${n}</button>`; })).join("")}</div>`).join("");
+$("vc").addEventListener("click",e=>{ const b=e.target.closest("[data-d]"); if(!b||!gl) return; const [x,y,z]=b.dataset.d.split(" ").map(Number);
+  glGo(Math.atan2(x,z)*180/Math.PI,Math.max(-89.9,Math.min(89.9,Math.atan2(y,Math.hypot(x,z))*180/Math.PI))); });
+const setSB=on=>{ ui.sb=on&&gl?sbFull():null; $("sbBtn").setAttribute("aria-pressed",String(!!ui.sb)); $("sbReset").hidden=!ui.sb; if(gl) glSB(); };
+$("sbBtn").onclick=()=>setSB(!ui.sb); $("sbReset").onclick=()=>setSB(true);
+if(innerWidth<600) $("lg3").open=false; // small screens: legend starts folded so it does not cover the model
+$("lg3b").addEventListener("click",e=>{ const b=e.target.closest("[data-hp]"); if(!b) return; ui.hiProg=ui.hiProg===b.dataset.hp?null:b.dataset.hp; schedule(); });
 const toggle=(id,key)=>{$(id).onclick=()=>{ui[key]=!ui[key];$(id).setAttribute("aria-pressed",ui[key]);schedule();};};
 toggle("tGhost","ghost"); toggle("tLinks","links"); toggle("tSite","siteUnder");
 $("syncBtn").onclick=()=>{ if(!ui.tour) openSync(); };
@@ -1984,23 +2121,23 @@ function svgToPng(r,scale=1){ return new Promise((res,rej)=>{ const img=new Imag
 /** 3D snapshot without labels. opts {site:bool, w, h, az (deg, default 45), el (deg, default 35), spread (m)} → PNG data URL or null if 3D unavailable. */
 function snapshot3D(opts={}){
   if(!glInit()) return null;
-  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:ui.sel,pos:gl.camera.position.clone(),tgt:gl.controls.target.clone()};
+  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:ui.sel,pos:gl.camera.position.clone(),tgt:gl.controls.target.clone(),sb:ui.sb,hp:ui.hiProg};
   try{
-    sw.value=opts.site?"s":"b"; if(opts.spread!=null) gp.value=opts.spread; ui.sel=null;
+    sw.value=opts.site?"s":"b"; if(opts.spread!=null) gp.value=opts.spread; ui.sel=null; ui.sb=null; ui.hiProg=null; // whole model, no section box or highlight
     const W=opts.w||1600,H=opts.h||1000; gl.renderer.setPixelRatio(1); gl.renderer.setSize(W,H,false); gl.camera.aspect=W/H; gl.w=W; gl.h=H; gl.camera.updateProjectionMatrix();
     glBuild(); glFitAt(opts.az??45,opts.el??35);
     const bg=gl.scene.background; gl.scene.background=new THREE.Color(lightTokens()["--sheet"]||"#ffffff");
     gl.renderer.render(gl.scene,gl.camera); const url=gl.renderer.domElement.toDataURL("image/png");
     gl.scene.background=bg; return url;
   } finally {
-    sw.value=keep.what; gp.value=keep.gap; ui.sel=keep.sel;
+    sw.value=keep.what; gp.value=keep.gap; ui.sel=keep.sel; ui.sb=keep.sb; ui.hiProg=keep.hp;
     gl.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); gl.renderer.setSize(keep.w,keep.h); gl.w=keep.w; gl.h=keep.h; gl.camera.aspect=keep.w/keep.h; gl.camera.updateProjectionMatrix();
     gl.camera.position.copy(keep.pos); gl.controls.target.copy(keep.tgt); gl.controls.update();
     if(ui.view==="stack") glBuild();
   }
 }
 window.LIM=Object.freeze({
-  get plan(){return plan;}, ui, PROG, SITE, LINKS, SHAPES, STANDALONE,
+  get plan(){return plan;}, get gl(){return gl;}, ui, PROG, SITE, LINKS, SHAPES, STANDALONE,
   hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
   byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
   esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
