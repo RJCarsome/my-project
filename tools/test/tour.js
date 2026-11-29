@@ -16,9 +16,11 @@ async function run(file,full){
     else if(t==="Put the building on the site"){
       const id=await p.evaluate(()=>LIM.items().find(i=>i.name==="Sample house footprint").id);
       await shot('place');
+      const unp=await p.evaluate(()=>LIM.unplacedRooms().map(i=>i.name)); if(unp.length) errs.push('tour sample rooms unplaced: '+unp);
       const bb=await p.locator(`[data-id="${id}"]`).last().boundingBox(); const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2;
       await p.mouse.move(cx,cy); await p.mouse.down(); await p.mouse.move(cx+30,cy+20,{steps:5}); await p.mouse.move(cx+60,cy+40,{steps:5}); await p.mouse.up(); await p.waitForTimeout(1200);
-      console.log('building followed footprint:',await p.evaluate(()=>{const f=LIM.items().find(i=>i.name==="Sample house (6 × 8 m)"),u=LIM.items().find(i=>i.name==="Sample house upper (6 × 8 m)"),q=LIM.items().find(i=>i.name==="Sample house footprint"); return f.x!==66&&f.x===q.x&&u.x===q.x&&f.y===q.y;}));
+      const fol=await p.evaluate(()=>{const f=LIM.items().find(i=>i.name==="Sample house (6 × 8 m)"),u=LIM.items().find(i=>i.name==="Sample house upper (6 × 8 m)"),q=LIM.items().find(i=>i.name==="Sample house footprint"); return f.x!==66&&f.x===q.x&&u.x===q.x&&f.y===q.y;});
+      console.log('building followed footprint:',fol); if(!fol) errs.push('building did not follow the footprint');
     } else if(t==="Add site elements"){
       await shot('elem');
       if(full){ await p.click('#elemBtn'); await p.waitForTimeout(500); await p.screenshot({path:ROOT+'/build/shots/E-elem-dlg.png'});
@@ -48,6 +50,6 @@ async function run(file,full){
   const after=await p.evaluate(()=>({names:JSON.stringify(LIM.plan.items.map(i=>i.name)),tour:LIM.ui.tour,draft:localStorage.getItem('lim-draft'),dis:['pdfBtn','saveBtn','syncBtn'].map(i=>document.getElementById(i)&&document.getElementById(i).disabled)}));
   console.log(file,'steps:',titles.length,JSON.stringify(titles));
   console.log('restored:',after.names===before||after.names.includes('Teaching classroom'),'tour off:',!after.tour,'draft:',after.draft,'locks after:',after.dis);
-  console.log('errors:',errs.join('|')||'none'); await b.close();
+  console.log('errors:',errs.join('|')||'none'); if(errs.length) process.exitCode=1; await b.close();
 }
 (async()=>{ await run('build/app.html',true); await run('src/index.html',false); })();

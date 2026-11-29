@@ -101,26 +101,46 @@ async function run(file){
   ok(await S(()=>LIM.ui.level==="b1"&&LIM.ui.sel==="deep"&&!document.getElementById('dlg').open),'Show switches level and selects the room');
   ok(await S(()=>document.querySelectorAll('#plan .tolz').length)>=1,'zone drawn faintly on a floor with the site underlay');
 
-  // new frame on a floor links to the last footprint picked
-  await goLv('site'); await S(()=>{LIM.ui.sel="fp"; LIM.schedule();}); await p.waitForTimeout(150); await goLv('g');
-  await p.click('#addPiece'); await p.waitForTimeout(200); await p.fill('#aName','Annex'); await p.check('#aFrame'); await p.fill('#aArea','36');
+  // new frame on a floor links by zone, else by programme; a picked car bay / tree is never used
+  await goLv('site'); await S(()=>{ LIM.pushHist(); LIM.plan.items.push({id:"bay",kind:"piece",name:"Car bay",prog:"R",area:12.5,w:2.5,h:5,x:20,y:20,level:"site",note:""}); LIM.ui.sel="bay"; LIM.touched(); }); await p.waitForTimeout(150); await goLv('g');
+  await p.click('#addPiece'); await p.waitForTimeout(200); await p.fill('#aName','Annex'); await p.check('#aFrame'); await p.fill('#aArea','36'); await p.selectOption('#aProg','C');
   await p.click('#addF button[type=submit], #addF .primary'); await p.waitForTimeout(250);
   const an=await S(()=>{const a=LIM.items().find(i=>i.name==="Annex"); return a&&[a.link,a.x+a.w/2,a.y+a.h/2];});
-  ok(an&&an[0]==="fp",'new frame linked to the footprint: '+JSON.stringify(an));
+  ok(an&&an[0]==="fp",'new frame linked to the footprint of its programme: '+JSON.stringify(an));
   ok(an&&Math.abs(an[1]-55)<1&&Math.abs(an[2]-55)<1,'new frame placed on its footprint');
   await p.click('#undo'); await p.waitForTimeout(150);
+  await S(()=>{ LIM.ui.views.g={cx:300,cy:200,ppm:10}; LIM.schedule(); }); await p.waitForTimeout(150); // away from every zone
+  await p.click('#addPiece'); await p.waitForTimeout(200); await p.fill('#aName','Kiosk'); await p.check('#aFrame'); await p.fill('#aArea','9'); await p.selectOption('#aProg','L');
+  await p.click('#addF button[type=submit], #addF .primary'); await p.waitForTimeout(250);
+  ok(await S(()=>{const a=LIM.items().find(i=>i.name==="Kiosk"); return a&&!a.link;}),'frame outside every zone with no matching footprint stays unlinked (selected car bay ignored)');
+  await p.click('#undo'); await p.waitForTimeout(150); await p.click('#undo'); await p.waitForTimeout(150);
+  ok(await S(()=>!LIM.items().some(i=>i.id==="bay")),'car bay removed again');
 
-  // sync panel: fallback Link to footprint for the unlinked frame
+  // sync panel: an explicit "None" link is respected; a frame without a link can be linked
   await p.click('#syncBtn'); await p.waitForTimeout(200);
   ok(await S(()=>![...document.querySelectorAll('#dlg button')].some(b=>/Place on footprint/.test(b.textContent))),'no Place on footprint button left');
+  ok((await S(()=>[...document.querySelectorAll('#dlg [data-link]')].filter(b=>!b.disabled).length))===0,'no Link offered for a frame set to None');
+  await p.click('#syAll'); await p.waitForTimeout(200);
+  ok(await S(()=>LIM.items().find(i=>i.id==="lone").link)==="",'Link all keeps the None choice');
+  await S(()=>document.getElementById('dlg').close());
+  await S(()=>{ delete LIM.items().find(i=>i.id==="lone").link; }); 
+  await p.click('#syncBtn'); await p.waitForTimeout(200);
   const lb=await S(()=>[...document.querySelectorAll('#dlg [data-link]')].filter(b=>!b.disabled).map(b=>b.dataset.link));
   ok(lb.includes('fp'),'Link to footprint offered for the unlinked frame: '+JSON.stringify(lb));
   await S(()=>[...document.querySelectorAll('#dlg [data-link]')].find(b=>!b.disabled).click()); await p.waitForTimeout(200);
   ok(await S(()=>LIM.items().find(i=>i.id==="lone").link)==="fp",'loose frame linked');
   await S(()=>document.getElementById('dlg').close());
   await p.click('#undo'); await p.waitForTimeout(150);
-  ok(await S(()=>LIM.items().find(i=>i.id==="lone").link)==="",'undo unlinks');
+  ok(await S(()=>LIM.items().find(i=>i.id==="lone").link===undefined),'undo unlinks');
   ok(await S(()=>!document.querySelector('#insp #bPlace')),'no Place on footprint in the inspector');
+
+  // R key and Rotate button give the same result
+  await goLv('site'); await S(()=>{ const f=LIM.items().find(i=>i.id==="fp"); f.w=7; f.h=100/7; LIM.ui.sel="fp"; LIM.schedule(); }); await p.waitForTimeout(150);
+  const q0=await pos(); await p.keyboard.press('r'); await p.waitForTimeout(150); const kR=await pos(); await p.click('#undo'); await p.waitForTimeout(150);
+  ok(JSON.stringify(await pos())===JSON.stringify(q0),'undo after R');
+  await S(()=>{LIM.ui.sel="fp"; LIM.schedule();}); await p.waitForTimeout(150); await p.click('#bRot'); await p.waitForTimeout(150);
+  ok(JSON.stringify(await pos())===JSON.stringify(kR),'Rotate button matches the R key');
+  await p.click('#undo'); await p.waitForTimeout(150);
 
   // sanitizePlan: tol
   const san=await S(()=>{ const id1=LIM.openAsNewProject({version:1,levels:[{id:"s",name:"Site",kind:"site"},{id:"g",name:"Ground",kind:"floor"}],items:[

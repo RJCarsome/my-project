@@ -34,4 +34,4 @@ Automatic sync (v7, Task 4): a frame on a floor with `link` = a site footprint i
 - `LIM.shiftWithSync(ids, dx, dy)` move items plus followers (no history); `LIM.moveWithSync(ids, dx, dy)` same as one undo step; `LIM.rotateWithSync(item)` turn 90°, a footprint turns its buildings about its centre.
 - `LIM.footOf(item)` the site footprint an item belongs to, or null. `LIM.tolOf(piece)` its tolerance in metres; `LIM.tolZone(piece)` the zone polygon.
 - `LIM.unplacedRooms()` floor/basement rooms more than half outside every zone (empty when there are no footprints). `LIM.openUnplaced()` opens that list.
-- `LIM.linkToFootprint(id)`, `LIM.linkAll()` link unlinked frames of the footprint's programme and line them up (the sync panel's Link buttons). `placeOnFootprint` / `placeAll` still exist.
+- `LIM.linkToFootprint(id)`, `LIM.linkAll()` link unlinked frames (never ones set to None, `link===""`) of the footprint's programme and line them up (the sync panel's Link buttons). `placeOnFootprint` / `placeAll` still exist.

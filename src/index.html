@@ -882,7 +882,7 @@ function openSync(){
   const rows=syncReport(); const sid=plan.levels.find(l=>l.kind==="site")?.id; const pf=sid?plotFill(sid).sum:0;
   const body=rows.map(r=>{
     const frs=r.frames.length?r.frames.map(f=>`${esc(f.name)} <span class="sub">(${esc(f.levelName)})</span>`).join("<br>"):"None yet";
-    const tgt=r.id||linkTarget(r.prog); const canLink=r.id?(r.status==="nobld"||r.status==="off"||!r.lined)&&hasLinkable(byId(r.id)):!!tgt;
+    const tgt=r.id||linkTarget(r.prog); const canLink=r.id?(r.status==="nobld"||r.status==="off"||!r.lined)&&hasLinkable(byId(r.id)):!!tgt&&linkable(byId(tgt)).length>0;
     const btns=(tgt?`<button data-link="${esc(tgt)}"${canLink?"":" disabled"}>Link to footprint</button> `:"")+(r.id?`<button data-show="${esc(r.id)}"${r.frames.length?"":" disabled"}>Show</button>`:"");
     return `<tr><td data-l="Land use"><b>${esc(r.name)}</b><br><span class="sub">${esc(PROG[r.prog]?.name||r.prog)}</span></td>
     <td data-l="On the site">${r.footprint==null?"-":fmt(r.footprint)+" m²<br>"+(r.inPlot?"inside the plot":"outside the plot")}</td>
@@ -936,8 +936,8 @@ function followCentre(i,c0){ if(!i||i.kind!=="piece"||!i.level||!isSiteLv(i.leve
 /** Rotate 90° clockwise. A site footprint turns its whole building with it, about the footprint centre. */
 function rotateWithSync(i){
   const fol=(i.kind==="piece"&&i.level&&isSiteLv(i.level))?followers([i.id]):[];
-  const c=ctrOf(i); rotate(i);
-  for(const o of fol){ const q=ctrOf(o), nx=c.x-(q.y-c.y), ny=c.y+(q.x-c.x); o.x=nx-o.w/2; o.y=ny-o.h/2; if(o.kind!=="label") rotate(o); }
+  const c=ctrOf(i); rotate(i); const c2=ctrOf(i); // rotate() snaps, so the centre can shift slightly: carry the buildings by that shift too
+  for(const o of fol){ const q=ctrOf(o), nx=c2.x-(q.y-c.y), ny=c2.y+(q.x-c.x); o.x=nx-o.w/2; o.y=ny-o.h/2; if(o.kind!=="label") rotate(o); }
 }
 /** Tolerance zone of a footprint: its outline pushed outwards by tol metres, rounded corners, as a polygon. */
 function tolZone(sp){
@@ -984,12 +984,11 @@ function zonesSVG(ppm,faint){
     s+=`<polygon class="tolz" points="${ptsAttr(Z.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3)]))}" fill="none" stroke="var(--tol-line)" stroke-width="${1.4/ppm}" stroke-dasharray="${7/ppm} ${5/ppm}" stroke-linejoin="round"/>`; }
   return s+`</g>`;
 }
-/** Link a new floor frame to a footprint: the one whose zone holds it, else the last footprint picked on the site, else by programme. */
+/** Link a new floor frame to a footprint: the one whose zone holds it, else the footprint of its programme. */
 function linkNewFrame(it){
   if(it.kind!=="frame"||!it.level||isSiteLv(it.level)) return null;
   const zones=tolZones(), c=ctrOf(it); let z=zones.find(z=>inZone(c.x,c.y,z));
   let sp=z?z.sp:null;
-  if(!sp&&ui.lastFoot){ const f=byId(ui.lastFoot); if(f&&f.kind==="piece"&&f.level&&isSiteLv(f.level)) sp=f; }
   if(!sp){ const code=LINKPROG[it.prog]; if(code) sp=sitePieces().filter(p=>p.prog===code).sort((a,b)=>b.area-a.area)[0]||null; }
   if(!sp) return null;
   it.link=sp.id;
@@ -997,7 +996,7 @@ function linkNewFrame(it){
   return sp;
 }
 /** Fallback for buildings that are not linked yet: link the floor frames of this footprint's programme to it and line them up on it. */
-const linkable=sp=>plan.items.filter(f=>f.kind==="frame"&&f.level&&!isSiteLv(f.level)&&!footOf(f)&&(LINKPROG[f.prog]||f.prog)===sp.prog);
+const linkable=sp=>plan.items.filter(f=>f.kind==="frame"&&f.level&&!isSiteLv(f.level)&&!footOf(f)&&f.link!==""&&(LINKPROG[f.prog]||f.prog)===sp.prog);
 const hasLinkable=sp=>!!sp&&(linkedFrames(sp.id).length>0||linkable(sp).length>0);
 const linkTarget=code=>syncFootprints().find(p=>p.prog===(LINKPROG[code]||code))?.id||null;
 /** Are the footprint's buildings lined up on it (the centre of its ground-floor frames inside its tolerance zone)? */
@@ -1061,7 +1060,7 @@ function siteBlockHTML(i){
   const list=fr.length?`<ul class="blist">${fr.map(f=>`<li>${esc(f.name)} <span class="sub">(${esc(levelOf(f.level)?.name||"")})</span></li>`).join("")}</ul>`:`<p class="empty">No buildings yet. Pick this footprint in a frame's “Site footprint” box, or use Site ↔ Buildings, Link to footprint.</p>`;
   return `<div class="sitebox"><div class="grp-h">Buildings on this footprint</div>${list}
     <div class="${ag.linked?(ag.ok?"okline":"warnline"):"empty"}" id="dAgree">${esc(ag.text)}</div>
-    ${isFp?`<label>Tolerance zone m<input id="fTol" type="number" step="0.5" min="0" max="50" value="${r2(tolOf(i))}"></label><p class="empty">Rooms inside the dashed zone count as part of this building. The buildings on every floor move with this footprint.</p>`:""}
+    ${isFp?`<label>Tolerance zone m<input id="fTol" type="number" step="0.5" min="0" max="50" value="${r2(tolOf(i))}"></label><p class="empty">Rooms inside the dashed zone count as part of this building. The buildings on every floor move with this footprint, and moving one of its buildings on a floor moves the footprint and the other floors.</p>`:""}
     <div class="btns"><button id="bShow"${fr.length?"":" disabled"}>Show building</button></div></div>`;
 }
 
@@ -1285,7 +1284,7 @@ function renderInsp(){
   on("fLink","change",e=>edit(()=>{i.link=e.target.value;}));
   on("fTol","change",e=>{const v=+e.target.value; edit(()=>{i.tol=Number.isFinite(v)?Math.max(0,Math.min(50,v)):TOL0;});});
   on("bShow","click",()=>showBuilding(i.id));
-  on("bRot","click",()=>edit(()=>rotateWithSync(i)));
+  on("bRot","click",()=>{pushHist();rotateWithSync(i);touched();}); // same as the R key
   on("bDup","click",()=>edit(()=>{const c={...i,id:nid(),x:i.x+1,y:i.y+1};plan.items.push(c);ui.sel=c.id;}));
   on("bTray","click",()=>edit(()=>{i.level=null;}));
   on("bDel","click",()=>confirmBox(`Delete “${i.name}”?`,"This removes it from the plan. Undo brings it back.",()=>edit(()=>{plan.items=plan.items.filter(x=>x.id!==i.id);ui.sel=null;})));
@@ -1310,7 +1309,7 @@ function renderTotals(){
 }
 function renderProj(){ const n=plan.name||"Untitled project"; const b=$("projName"); if(b.textContent!==n) b.textContent=n; $("projCur").textContent="Current: "+n; }
 function renderAll(){
-  upCache=null; { const si=ui.sel&&byId(ui.sel); if(si&&si.kind==="piece"&&si.level&&isSiteLv(si.level)) ui.lastFoot=si.id; }
+  upCache=null;
   renderProj(); renderUnplaced(); renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
   if(ui.view==="plan") renderPlan(); else renderStack();
   $("siteEmpty").hidden=!(ui.view==="plan"&&levelOf(ui.level)?.kind==="site"&&SITE.outline.length<3&&!SITE.image&&!ui.tour);
@@ -1717,12 +1716,12 @@ function tourSample(){
   items.push({id:fid,kind:"piece",name:"Sample house footprint",prog:"C",area:48,w:6,h:8,x:66,y:40,level:"ts",note:""});
   // the floors sit on the footprint already (same metres as the site), so the house shows on the Site level
   items.push({id:nid(),kind:"frame",name:"Sample house (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:66,y:40,level:"tg",note:"",link:fid});
-  let x=66;
-  for(const [name,a,note] of [["Living room",20,"Everyday seating"],["Kitchen",10,""],["Bathroom",6,""],["Stair",12,"Goes up to the bedroom"]]){
-    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y:51,level:"tg",note}); x+=w+0.8;
+  // rooms wait beside the frame but inside the footprint's 5 m zone, so they count as placed
+  for(const [name,a,note,x,y] of [["Living room",20,"Everyday seating",61.3,40],["Kitchen",10,"",61.3,45.3],["Bathroom",6,"",72.5,40],["Stair",12,"Goes up to the bedroom",72.5,43.2]]){
+    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y,level:"tg",note});
   }
   items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:66,y:40,level:"tu",note:"",link:fid});
-  const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:66,y:51,level:"tu",note:""});
+  const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:61.05,y:40,level:"tu",note:""});
   return {version:1,updatedAt:0,name:"Tutorial sample",levels:[{id:"ts",name:"Site",kind:"site"},{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items,site:templateSite()};
 }
 const tItem=n=>byId(TID[n]);
