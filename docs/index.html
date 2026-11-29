@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en">
-<head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rne9ZDbXisFc0CF6dSTuuW7HT6iEPWYURPe0OwqMNMk=' 'sha256-EB/Cq9nWruhOTL+0GYVlbGGs7valSuUGj4FbaqjvMdU=' 'sha256-HEGRnzzA1SKr+l3sF9ek5YIBtImzcWtKetsQNMyAeFM=' 'sha256-hhdrp8MSrWQu+untqy3DjYfBnpDx5p5MuOMZmI75QN4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Land in Motion: arrange every programme space at true m², across floors and in 3D.">
 <style>html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Land in Motion Puzzle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: drafting-table tool — piece list left, sheet in the middle, inspector right; stacks to one column on phones */
 :root{
@@ -29,7 +30,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-.app{display:grid;grid-template-rows:auto auto 1fr;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;gap:10px}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;gap:10px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 h1{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
 .sub{color:var(--muted);font-size:.9rem}
@@ -47,6 +48,9 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 button.danger{color:var(--warn)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 .spacer{flex:1}
+.foot{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.35;padding:0 4px}
+.about h3{margin:0 0 6px}.about h4{font-family:var(--display);margin:14px 0 4px;font-size:1rem}.about p,.about li{font-size:.84rem;line-height:1.45;margin:0 0 6px}.about ul{margin:0;padding-left:18px}.about{max-height:68vh;overflow:auto;padding-right:4px}
+dialog:has(.about){max-width:min(560px,92vw)}
 .main{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;gap:10px;min-height:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .panel h2{font-family:var(--display);font-weight:600;font-size:1.1rem;margin:0;padding:10px 12px 6px}
@@ -106,6 +110,25 @@ dialog .fgrid{display:grid;gap:8px}
 dialog label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted)}
 dialog input,dialog select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}
 button:disabled{opacity:.5;cursor:not-allowed}
+dialog:has(.syncp){max-width:min(980px,94vw)}
+.syncp .swrap{overflow-x:auto;margin:8px 0}
+.syncp table{border-collapse:collapse;width:100%;font-size:.82rem}
+.syncp th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--line)}
+.syncp td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.syncp td .btns{justify-content:flex-start;margin:0}
+.syncp .sline{margin:6px 0}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:600;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.matches{color:var(--ok);border-color:var(--ok)}
+.chip.differs,.chip.off,.chip.none{color:var(--warn);border-color:var(--warn)}
+.sitebox{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.blist{margin:0;padding-left:18px;font-size:.85rem}
+@media (max-width:640px){
+  .syncp thead{display:none}
+  .syncp table,.syncp tbody,.syncp tr,.syncp td{display:block}
+  .syncp tr{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:4px 0}
+  .syncp td{border:0;padding:3px 10px}
+  .syncp td[data-l]:not([data-l=""])::before{content:attr(data-l) ": ";color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+}
 .seg:has(#importFile:disabled){opacity:.5;cursor:not-allowed!important}
 /* Guided tutorial */
 #tour{position:fixed;inset:0;z-index:1000;pointer-events:none}
@@ -136,9 +159,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
   .stagewrap{height:62vh;order:-1}
   .panel.lib .list{max-height:300px}
 }
+
+.menu{position:relative}
+.menu>summary{list-style:none;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap;user-select:none}
+.menu>summary::-webkit-details-marker{display:none}
+.menu>summary::after{content:" ▾";color:var(--muted)}
+.menu[open]>summary,.menu>summary:hover{border-color:var(--accent)}
+.menu>summary:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.menu-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:200px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menu.right .menu-pop{left:auto;right:0}
+.menu-pop>button,.menu-pop>.mbtn{text-align:left;width:100%}
+.menu-pop .seg{align-self:flex-start}
+.mbtn{display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.mbtn:hover{border-color:var(--accent)}
+.mbtn:focus-within{outline:2px solid var(--sel);outline-offset:1px}
 </style>
-</head>
-<body>
 
 <div class="app">
   <header>
@@ -154,16 +189,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button id="vPlan" aria-pressed="true">Plan</button>
       <button id="vStack" aria-pressed="false">3D</button>
     </div>
-    <button id="tGhost" aria-pressed="true" title="Show the level below faintly">Level below</button>
-    <button id="tLinks" aria-pressed="true" title="Show programme relationships on the site level">Links</button>
-    <div class="seg" role="group" aria-label="Text size"><span class="segl">Text</span><button id="tS" aria-pressed="false" title="Small text">S</button><button id="tM" aria-pressed="true" title="Medium text">M</button><button id="tL" aria-pressed="false" title="Large text">L</button></div>
+    <details class="menu" id="viewMenu"><summary>View</summary><div class="menu-pop" role="group" aria-label="Display options">
+      <button id="tGhost" aria-pressed="true" title="Show the level below faintly">Level below</button>
+      <button id="tLinks" aria-pressed="true" title="Show programme relationships on the site level">Links</button>
+      <button id="tSite" aria-pressed="true" title="Show the plot and land uses faintly under the building levels">Site underlay</button>
+      <div class="seg" role="group" aria-label="Text size"><span class="segl">Text</span><button id="tS" aria-pressed="false" title="Small text">S</button><button id="tM" aria-pressed="true" title="Medium text">M</button><button id="tL" aria-pressed="false" title="Large text">L</button></div>
+    </div></details>
     <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
     <button id="addPiece">+ Space</button>
+    <span id="pluginBar" style="display:contents"></span>
+    <button id="syncBtn" title="See how the site and the buildings agree">Site ↔ Buildings</button>
     <span class="spacer"></span>
     <button id="helpBtn" aria-label="Open the tutorial" title="Open the tutorial" disabled>? Help</button>
-    <button id="exportBtn">Export</button>
-    <label class="seg" style="cursor:pointer"><span style="padding:6px 11px">Import</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
-    <button id="resetBtn" class="danger">Reset</button>
+    <details class="menu right" id="fileMenu"><summary>File</summary><div class="menu-pop" id="fileMenuPop">
+      <button id="exportBtn" title="Download your layout as a file you can send">Export layout file</button>
+      <label class="mbtn"><span>Import layout file</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button id="aboutBtn" title="What this tool is, how your data is handled, and who made the parts">About, credits &amp; privacy</button>
+      <button id="resetBtn" class="danger" title="Go back to the starting layout">Reset to the A1 programme</button>
+    </div></details>
     <button id="saveBtn" class="primary">Save</button>
   </div>
 
@@ -184,7 +227,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="gl" id="glHost"></div>
         <div class="lbls" id="glLbls"></div>
         <div class="stackctl">
-          <label>Show <select id="stackWhat"><option value="b">Buildings</option><option value="s">Site</option></select></label>
+          <label>Show <select id="stackWhat"><option value="b">Buildings</option><option value="s">Site</option><option value="sb">Site + buildings</option></select></label>
           <label>Spread <input id="gap" type="range" min="0" max="12" step="0.5" value="0"></label>
           <label>Floor height <input id="floorH" type="range" min="2.6" max="5" step="0.1" value="3.2"></label>
           <button id="glFit">Fit</button>
@@ -198,6 +241,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div class="totals" id="totals"></div>
     </section>
   </div>
+  <footer class="foot">Indicative design study — not for construction or professional advice. Check local regulations.</footer>
 </div>
 
 <dialog id="dlg"></dialog>
@@ -209,8 +253,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="tour-card" role="dialog" aria-live="polite" aria-label="Tutorial"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="vendor/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
 <script>
 (() => {
 "use strict";
@@ -324,7 +368,7 @@ function seed(){
     if(cl.key==="plot"){ ox=150; oy=4; }
     else if(cl.level==="u" && origins[cl.key]){ [ox,oy]=origins[cl.key]; }
     else{
-      const c = cursor[cl.level] || (cursor[cl.level]={x:0,y:0,rowH:0});
+      const c = cursor[cl.level] || (cursor[cl.level]={x:0,y:cl.level==="site"?0:110,rowH:0});
       if(c.x>0 && c.x+width>rowsMax[cl.level]){ c.x=0; c.y+=c.rowH+12; c.rowH=0; }
       ox=c.x; oy=c.y;
       const est = fh + 2 + Math.ceil(area/width) + cl.rooms.length*0.6 + 6;
@@ -339,12 +383,25 @@ function seed(){
       items.push({id:nid(),kind:"piece",name:q.r[0],prog:q.r[3]||cl.prog,area:q.r[1],w:q.w,h:q.h,x:q.x,y:q.y,level:cl.level,note:q.r[2]||"",group:cl.fname});
     }
   }
-  return {version:1,updatedAt:0,levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items};
+  const out={version:1,updatedAt:0,levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items};
+  autoLink(out); return out;
+}
+// Link every unlinked building frame to the site footprint of its programme (A and B share the market footprint).
+// Works on a plan object only, so it is safe to call before the app state exists.
+const LINKPROG={A:"A",B:"A",C:"C",D:"D",E:"E",G:"G"};
+function autoLink(p){
+  const siteIds=new Set(p.levels.filter(l=>l.kind==="site").map(l=>l.id)); if(!siteIds.size) return;
+  const best={};
+  for(const i of p.items) if(i.kind==="piece"&&siteIds.has(i.level)&&(!best[i.prog]||i.area>best[i.prog].area)) best[i.prog]=i;
+  for(const f of p.items){
+    if(f.kind!=="frame"||f.link!==undefined||!f.level||siteIds.has(f.level)) continue;
+    const sp=best[LINKPROG[f.prog]]; if(sp) f.link=sp.id;
+  }
 }
 
 // ---------- state ----------
 let plan = seed();
-let ui = {textScale:1, level:"g", view:"plan", sel:null, ghost:true, links:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
+let ui = {textScale:1, level:"g", view:"plan", sel:null, ghost:true, links:true, siteUnder:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
 const hist=[];
 const pushHist=()=>{hist.push(JSON.stringify(plan)); if(hist.length>60) hist.shift();};
 const byId = id => plan.items.find(i=>i.id===id);
@@ -375,6 +432,8 @@ function levelBounds(lv){
 }
 function fitView(lv){
   const b=levelBounds(lv); const r=svg.getBoundingClientRect();
+  if(ui.siteUnder&&!ui.tour&&levelOf(lv)?.kind==="floor"&&plan.levels.some(l=>l.kind==="site")){ // show the plot under the buildings
+    const x1=Math.max(b.x+b.w,141.9), y1=Math.max(b.y+b.h,92.8), x0=Math.min(b.x,0), y0=Math.min(b.y,0); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; }
   const W=r.width||800,H=r.height||500;
   const ppm=Math.max(0.5,Math.min((W-60)/b.w,(H-130)/b.h,120));
   ui.views[lv]={cx:b.x+b.w/2, cy:b.y+b.h/2-30/ppm, ppm};
@@ -529,6 +588,9 @@ function pieceLabel(i,ppm,showArea,box,sub){
     s+=`<text x="${tx}" y="${B.y+(used+areaPx*1.2)/ppm}" font-size="${areaPx/ppm}" class="pa" ${HALO(ppm)}>${esc(l2)}</text>`;
   return s;
 }
+// ---------- plugin hooks (see window.LIM at the end of this script) ----------
+const HOOKS={pieceDecor:[],underlay:[],overlay:[],afterRender:[],inspector:[]};
+const runHook=(name,...a)=>{let out="";for(const f of HOOKS[name]){try{const r=f(...a);if(typeof r==="string")out+=r;}catch(e){console.warn("hook",name,e);}}return out;};
 function levelSVG(lv,opts){
   const {ppm,bad,interactive,ghost}=opts; let s="", handle="";
   const its=plan.items.filter(i=>i.level===lv);
@@ -536,7 +598,7 @@ function levelSVG(lv,opts){
     const ff=interactive?frameFill(f):null;
     const full=ff&&Math.abs(ff.sum-f.area)<0.5;
     const sel=interactive&&ui.sel===f.id;
-    s+=`<g data-id="${f.id}" class="it"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="${PROG[f.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.08:0.16}" stroke="${sel?"var(--sel)":"var(--ink)"}" stroke-width="${(sel?2.2:1.3)/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}" vector-effect="none"/>`;
+    s+=`<g data-id="${esc(f.id)}" class="it"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="${PROG[f.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.08:0.16}" stroke="${sel?"var(--sel)":"var(--ink)"}" stroke-width="${(sel?2.2:1.3)/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}" vector-effect="none"/>`;
     if(interactive){
       const ts=ui.textScale||1, npx=12.5*ts, fpx=11*ts; let wpx=Math.max(f.w*ppm,140);
       const nb=its.filter(o=>o!==f&&(o.kind==='frame'||o.kind==='label')&&o.x>f.x+0.5&&Math.abs(o.y-f.y)<60/ppm).reduce((m,o)=>Math.min(m,o.x),Infinity);
@@ -553,7 +615,7 @@ function levelSVG(lv,opts){
   }
   for(const l of its.filter(i=>i.kind==="label")){
     if(!interactive) continue;
-    const fs=12.5*(ui.textScale||1)/ppm; s+=`<g data-id="${l.id}" class="it"><text x="${l.x}" y="${l.y+fs*0.4}" font-size="${fs}" class="fl" ${HALO(ppm)}>${esc(l.name)}</text></g>`;
+    const fs=12.5*(ui.textScale||1)/ppm; s+=`<g data-id="${esc(l.id)}" class="it"><text x="${l.x}" y="${l.y+fs*0.4}" font-size="${fs}" class="fl" ${HALO(ppm)}>${esc(l.name)}</text></g>`;
   }
   for(const i of plan.items.filter(p=>p.kind==="piece"&&p.level&&p.level!==lv)){
     const sp=spanLevels(i); const k=sp.indexOf(lv); if(k<1) continue;
@@ -561,7 +623,7 @@ function levelSVG(lv,opts){
     const stroke=sel?"var(--sel)":"rgba(20,45,30,.55)"; const sw=(sel?2.4:1)/ppm;
     const at=`stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${4/ppm} ${3/ppm}"`;
     const sh=(extra)=>G.sh==="rect"?`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${extra}/>`:G.sh==="circle"?`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${extra}/>`:`<path d="${G.path}" fill-rule="evenodd" stroke-linejoin="round" ${extra}/>`;
-    s+=`<g data-id="${i.id}" class="it pc cont">`+sh(`fill="${PROG[i.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.2:0.45}" ${at}`)+(ghost?"":sh(`fill="url(#hatch)" stroke="none"`));
+    s+=`<g data-id="${esc(i.id)}" class="it pc cont">`+sh(`fill="${PROG[i.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.2:0.45}" ${at}`)+(ghost?"":sh(`fill="url(#hatch)" stroke="none"`));
     if(!ghost) s+=pieceLabel(i,ppm,true,G.lab,`floor ${k+1} of ${sp.length}`);
     s+=`</g>`;
   }
@@ -570,11 +632,12 @@ function levelSVG(lv,opts){
     const stroke=sel?"var(--sel)":isBad?"var(--warn)":"rgba(20,45,30,.55)";
     const sw=(sel?2.4:isBad?2:1)/ppm;
     const G=geom(i); const fill=`fill="${PROG[i.prog]?.c||"#ccc"}" ${ghost?'fill-opacity="0.35"':""} stroke="${stroke}" stroke-width="${sw}"`;
-    s+=`<g data-id="${i.id}" class="it pc">`;
+    s+=`<g data-id="${esc(i.id)}" class="it pc">`;
     if(sel&&G.sh!=="rect") s+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="none" stroke="var(--sel)" stroke-width="${1/ppm}" stroke-dasharray="${3/ppm} ${3/ppm}" pointer-events="none"/>`;
     if(G.sh==="rect") s+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${fill} rx="${Math.min(0.25,i.w/10)}"/>`;
     else if(G.sh==="circle") s+=`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${fill}/>`;
     else s+=`<path d="${G.path}" fill-rule="evenodd" ${fill} stroke-linejoin="round"/>`;
+    s+=runHook("pieceDecor",i,ppm,{ghost:!!ghost,interactive:!!interactive,geom:G});
     if(!ghost) s+=pieceLabel(i,ppm,interactive,G.lab);
     if(sel){const hs=10/ppm; handle=`<rect data-handle="1" x="${i.x+i.w-hs/2}" y="${i.y+i.h-hs/2}" width="${hs}" height="${hs}" fill="var(--sel)" stroke="var(--sheet)" stroke-width="${1.5/ppm}" style="cursor:nwse-resize"/>`;}
     s+=`</g>`;
@@ -598,11 +661,14 @@ function renderPlan(){
   const lvIdx=plan.levels.findIndex(l=>l.id===ui.level);
   const lvl=plan.levels[lvIdx];
   if(lvl&&lvl.kind==="site") s+=siteBackdrop(b.ppm);
+  else if(lvl&&ui.siteUnder&&!ui.tour&&plan.levels.some(l=>l.kind==="site")) s+=siteUnderlaySVG(b.ppm);
   if(ui.ghost && lvl && lvl.kind!=="site"){
     const below=plan.levels.slice(0,lvIdx).reverse().find(l=>l.kind!=="site");
     if(below) s+=`<g opacity="0.55" pointer-events="none">${levelSVG(below.id,{ppm:b.ppm,ghost:true})}</g>`;
   }
+  s+=runHook("underlay",lvl,b);
   s+=levelSVG(ui.level,{ppm:b.ppm,bad,interactive:true});
+  if(lvl&&lvl.kind==="site"&&!ui.tour) s+=siteBuildingsSVG(b.ppm);
   if(ui.links && lvl && lvl.kind==="site"){
     const big={}; for(const i of plan.items) if(i.level===ui.level&&i.kind==="piece"&&(!big[i.prog]||i.area>big[i.prog].area)) big[i.prog]=i;
     const drawn=[];
@@ -615,10 +681,139 @@ function renderPlan(){
       drawn.push({x:sx,y:sy,w:bw,h:bh});
       s+=`<text class="lt" x="${(x1+x2)/2}" y="${(y1+y2)/2+fs*0.35}" font-size="${fs}" text-anchor="middle" ${HALO(b.ppm)}>${esc(txt)}</text>`;}
   }
+  s+=runHook("overlay",lvl,b);
   svg.innerHTML=s;
   // scale legend
   let m=[1,2,5,10,20,50,100,200].find(v=>v*b.ppm>=60)||200;
   $("scaleLegend").innerHTML=`<span style="display:inline-block;width:${m*b.ppm}px;border-bottom:2px solid currentColor;margin-right:6px;vertical-align:middle"></span>${m} m · ${esc(lvl?lvl.name:"")}`;
+}
+
+// ---------- site <-> buildings sync ----------
+// One world: every level uses the site's metre coordinates. Frames may carry link = id of a site footprint piece.
+const isSiteLv=id=>levelOf(id)?.kind==="site";
+const floorLevels=()=>plan.levels.filter(l=>l.kind!=="site");
+const sitePieces=()=>plan.items.filter(i=>i.kind==="piece"&&i.level&&isSiteLv(i.level));
+function linkedFrames(id){ return plan.items.filter(f=>f.kind==="frame"&&f.link===id&&f.level&&!isSiteLv(f.level)); }
+function outdoorRooms(sp){ // housing's 300 m² of outdoor rooms belong to the biggest C footprint (they have no frame)
+  if(sp.prog!=="C") return [];
+  const top=sitePieces().filter(p=>p.prog==="C").sort((a,b)=>b.area-a.area)[0]; if(top!==sp) return [];
+  return plan.items.filter(i=>(i.kind==="piece"&&i.level&&!isSiteLv(i.level)&&/Housing outdoors/i.test(i.group||""))||(i.kind==="label"&&i.level&&!isSiteLv(i.level)&&/Housing outdoors/i.test(i.name)));
+}
+function members(sp){ // linked frames plus everything sitting inside them (all floors)
+  const frames=linkedFrames(sp.id); const set=new Set(frames);
+  for(const f of frames) for(const p of plan.items) if(p.kind==="piece"&&p.level===f.level&&inside(p,f)) set.add(p);
+  const names=new Set(frames.map(f=>f.name)); // loose rooms of the building: same group as a linked frame
+  for(const p of plan.items) if(p.kind==="piece"&&p.level&&!isSiteLv(p.level)&&names.has(p.group)) set.add(p);
+  for(const o of outdoorRooms(sp)) set.add(o);
+  return {frames,all:[...set]};
+}
+function refFrames(sp){ const fr=linkedFrames(sp.id), low=floorLevels()[0]; const g=fr.filter(f=>low&&f.level===low.id); return g.length?g:fr; }
+const bboxOf=list=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const f of list){x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);} return {x:x0,y:y0,w:x1-x0,h:y1-y0};};
+function areaAgree(sp){
+  const low=floorLevels()[0]; const fr=linkedFrames(sp.id).filter(f=>low&&f.level===low.id);
+  const bld=fr.reduce((s,f)=>s+f.area,0)+outdoorRooms(sp).filter(o=>o.kind==="piece").reduce((s,p)=>s+p.area,0);
+  const diff=bld-sp.area, linked=linkedFrames(sp.id).length>0, ok=linked&&Math.abs(diff)<=1;
+  const text=!linked?"no buildings linked":ok?"matches":`Site ${fmt(sp.area)} m² · buildings ${fmt(bld)} m² (${diff>0?"+":"-"}${fmt(Math.abs(diff))})`;
+  return {site:sp.area,bld,diff,linked,ok,text};
+}
+function doPlace(sp){
+  const m=members(sp); if(!m.frames.length) return false;
+  const bb=bboxOf(refFrames(sp)); const dx=snap(sp.x+sp.w/2-bb.w/2)-bb.x, dy=snap(sp.y+sp.h/2-bb.h/2)-bb.y;
+  if(dx||dy) for(const o of m.all){ o.x+=dx; o.y+=dy; }
+  return true;
+}
+function placeOnFootprint(id){ const sp=byId(id); if(!sp||sp.kind!=="piece"||!linkedFrames(id).length) return false; pushHist(); doPlace(sp); touched(); return true; }
+function placeAll(){ const sps=syncFootprints().filter(p=>linkedFrames(p.id).length); if(!sps.length) return 0; pushHist(); for(const sp of sps) doPlace(sp); touched(); return sps.length; }
+function showBuilding(id){
+  const sp=byId(id); if(!sp) return false; const ref=refFrames(sp); if(!ref.length) return false;
+  const lv=ref[0].level; const bb=bboxOf(ref.filter(f=>f.level===lv));
+  const r=svg.getBoundingClientRect(); const W=r.width||800,H=r.height||500;
+  ui.level=lv; ui.sel=null; if(ui.view!=="plan") setView("plan");
+  ui.views[lv]={cx:bb.x+bb.w/2,cy:bb.y+bb.h/2,ppm:Math.max(1,Math.min(60,(W-80)/(bb.w*1.5),(H-140)/(bb.h*1.5)))};
+  if(dlg.open) dlg.close(); schedule(); return true;
+}
+function syncFootprints(){
+  const sps=sitePieces(), cand=new Map();
+  for(const code of ["A","C","D","E","G"]){ const b=sps.filter(p=>p.prog===code).sort((a,b)=>b.area-a.area)[0]; if(b) cand.set(b.id,b); }
+  for(const p of sps) if(linkedFrames(p.id).length) cand.set(p.id,p);
+  const order=Object.keys(PROG); return [...cand.values()].sort((a,b)=>order.indexOf(a.prog)-order.indexOf(b.prog)||b.area-a.area);
+}
+function syncReport(){
+  const rows=[]; const flIds=new Set(floorLevels().map(l=>l.id));
+  const roomStats=progs=>{ const ps=plan.items.filter(i=>i.kind==="piece"&&progs.has(i.prog));
+    const pl=ps.filter(i=>i.level&&flIds.has(i.level)), tr=ps.filter(i=>!i.level);
+    return {roomsPlaced:pl.reduce((s,p)=>s+p.area,0),roomsPlacedCount:pl.length,tray:tr.length,trayArea:tr.reduce((s,p)=>s+p.area,0)}; };
+  for(const sp of syncFootprints()){
+    const fr=linkedFrames(sp.id), ag=areaAgree(sp), inPlot=ptIn(sp.x+sp.w/2,sp.y+sp.h/2,SITE.outline);
+    const progs=new Set([sp.prog,...fr.map(f=>f.prog)]);
+    const status=!inPlot?"off":!ag.linked?"nobld":ag.ok?"matches":"differs";
+    rows.push({id:sp.id,prog:sp.prog,name:sp.name,footprint:sp.area,inPlot,
+      frames:fr.map(f=>({id:f.id,name:f.name,level:f.level,levelName:levelOf(f.level)?.name||"",area:f.area})),
+      groundFootprint:ag.bld,diff:ag.diff,areaText:ag.text,...roomStats(progs),status,
+      statusText:{off:"not placed on plot",nobld:"no buildings linked",matches:"matches",differs:"differs"}[status]});
+  }
+  const un={}; for(const f of plan.items) if(f.kind==="frame"&&f.level&&flIds.has(f.level)){ const sp=f.link&&byId(f.link); if(!sp||sp.kind!=="piece"||!isSiteLv(sp.level)) (un[f.prog]||(un[f.prog]=[])).push(f); }
+  for(const [code,fr] of Object.entries(un)){ const low=floorLevels()[0];
+    rows.push({id:null,prog:code,name:"Frames not linked to a footprint",footprint:null,inPlot:false,
+      frames:fr.map(f=>({id:f.id,name:f.name,level:f.level,levelName:levelOf(f.level)?.name||"",area:f.area})),
+      groundFootprint:fr.filter(f=>low&&f.level===low.id).reduce((s,f)=>s+f.area,0),diff:null,areaText:"no footprint",...roomStats(new Set([code])),status:"none",statusText:"no footprint"}); }
+  return rows;
+}
+function openSync(){
+  const rows=syncReport(); const sid=plan.levels.find(l=>l.kind==="site")?.id; const pf=sid?plotFill(sid).sum:0;
+  const body=rows.map(r=>{
+    const frs=r.frames.length?r.frames.map(f=>`${esc(f.name)} <span class="sub">(${esc(f.levelName)})</span>`).join("<br>"):"None yet";
+    const btns=r.id?`<button data-place="${esc(r.id)}"${r.frames.length?"":" disabled"}>Place on footprint</button> <button data-show="${esc(r.id)}"${r.frames.length?"":" disabled"}>Show</button>`:"";
+    return `<tr><td data-l="Land use"><b>${esc(r.name)}</b><br><span class="sub">${esc(PROG[r.prog]?.name||r.prog)}</span></td>
+    <td data-l="On the site">${r.footprint==null?"-":fmt(r.footprint)+" m²<br>"+(r.inPlot?"inside the plot":"outside the plot")}</td>
+    <td data-l="Buildings">${frs}</td><td data-l="Ground footprint">${fmt(r.groundFootprint)} m²<br><span class="sub">${esc(r.areaText)}</span></td>
+    <td data-l="Rooms placed">${fmt(r.roomsPlaced)} m²<br><span class="sub">${r.tray?r.tray+" still in the tray ("+fmt(r.trayArea)+" m²)":"none in the tray"}</span></td>
+    <td data-l="Status"><span class="chip ${r.status}">${esc(r.statusText)}</span></td><td data-l="">${btns}</td></tr>`;}).join("");
+  openDlg(`<div class="syncp"><h3>Site ↔ Buildings</h3>
+  <p class="empty">Synced means the buildings you draw on the floors sit on the same plot as the land uses on the Site level, so moving a footprint moves its buildings, and the footprint size can be checked against the rooms inside.</p>
+  <p class="sline">Land uses inside the plot: <b>${fmt(pf)} / 12,330 m²</b></p>
+  <div class="swrap"><table><thead><tr><th>Land use</th><th>On the site</th><th>Buildings</th><th>Ground footprint</th><th>Rooms placed</th><th>Status</th><th></th></tr></thead><tbody>${body||`<tr><td colspan="7">No footprints yet.</td></tr>`}</tbody></table></div>
+  <div class="btns"><button id="syAll">Place all buildings</button><button id="dNo" class="primary">Close</button></div></div>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("syAll").onclick=()=>{const n=placeAll(); setStatus(n?"Moved the buildings onto their footprints":"No buildings are linked yet",n?"dirty":""); openSync();};
+    dlg.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>{placeOnFootprint(b.dataset.place); openSync();});
+    dlg.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>showBuilding(b.dataset.show));
+  });
+}
+function shapeSVG(i,extra){
+  const G=geom(i);
+  return G.sh==="rect"?`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${extra}/>`:G.sh==="circle"?`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${extra}/>`:`<path d="${G.path}" fill-rule="evenodd" stroke-linejoin="round" ${extra}/>`;
+}
+// Site underlay for floor levels: plot, retained building and context at half strength, plus faint outlines of the Site-level pieces.
+function siteUnderlaySVG(ppm){
+  let s=`<g opacity="0.5" pointer-events="none">${siteBackdrop(ppm)}</g><g pointer-events="none">`;
+  for(const i of sitePieces()){
+    s+=shapeSVG(i,`fill="none" stroke="var(--muted)" stroke-width="${1.2/ppm}"`);
+    if(i.w*ppm>=40){ const fs=10.5*(ui.textScale||1)/ppm;
+      s+=`<text x="${i.x+i.w/2}" y="${i.y+i.h/2+fs*0.35}" font-size="${fs}" text-anchor="middle" style="fill:var(--muted);font-family:var(--body);font-weight:600;paint-order:stroke;stroke:var(--halo-sheet);stroke-width:${3/ppm}px">${esc(i.name)}</text>`; }
+  }
+  return s+`</g>`;
+}
+// Buildings on the Site level: the lowest floor's frames (dashed) and rooms (soft fill) at their real positions.
+function siteBuildingsSVG(ppm){
+  const low=floorLevels()[0]; if(!low) return "";
+  let s=`<g pointer-events="none">`;
+  for(const f of plan.items) if(f.kind==="frame"&&f.level===low.id)
+    s+=`<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="none" stroke="var(--ink)" stroke-width="${1.3/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}"/>`;
+  for(const i of plan.items) if(i.kind==="piece"&&i.level===low.id){
+    s+=shapeSVG(i,`fill="${PROG[i.prog]?.c||"#ccc"}" fill-opacity="0.35" stroke="rgba(20,45,30,.55)" stroke-width="${1/ppm}"`);
+    if(i.w*ppm>=60) s+=pieceLabel(i,ppm,false,geom(i).lab);
+  }
+  return s+`</g>`;
+}
+function siteBlockHTML(i){
+  if(!i.level||!isSiteLv(i.level)) return "";
+  const fr=linkedFrames(i.id); if(!fr.length&&!["A","C","D","E","G"].includes(i.prog)) return "";
+  const ag=areaAgree(i);
+  const list=fr.length?`<ul class="blist">${fr.map(f=>`<li>${esc(f.name)} <span class="sub">(${esc(levelOf(f.level)?.name||"")})</span></li>`).join("")}</ul>`:`<p class="empty">No buildings yet. Pick this footprint in a frame's “Site footprint” box.</p>`;
+  return `<div class="sitebox"><div class="grp-h">Buildings on this footprint</div>${list}
+    <div class="${ag.linked?(ag.ok?"okline":"warnline"):"empty"}" id="dAgree">${esc(ag.text)}</div>
+    <div class="btns"><button id="bPlace"${fr.length?"":" disabled"}>Place on footprint</button><button id="bShow"${fr.length?"":" disabled"}>Show building</button></div></div>`;
 }
 
 // ---------- 3D view (three.js, lazy) ----------
@@ -631,7 +826,7 @@ function glInit(){
   if(!window.THREE||!THREE.OrbitControls){ glMsg("3D could not load; check your connection."); return false; }
   try{
     const host=$("glHost"); host.innerHTML="";
-    const renderer=new THREE.WebGLRenderer({antialias:true});
+    const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const w=host.clientWidth||600,h=host.clientHeight||400;
     renderer.setSize(w,h); host.appendChild(renderer.domElement);
@@ -654,10 +849,11 @@ function glInit(){
     return true;
   }catch(err){ gl=null; glMsg("3D could not start in this browser."); return false; }
 }
-function glFit(){ // frame the bounds so they fill ~80% of the view along the tighter axis
+function glFit(){ glFitAt(45,35); }
+function glFitAt(azDeg,elDeg){ // frame the bounds so they fill ~80% of the view along the tighter axis
   const g=gl,b=g.bounds; const top=Math.max(b.y1,1);
   const C=[(b.x0+b.x1)/2,top/2,(b.z0+b.z1)/2];
-  const el=35*Math.PI/180, az=Math.PI/4; const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
+  const el=elDeg*Math.PI/180, az=azDeg*Math.PI/180; const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
   const corners=[]; for(const x of [b.x0,b.x1])for(const y of [0,top])for(const z of [b.z0,b.z1]) corners.push(new THREE.Vector3(x,y,z));
   const cam=g.camera, target=new THREE.Vector3(...C);
   const ext=(dist)=>{ cam.position.copy(target).addScaledVector(dir,dist); cam.lookAt(target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -676,7 +872,7 @@ function glFit(){ // frame the bounds so they fill ~80% of the view along the ti
   cam.near=Math.max(0.05,dist/200); cam.far=dist*20; cam.updateProjectionMatrix(); g.controls.update();
 }
 function glBuild(){
-  const g=gl, site=$("stackWhat").value==="s";
+  const g=gl, what=$("stackWhat").value, both=what==="sb", siteOnly=what==="s", site=siteOnly||both;
   const fH=plan.floorH||3.2, spread=+$("gap").value||0;
   for(const o of [...g.group.children]){ g.group.remove(o); o.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); }); }
   if(g.grid){ g.scene.remove(g.grid); g.grid.geometry.dispose(); g.grid.material.dispose(); g.grid=null; }
@@ -684,19 +880,20 @@ function glBuild(){
   const ink=cssv("--ink"), muted=cssv("--muted");
   g.scene.background=new THREE.Color(cssv("--sheet"));
   const floorLv=plan.levels.filter(l=>l.kind!=="site"); const base={}; floorLv.forEach((l,k)=>base[l.id]=k*(fH+spread));
-  const items=plan.items.filter(i=>(i.kind==="piece"||i.kind==="frame")&&i.level&&levelOf(i.level)&&((levelOf(i.level).kind==="site")===site));
+  const items=plan.items.filter(i=>(i.kind==="piece"||i.kind==="frame")&&i.level&&levelOf(i.level)&&(both||(levelOf(i.level).kind==="site")===siteOnly));
   const B={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,y1:0};
   const grow=(x0,z0,x1,z1,y)=>{B.x0=Math.min(B.x0,x0);B.z0=Math.min(B.z0,z0);B.x1=Math.max(B.x1,x1);B.z1=Math.max(B.z1,z1);B.y1=Math.max(B.y1,y);};
   const lblHost=$("glLbls"); const lblItems=[];
   for(const i of items){
-    const y0=site?0:base[i.level];
+    const sl=levelOf(i.level).kind==="site"; // site-level pieces lie flat on the ground; floor pieces stand at their true height
+    const y0=sl?0:base[i.level];
     if(i.kind==="frame"){
-      const hh=site?0.3:fH; const bg=new THREE.BoxGeometry(i.w,hh,i.h); const eg=new THREE.EdgesGeometry(bg); bg.dispose();
+      const hh=sl?0.3:fH; const bg=new THREE.BoxGeometry(i.w,hh,i.h); const eg=new THREE.EdgesGeometry(bg); bg.dispose();
       const ls=new THREE.LineSegments(eg,new THREE.LineDashedMaterial({color:new THREE.Color(muted),dashSize:0.6,gapSize:0.4}));
       ls.computeLineDistances(); ls.position.set(i.x+i.w/2,y0+hh/2,i.y+i.h/2); g.group.add(ls);
       grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+hh); continue;
     }
-    const n=FL(i); const height=site?(SITE_TALL.has(i.prog)?6:0.3):n*fH+(n-1)*spread-0.15;
+    const n=FL(i); const height=sl?(both?0.2:SITE_TALL.has(i.prog)?6:0.3):n*fH+(n-1)*spread-0.15;
     const o=outline(i);
     const shape=new THREE.Shape(o.outer.map(([x,y])=>new THREE.Vector2(x,-y)));
     for(const h of o.holes) shape.holes.push(new THREE.Path(h.map(([x,y])=>new THREE.Vector2(x,-y))));
@@ -761,18 +958,18 @@ function renderTabs(){
 }
 function renderList(){
   const q=ui.filter.trim().toLowerCase();
-  const groups={};
+  const groups=Object.create(null);
   for(const i of plan.items){ if(i.kind!=="piece") continue;
     const lvName=i.level?(levelOf(i.level)?.name||"?"):"";
     const hay=(i.name+" "+(PROG[i.prog]?.name||"")+" "+(i.group||"")+" "+lvName).toLowerCase();
     if(q&&!hay.includes(q)) continue;
-    (groups[i.prog]||(groups[i.prog]=[])).push(i);}
+    const gk=Object.prototype.hasOwnProperty.call(PROG,i.prog)?i.prog:"L"; (groups[gk]||(groups[gk]=[])).push(i);}
   let s="";
   for(const k of Object.keys(PROG)){ const g=groups[k]; if(!g) continue;
     const placed=g.filter(i=>i.level).length;
     s+=`<div class="grp"><div class="grp-h"><span class="sw" style="background:${PROG[k].c}"></span>${esc(PROG[k].name)}<span style="margin-left:auto">${placed}/${g.length}</span></div>`;
     for(const i of g){const lv=i.level?levelOf(i.level):null;
-      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${i.id}" title="${esc(i.group||"")}"><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
+      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
     s+=`</div>`;}
   $("list").innerHTML=s||`<p class="empty" style="padding:8px">No spaces match “${esc(ui.filter)}”.</p>`;
 }
@@ -798,12 +995,15 @@ function renderInsp(){
     <label>Users / note<textarea id="fNote">${esc(i.note||"")}</textarea></label>
     <div class="btns"><button id="bRot">Rotate 90°</button><button id="bDup">Duplicate</button><button id="bTray">To tray</button><button id="bDel" class="danger">Delete</button></div>`;
     if(i.group) s+=`<div class="dims">From: ${esc(i.group)}</div>`;
+    s+=siteBlockHTML(i);
   } else if(i.kind==="frame"){
     const ff=frameFill(i);
     s+=`<div class="two"><label>Width m<input id="fFW" type="number" step="0.5" min="1" value="${r2(i.w)}"></label><label>Depth m<input id="fFH" type="number" step="0.5" min="1" value="${r2(i.h)}"></label></div>
     <div class="dims">${fmt(i.area)} m² frame · ${ff.n} pieces inside = ${fmt(ff.sum)} m²</div>
     <label>Level<select id="fLevel">${lvOpts.replace('<option value="">Tray (not placed)</option>',"")}</select></label>
-    <p class="empty">Dragging a frame carries the pieces sitting inside it.</p>
+    ${(()=>{ if(isSiteLv(i.level)||!plan.levels.some(l=>l.kind==="site")) return ""; const sps=sitePieces();
+      return `<label>Site footprint<select id="fLink"><option value="">None</option>${sps.map(sp=>`<option value="${esc(sp.id)}"${sp.id===i.link?" selected":""}>${esc(sp.name)}</option>`).join("")}</select></label>`; })()}
+    <p class="empty">Dragging a frame carries the pieces sitting inside it. Dragging a site footprint carries the buildings linked to it.</p>
     <div class="btns"><button id="bRot">Rotate 90°</button><button id="bDup">Duplicate</button><button id="bDel" class="danger">Delete</button></div>`;
   } else {
     s+=`<div class="btns"><button id="bDel" class="danger">Delete</button></div>`;
@@ -823,6 +1023,9 @@ function renderInsp(){
   on("fFH","change",e=>edit(()=>{i.h=Math.max(1,+e.target.value||i.h);i.area=i.w*i.h;}));
   on("fNote","change",e=>edit(()=>i.note=e.target.value));
   on("fLevel","change",e=>edit(()=>{const v=e.target.value||null; if(v&&!i.level){const b=view();i.x=snap(b.cx-i.w/2);i.y=snap(b.cy-i.h/2);} i.level=v; if(v){ensureLevels(i);ui.level=v;}}));
+  on("fLink","change",e=>edit(()=>{i.link=e.target.value;}));
+  on("bPlace","click",()=>placeOnFootprint(i.id));
+  on("bShow","click",()=>showBuilding(i.id));
   on("bRot","click",()=>edit(()=>rotate(i)));
   on("bDup","click",()=>edit(()=>{const c={...i,id:nid(),x:i.x+1,y:i.y+1};plan.items.push(c);ui.sel=c.id;}));
   on("bTray","click",()=>edit(()=>{i.level=null;}));
@@ -847,8 +1050,9 @@ function renderTotals(){
   $("totals").innerHTML=s;
 }
 function renderAll(){
-  renderTabs(); renderList(); renderInsp(); renderTotals();
+  renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
   if(ui.view==="plan") renderPlan(); else renderStack();
+  runHook("afterRender");
 }
 
 // ---------- interaction ----------
@@ -860,7 +1064,8 @@ svg.addEventListener("pointerdown",e=>{
   if(e.target.dataset.handle){const i=byId(ui.sel); drag={type:"resize",i,start:w,w0:i.w,h0:i.h,moved:false}; return;}
   if(g){
     const i=byId(g.dataset.id); ui.sel=i.id;
-    const carried=i.kind==="frame"?plan.items.filter(p=>p.level===i.level&&p.kind==="piece"&&inside(p,i)).map(p=>({p,x:p.x,y:p.y})):[];
+    const carried=i.kind==="frame"?plan.items.filter(p=>p.level===i.level&&p.kind==="piece"&&inside(p,i)).map(p=>({p,x:p.x,y:p.y}))
+      :(i.kind==="piece"&&i.level&&isSiteLv(i.level)&&!ui.tour)?members(i).all.map(p=>({p,x:p.x,y:p.y})):[]; // a site footprint carries its buildings
     drag={type:"move",i,start:w,x0:i.x,y0:i.y,carried,moved:false}; schedule(); return;
   }
   drag={type:"pan",sx:e.clientX,sy:e.clientY,v0:{...view()},moved:false};
@@ -894,7 +1099,9 @@ document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return;}
   const i=ui.sel?byId(ui.sel):null; if(!i||ui.view!=="plan") return;
   const mv={ArrowLeft:[-0.5,0],ArrowRight:[0.5,0],ArrowUp:[0,-0.5],ArrowDown:[0,0.5]}[e.key];
-  if(mv){e.preventDefault();pushHist();i.x+=mv[0];i.y+=mv[1];touched();}
+  if(mv){e.preventDefault();pushHist();
+    if(i.kind==="piece"&&i.level&&isSiteLv(i.level)&&!ui.tour) for(const o of members(i).all){o.x+=mv[0];o.y+=mv[1];}
+    i.x+=mv[0];i.y+=mv[1];touched();}
   else if(e.key==="r"||e.key==="R"){pushHist();rotate(i);touched();}
   else if((e.key==="Delete"||e.key==="Backspace")&&i.kind==="piece"){pushHist();i.level=null;touched();}
   else if(e.key==="Escape"){ui.sel=null;schedule();}
@@ -914,7 +1121,8 @@ $("stackWhat").addEventListener("change",()=>{if(gl)gl.fitNext=true;schedule();}
 $("floorH").addEventListener("input",e=>{plan.floorH=+e.target.value;touched();});
 $("glFit").onclick=()=>{if(gl&&gl.scene)glFit();};
 const toggle=(id,key)=>{$(id).onclick=()=>{ui[key]=!ui[key];$(id).setAttribute("aria-pressed",ui[key]);schedule();};};
-toggle("tGhost","ghost"); toggle("tLinks","links");
+toggle("tGhost","ghost"); toggle("tLinks","links"); toggle("tSite","siteUnder");
+$("syncBtn").onclick=()=>{ if(!ui.tour) openSync(); };
 const TS={tS:0.85,tM:1,tL:1.25};
 function setTextScale(v,save){ ui.textScale=v;
   for(const [id,k] of Object.entries(TS)) $(id).setAttribute("aria-pressed",String(k===v));
@@ -960,7 +1168,7 @@ $("addPiece").onclick=()=>{
     $("addF").onsubmit=e=>{e.preventDefault(); const a=Math.max(0.5,+$("aArea").value||12); const s=snap(Math.sqrt(a))||1; const v=view();
       pushHist(); const it={id:nid(),kind:$("aFrame").checked?"frame":"piece",name:$("aName").value||"New space",prog:$("aProg").value,area:a,w:s,h:a/s,x:snap(v.cx-s/2),y:snap(v.cy-a/s/2),level:ui.level,note:""};
       if(it.kind==="frame"){it.h=snap(a/s)||1;it.area=it.w*it.h;} else {it.shape=$("aShape").value;it.t=0.4;rescale(it);}
-      plan.items.push(it); ui.sel=it.id; dlg.close(); setView("plan"); touched();};
+      plan.items.push(it); if(it.kind==="frame") autoLink(plan); ui.sel=it.id; dlg.close(); setView("plan"); touched();};
   });
 };
 $("addLevel").onclick=()=>{
@@ -970,6 +1178,25 @@ $("addLevel").onclick=()=>{
     $("lvF").onsubmit=e=>{e.preventDefault(); pushHist(); const id="L"+Date.now().toString(36); plan.levels.push({id,name:$("lvName").value||"Level",kind:"floor"});
       const cur=view(); ui.level=id; ui.views[id]={...cur}; dlg.close(); touched();};
   });
+};
+$("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
+  const where=STANDALONE
+    ? "This page does not use cookies, analytics or tracking, and it does not send your plan anywhere. The page uses no external fonts or scripts. Save keeps your layout in this browser only. The website is hosted on GitHub Pages, which keeps normal server logs (such as your IP address) under GitHub's privacy statement."
+    : "This page does not use cookies, analytics or tracking. When you press Save, your layout is stored with this Claude artifact, so anyone who can open it can see it. Fonts and the 3D and PDF libraries are loaded from public servers (Google Fonts, cdnjs and jsDelivr), which can see your IP address.";
+  openDlg(`<div class="about"><h3>About Land in Motion</h3>
+  <p>A study tool for arranging the rooms of a productive neighbourhood at true m², across floors and in 3D, on a traced site plan.</p>
+  <p><b>Indicative design study.</b> It is made for a university project. Not for construction and not professional advice. Areas and rule-of-thumb checks are planning figures; always check local building regulations and accessibility standards with a qualified professional.</p>
+  <h4>Privacy</h4>
+  <p>${esc(where)}</p>
+  <p>Your layout, text size and the PDF cover details you type (title, name, studio, tutor) are kept in this browser on your device so you can carry on later. Clear your browser data to remove them. Export saves a file to your computer and Import reads one back; nothing is uploaded.</p>
+  <h4>Credits and licences</h4>
+  <ul><li><b>three.js</b> (r128) with OrbitControls. © three.js authors. MIT licence.</li>
+  <li><b>jsPDF</b> 4.2.1. © James Hall and contributors. MIT licence.</li>
+  <li><b>IBM Plex Sans and IBM Plex Mono</b>. © IBM Corp. SIL Open Font License 1.1.</li>
+  <li><b>Newsreader</b>. © The Newsreader Project Authors. SIL Open Font License 1.1.</li>
+  <li>The design tool, programme data and code: © the project author. All rights reserved.</li></ul>
+  <p>Full notices are in the NOTICE.txt file of the GitHub project.</p>
+  <div class="btns"><button id="dNo" class="primary">Close</button></div></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
 };
 $("resetBtn").onclick=()=>confirmBox("Reset to the A1 programme?","Every piece goes back to its starting spot from the PDF panels. Undo can bring your layout back during this visit.",()=>{pushHist();plan=seed();ui.sel=null;ui.views={};touched();});
 
@@ -1008,8 +1235,10 @@ $("exportBtn").onclick=async()=>{
 };
 $("importFile").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f) return;
-  try{const p=JSON.parse(await f.text()); if(!Array.isArray(p.items)||!Array.isArray(p.levels)) throw 0;
-    pushHist(); plan=p; ui.sel=null; ui.views={}; ui.level=p.levels[1]?.id||p.levels[0].id; touched(); setStatus("Imported; press Save to keep it","dirty");}
+  try{ if(f.size>5*1024*1024){ setStatus("That file is too big to be a plan (limit 5 MB)","dirty"); e.target.value=""; return; }
+    const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
+    const trimmed=sanitizePlan.report.notes.length>0;
+    autoLink(p); pushHist(); plan=p; ui.sel=null; ui.views={}; ui.level=p.levels[1]?.id||p.levels[0].id; touched(); setStatus(trimmed?"Imported. Some parts of this file were too large and were left out. Press Save to keep it.":"Imported; press Save to keep it","dirty");}
   catch(_){setStatus("That file is not a plan export","dirty");}
   e.target.value="";
 });
@@ -1017,21 +1246,22 @@ $("importFile").addEventListener("change",async e=>{
 // ---------- guided tutorial (runs on a throwaway sample project; the real one is stashed and restored) ----------
 const tourEl=$("tour"), tourDim=tourEl.querySelector(".tour-dim"), tourHole=tourEl.querySelector(".tour-hole"),
   tourArrow=tourEl.querySelector(".tour-arrow"), tourPath=tourArrow.querySelector(".tour-line"), tourCard=tourEl.querySelector(".tour-card");
-const TOUR_LOCK=["saveBtn","exportBtn","resetBtn","importFile"];
+const TOUR_LOCK=["aboutBtn","saveBtn","exportBtn","resetBtn","importFile","syncBtn","tSite","pdfBtn"];
 let tourSaved=null, tourIdx=0, tourRaf=0, tourAutoT=0, tourDone=false, tourKeyKey="", tourNeverOn=false, tourBase=0;
 const TID={};
 const sf=(fn,d)=>{try{return fn();}catch(e){return d;}};
 function tourSeen(){ try{return localStorage.getItem("lim-tour-done")==="1";}catch(e){return false;} }
 function tourSample(){
-  const items=[];
-  items.push({id:nid(),kind:"frame",name:"Sample house (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:0,level:"tg",note:""});
+  const items=[]; const fid=nid();
+  items.push({id:fid,kind:"piece",name:"Sample house footprint",prog:"C",area:48,w:6,h:8,x:66,y:40,level:"ts",note:""});
+  items.push({id:nid(),kind:"frame",name:"Sample house (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:110,level:"tg",note:"",link:fid});
   let x=0;
   for(const [name,a,note] of [["Living room",20,"Everyday seating"],["Kitchen",10,""],["Bathroom",6,""],["Stair",12,"Goes up to the bedroom"]]){
-    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y:11,level:"tg",note}); x+=w+0.8;
+    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y:121,level:"tg",note}); x+=w+0.8;
   }
-  items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:0,level:"tu",note:""});
-  const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:0,y:11,level:"tu",note:""});
-  return {version:1,updatedAt:0,levels:[{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items};
+  items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:110,level:"tu",note:"",link:fid});
+  const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:0,y:121,level:"tu",note:""});
+  return {version:1,updatedAt:0,levels:[{id:"ts",name:"Site",kind:"site"},{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items};
 }
 const tItem=n=>byId(TID[n]);
 const tEl=n=>{const q=svg.querySelectorAll(`[data-id="${TID[n]}"]`); return q.length?q[q.length-1]:null;};
@@ -1058,8 +1288,18 @@ const STEPS=[
     target:()=>$("vStack"), view:"plan", done:()=>ui.view==="stack"},
   {title:"Look around in 3D", text:"Drag to orbit, scroll to zoom. Spread pulls the floors apart so you can see inside. Click a block to select it.",
     target:()=>$("stack").querySelector(".stackctl")||$("stack"), view:"stack"},
+  {title:"The site", text:"This is the real plot traced from your site drawing. The red dashed line is the boundary; the coloured blocks are land uses.", doit:"Press Site",
+    target:()=>document.querySelector('[data-lv="ts"]'), level:"tg", view:"plan", done:()=>ui.level==="ts"},
+  {title:"Put the building on the site", text:"Each building can be linked to a footprint on the site. One button moves the building onto it.", doit:"Click the house footprint, then press Place on footprint", okMore:"The house now sits on the plot. Moving the footprint moves the building too.",
+    target:()=>{ if(ui.sel!==TID["Sample house footprint"]) return tEl("Sample house footprint"); const pb=[...$("insp").querySelectorAll("button")].find(b=>b.textContent.trim()==="Place on footprint"); if(!pb) return $("insp"); pb.scrollIntoView({block:"nearest"}); return pb; },
+    level:"ts", view:"plan", done:()=>{const f=tItem("Sample house (6 × 8 m)"), p=tItem("Sample house footprint"); const cx=f.x+f.w/2, cy=f.y+f.h/2; return cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h;}},
+  {title:"Site ↔ Buildings", text:"This panel checks that each land use on the site matches the buildings drawn on the floors, and can place them all at once.", target:()=>$("syncBtn"), level:"ts", view:"plan"},
+  {title:"Add site elements", text:"Site elements are things like parking, roads and trees. First press + Site element. A window opens with cards: find the Car bay card and press its Add button. The window closes and the car bay appears on the Site level.", doit:"Press + Site element and add a Car bay",
+    target:()=>$("elemBtn"), skip:()=>!$("elemBtn"), level:"ts", view:"plan", done:()=>plan.items.some(i=>i.el)},
+  {title:"Brief check", text:"Brief check lists things architects usually remember (toilets, plant rooms, parking, fire access) with an Add button for each. They are rules of thumb, so always check local regulations.", target:()=>$("checkBtn"), level:"ts", view:"plan"},
+  {title:"View options", text:"View holds display options: the level below, relationship links, the site under your floors, and text size.", target:()=>$("viewMenu").querySelector("summary"), level:"ts", view:"plan"},
   {title:"Checks", text:"This panel totals each floor. A red outline means two rooms overlap.", target:()=>$("totals"), view:"plan"},
-  {title:"Saving", text:"In your own project, Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". Export downloads a file you can send to someone; they load it with Import. (They are switched off during this tutorial.)", target:()=>$("saveBtn"), view:"plan"},
+  {title:"Saving", text:"In your own project, Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu has Export presentation PDF (pick what to include, it is made right here in your browser), Export and Import layout files to share with others, and Reset. (These are switched off during this tutorial.)", target:()=>$("fileMenu").querySelector("summary"), view:"plan"},
   {title:"You're ready", text:"Press Help any time to see this again. Finishing brings your own project back.", target:()=>$("helpBtn"), never:true, view:"plan"}
 ];
 function startTour(){
@@ -1068,7 +1308,7 @@ function startTour(){
     ui:{level:ui.level,view:ui.view,sel:ui.sel,views:structuredClone(ui.views),filter:ui.filter,dirty:ui.dirty}};
   ui.tour=true; plan=tourSample(); hist.length=0; ui.views={}; ui.level="tg"; ui.sel=null; ui.filter=""; $("search").value=""; drag=null;
   for(const i of plan.items) TID[i.name]=i.id;
-  for(const id of TOUR_LOCK) $(id).disabled=true;
+  for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=true;}
   setStatus("Tutorial: sample project, not saved");
   setView("plan"); fitView("tg"); if(gl) gl.fitNext=true;
   tourNeverOn=tourSeen();
@@ -1085,7 +1325,7 @@ function endTour(){
   const s=tourSaved; tourSaved=null;
   plan=JSON.parse(s.plan); hist.length=0; hist.push(...s.hist);
   ui.tour=false; ui.level=s.ui.level; ui.sel=s.ui.sel; ui.views=s.ui.views; ui.filter=s.ui.filter; ui.dirty=s.ui.dirty; $("search").value=s.ui.filter; drag=null;
-  for(const id of TOUR_LOCK) $(id).disabled=false;
+  for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=false;}
   statusEl.textContent=s.status[0]; statusEl.className=s.status[1];
   tourEl.hidden=true; document.body.classList.remove("tour-open");
   setView(s.ui.view); if(gl) gl.fitNext=true;
@@ -1093,7 +1333,8 @@ function endTour(){
 }
 function tourGo(d){
   clearTimeout(tourAutoT);
-  const n=tourIdx+d;
+  let n=tourIdx+d;
+  while(n>=0&&n<STEPS.length&&STEPS[n].skip&&sf(STEPS[n].skip,false)) n+=d;
   if(n>=STEPS.length){endTour();return;}
   if(n<0) return;
   tourIdx=n; enterStep();
@@ -1150,7 +1391,7 @@ function tourTick(){
   layout();
 }
 function tourKey(e){
-  if(!ui.tour||dlg.open) return;
+  if(!ui.tour||dlg.open||document.querySelector("dialog[open]")) return;
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();endTour();return;}
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   const t=e.target; if(t&&t.matches&&t.matches("input,textarea,select")) return;
@@ -1212,14 +1453,270 @@ function ensureVisible(){ // on phones the card is docked at the bottom: scroll 
 }
 $("helpBtn").onclick=startTour;
 
+
+document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]")) if(!m.contains(e.target)) m.removeAttribute("open");});
+document.addEventListener("keydown",e=>{if(e.key==="Escape") for(const m of document.querySelectorAll("details.menu[open]")) m.removeAttribute("open");});
+// ---------- print helpers + public plugin API ----------
+function lightTokens(){ // values of the light :root block, for print output whatever the screen theme
+  const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
+  const m=[...css.matchAll(/:root\s*\{([^}]*)\}/g)].find(x=>x[1].includes("--sheet")); const t={}; // skip any other :root block (e.g. the GitHub page wrapper) that has no colour tokens
+  if(m) for(const d of m[1].split(";")){const k=d.indexOf(":"); if(k>0){const n=d.slice(0,k).trim(); if(n.startsWith("--")) t[n]=d.slice(k+1).trim();}}
+  return t;
+}
+function resolveVars(str,tok){ for(let k=0;k<4;k++) str=str.replace(/var\((--[a-z0-9-]+)(?:\s*,\s*([^()]*))?\)/gi,(_,n,f)=>String(tok[n]??(f||"#888")).replace(/"/g,"'")); return str; }
+/** Standalone SVG of one level for print/PDF. opts: {pad (m), grid (bool), site (bool backdrop), maxPx (longest side px)} → {svg, w, h, ppm, bounds} */
+function printSVG(lv,opts={}){
+  const pad=opts.pad??4, lvo=levelOf(lv); const b0=levelBounds(lv);
+  const under=opts.underlay!==false&&lvo&&lvo.kind!=="site"&&plan.levels.some(l=>l.kind==="site")&&!ui.tour;
+  if(under){const x1=Math.max(b0.x+b0.w,141.9),y1=Math.max(b0.y+b0.h,92.8),x0=Math.min(b0.x,0),y0=Math.min(b0.y,0);b0.x=x0;b0.y=y0;b0.w=x1-x0;b0.h=y1-y0;}
+  const b={x:b0.x-pad,y:b0.y-pad,w:b0.w+pad*2,h:b0.h+pad*2};
+  const maxPx=opts.maxPx||1600; const ppm=maxPx/Math.max(b.w,b.h);
+  const keep={sel:ui.sel,ts:ui.textScale}; ui.sel=null;
+  let s=`<style>.pl,.pa,.fl,.lt{paint-order:stroke;stroke-linejoin:round}.pl{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif;font-weight:700}.pa{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif}.fl{fill:var(--ink);stroke:var(--halo-sheet);font-family:Arial,Helvetica,sans-serif;font-weight:700}.fl.fm{font-weight:400}.mt{fill:var(--muted)}.okt{fill:var(--ok)}</style>`;
+  try{
+    if(opts.grid!==false) s+=gridDefs({x:b.x,y:b.y,w:b.w,h:b.h,ppm});
+    if(lvo&&lvo.kind==="site"&&opts.site!==false) s+=siteBackdrop(ppm);
+    if(under) s+=siteUnderlaySVG(ppm);
+    s+=runHook("underlay",lvo,{x:b.x,y:b.y,w:b.w,h:b.h,ppm,print:true});
+    s+=levelSVG(lv,{ppm,bad:overlaps(lv),interactive:true});
+    if(lvo&&lvo.kind==="site"&&!ui.tour) s+=siteBuildingsSVG(ppm);
+    s+=runHook("overlay",lvo,{x:b.x,y:b.y,w:b.w,h:b.h,ppm,print:true});
+  } finally { ui.sel=keep.sel; }
+  const W=Math.round(b.w*ppm), H=Math.round(b.h*ppm);
+  const out=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="var(--sheet)"/>${s}</svg>`;
+  return {svg:resolveVars(out,lightTokens()),w:W,h:H,ppm,bounds:b};
+}
+/** Render a printSVG result to a PNG data URL (Promise). */
+function svgToPng(r,scale=1){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=Math.round(r.w*scale); c.height=Math.round(r.h*scale); const x=c.getContext("2d"); x.drawImage(img,0,0,c.width,c.height); res(c.toDataURL("image/png")); }; img.onerror=rej; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.svg); }); }
+/** 3D snapshot without labels. opts {site:bool, w, h, az (deg, default 45), el (deg, default 35), spread (m)} → PNG data URL or null if 3D unavailable. */
+function snapshot3D(opts={}){
+  if(!glInit()) return null;
+  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:ui.sel,pos:gl.camera.position.clone(),tgt:gl.controls.target.clone()};
+  try{
+    sw.value=opts.site?"s":"b"; if(opts.spread!=null) gp.value=opts.spread; ui.sel=null;
+    const W=opts.w||1600,H=opts.h||1000; gl.renderer.setPixelRatio(1); gl.renderer.setSize(W,H,false); gl.camera.aspect=W/H; gl.w=W; gl.h=H; gl.camera.updateProjectionMatrix();
+    glBuild(); glFitAt(opts.az??45,opts.el??35);
+    const bg=gl.scene.background; gl.scene.background=new THREE.Color(lightTokens()["--sheet"]||"#ffffff");
+    gl.renderer.render(gl.scene,gl.camera); const url=gl.renderer.domElement.toDataURL("image/png");
+    gl.scene.background=bg; return url;
+  } finally {
+    sw.value=keep.what; gp.value=keep.gap; ui.sel=keep.sel;
+    gl.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); gl.renderer.setSize(keep.w,keep.h); gl.w=keep.w; gl.h=keep.h; gl.camera.aspect=keep.w/keep.h; gl.camera.updateProjectionMatrix();
+    gl.camera.position.copy(keep.pos); gl.controls.target.copy(keep.tgt); gl.controls.update();
+    if(ui.view==="stack") glBuild();
+  }
+}
+window.LIM=Object.freeze({
+  get plan(){return plan;}, ui, PROG, SITE, LINKS, SHAPES, STANDALONE,
+  hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
+  byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
+  esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
+  printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
+  linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
+  closeDlg:()=>dlg.close(), version:"5",
+  /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */
+  saveFile:async(name,data,mime)=>{
+    if(downloadsApi){try{await downloadsApi.save({filename:name,data});return true;}catch(e){}}
+    try{const blob=data instanceof Blob?data:new Blob([data],{type:mime||"application/octet-stream"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true;}catch(e){return false;}
+  }
+});
+// ---- import hardening (see sdd3/D/sanitize.js) ----
+/* ============================================================================
+   sanitizePlan(obj [, opts])  -- drop-in import hardening for "Land in Motion Puzzle"
+
+   WHAT IT DOES
+   Takes ANY parsed JSON (an Import file, plan.json from the artifact store, or
+   the localStorage draft) and returns a brand-new, safe plan object, or null if
+   the input is not usable as a plan.  Nothing from the input object is reused:
+   a new object is built field by field from a whitelist, so unknown keys,
+   "__proto__"/"constructor" keys, functions, nested junk, NaN/Infinity, wrong
+   types and over-long strings cannot get through.
+
+   WHERE TO CALL IT (inside the main IIFE, anywhere above the handlers; PROG is
+   already in scope there, so no arguments are needed)
+     1. Import handler  ($("importFile") change)  -- see the patch in D-report.md:
+          if(f.size>5*1024*1024) throw 0;                 // 5 MB cap BEFORE reading
+          const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
+     2. init(): after `saved=await r.json()` and after `draft=JSON.parse(...)`:
+          saved=sanitizePlan(saved); draft=sanitizePlan(draft);
+        (then the existing valid(saved)/valid(draft) checks work unchanged)
+     3. Optional: undo()/tour restore use JSON.parse(own JSON) -> no need.
+
+   RULES (all numbers are finite; all ranges are clamped, never trusted)
+     counts   : items <= 5000, levels <= 20, dismissed <= 200 entries
+     strings  : name/group <= 200, note <= 2000, level name <= 80; control
+                characters and bidi-override characters removed; total text
+                budget 3,000,000 characters per plan
+     ids      : /^[A-Za-z0-9_-]{1,40}$/ ; invalid or duplicate ids are replaced
+                by fresh ones ("i1", "i2", ...) and `link` references follow
+     kind     : piece | frame | label (anything else -> item dropped)
+     prog     : must be an OWN key of PROG, else a safe default ("L")
+     shape    : rect | hollow | L | U | circle (anything else -> omitted)
+     numbers  : area 0..1e6, w/h 0.1..2000, x/y -10000..10000, t 0.1..0.95,
+                rot int 0..3, floors int 1..6, floorH 2..10, updatedAt 0..8.64e15
+     level    : must be an existing level id; piece -> tray (null) if unknown,
+                frame/label -> dropped if unknown
+   Preserved item fields: id kind name prog area w h x y level note group shape
+                          t rot floors link el   (link = another item id, el = preset id string)
+   Preserved plan fields: version updatedAt levels items floorH dismissed
+
+   opts (all optional)
+     opts.prog   : object or array of allowed programme codes (default: PROG / LIM.PROG)
+     opts.el     : optional object/map of allowed site-element preset ids (arch module PBY); default: any safe id
+     opts.extra  : extra item fields other modules add, e.g. {myField:"num"}
+                   types: "num" (finite number, clamped +-1e6), "str" (<=200),
+                          "id" (id pattern), "bool"
+   After a call, sanitizePlan.report = {items:{in,out}, levels:{in,out}, notes:[...]}
+   ========================================================================== */
+function sanitizePlan(input, opts) {
+  "use strict";
+  opts = opts || {};
+  var hasOwn = Object.prototype.hasOwnProperty;
+  var MAX_ITEMS = 5000, MAX_LEVELS = 20, MAX_DISMISSED = 200, TEXT_BUDGET = 3000000;
+  var ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  var KEY_RE = /^[A-Za-z0-9_:. -]{1,80}$/;   // "dismissed" keys look like "site:shade"
+  var KINDS = { piece: 1, frame: 1, label: 1 };
+  var SHAPES = { rect: 1, hollow: 1, L: 1, U: 1, circle: 1 };
+  var report = { items: { "in": 0, out: 0 }, levels: { "in": 0, out: 0 }, notes: [] };
+  sanitizePlan.report = report;
+
+  // ---- helpers ------------------------------------------------------------
+  function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function own(o, k) { return o != null && hasOwn.call(o, k) ? o[k] : undefined; }
+  var budget = TEXT_BUDGET;
+  function str(v, max, multiline, def) {
+    if (typeof v !== "string") return def;
+    // control chars (keep \n and \t only for multiline), bidi overrides/isolates, zero-width joiner tricks stay (emoji need them)
+    var s = v.replace(multiline ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩﻿]/g
+                                : /[\u0000-\u001F\u007F‪-‮⁦-⁩﻿]/g, multiline ? "" : " ");
+    if (s.length > max) { s = s.slice(0, max); var c = s.charCodeAt(max - 1); if (c >= 0xD800 && c <= 0xDBFF) s = s.slice(0, max - 1); } // don't cut a surrogate pair
+    if (s.length > budget) { s = ""; report.notes.push("text too large"); }
+    budget -= s.length;
+    return s;
+  }
+  function num(v, min, max, def) {
+    if (typeof v === "string" && v.trim() !== "" && v.length < 40) v = Number(v);
+    if (typeof v !== "number" || !isFinite(v)) return def;
+    return v < min ? min : v > max ? max : v;
+  }
+  function int(v, min, max, def) { var n = num(v, min, max, def); return n === def ? def : Math.round(n); }
+  function idOf(v) { return typeof v === "string" && ID_RE.test(v) && !/^(__proto__|constructor|prototype)$/.test(v) ? v : null; } // these names would clash with Object.prototype if the app ever uses ids as object keys
+
+  // ---- allowed programme codes -------------------------------------------
+  var progSrc = opts.prog || (typeof PROG !== "undefined" ? PROG : null) ||
+                (typeof window !== "undefined" && window.LIM && window.LIM.PROG) || null;
+  var progCodes = Object.create(null);
+  if (Array.isArray(progSrc)) progSrc.forEach(function (k) { if (typeof k === "string" && ID_RE.test(k)) progCodes[k] = 1; });
+  else if (progSrc) Object.keys(progSrc).forEach(function (k) { if (ID_RE.test(k)) progCodes[k] = 1; });
+  else "A B C D E F1 F2 F3 G W R L".split(" ").forEach(function (k) { progCodes[k] = 1; });
+  var progDefault = hasOwn.call(progCodes, "L") ? "L" : Object.keys(progCodes)[0] || "L";
+
+  // ---- top level ----------------------------------------------------------
+  if (!isObj(input)) return null;
+  var rawLevels = own(input, "levels"), rawItems = own(input, "items");
+  if (!Array.isArray(rawLevels) || !Array.isArray(rawItems)) return null;
+  report.levels["in"] = rawLevels.length; report.items["in"] = rawItems.length;
+
+  // ---- levels -------------------------------------------------------------
+  var levels = [], levelIds = Object.create(null);
+  for (var li = 0; li < rawLevels.length && levels.length < MAX_LEVELS; li++) {
+    var L = rawLevels[li]; if (!isObj(L)) continue;
+    var lid = idOf(own(L, "id"));
+    if (!lid || hasOwn.call(levelIds, lid)) continue;            // a level without a valid, unique id is useless: skip it
+    var kind = own(L, "kind") === "site" ? "site" : "floor";
+    levelIds[lid] = 1;
+    levels.push({ id: lid, name: str(own(L, "name"), 80, false, "") || "Level", kind: kind });
+  }
+  if (!levels.length) return null;
+  report.levels.out = levels.length;
+  if (rawLevels.length > MAX_LEVELS) report.notes.push("levels cut to " + MAX_LEVELS);
+
+  // ---- items --------------------------------------------------------------
+  var items = [], used = Object.create(null), remap = Object.create(null), fresh = 0, extra = isObj(opts.extra) ? opts.extra : {};
+  function newId() { var k; do { k = "i" + (++fresh); } while (hasOwn.call(used, k)); return k; }
+  var pendingLinks = [];
+  for (var ii = 0; ii < rawItems.length && items.length < MAX_ITEMS; ii++) {
+    var r = rawItems[ii]; if (!isObj(r)) continue;
+    var k = own(r, "kind"); if (typeof k !== "string" || !hasOwn.call(KINDS, k)) continue;
+    var oldId = idOf(own(r, "id"));
+    var id = oldId && !hasOwn.call(used, oldId) ? oldId : newId();
+    used[id] = 1; if (oldId && !hasOwn.call(remap, oldId)) remap[oldId] = id;
+    var lv = own(r, "level"); lv = (typeof lv === "string" && hasOwn.call(levelIds, lv)) ? lv : null;
+    if (k !== "piece" && lv === null) continue;                  // frames and labels only make sense on a level
+    var prog = own(r, "prog"); prog = (typeof prog === "string" && hasOwn.call(progCodes, prog)) ? prog : progDefault;
+    var area = num(own(r, "area"), 0, 1e6, NaN);
+    var w = num(own(r, "w"), 0.1, 2000, NaN), h = num(own(r, "h"), 0.1, 2000, NaN);
+    if (k === "label") { if (isNaN(w)) w = 10; if (isNaN(h)) h = 1; area = 0; }
+    else {
+      if (isNaN(area)) area = !isNaN(w) && !isNaN(h) ? Math.min(1e6, w * h) : 10;
+      if (k === "piece" && area < 0.01) area = 0.01;
+      if (isNaN(w) && isNaN(h)) { w = Math.max(0.1, Math.min(2000, Math.sqrt(area) || 3)); h = Math.max(0.1, Math.min(2000, area / w)); }
+      else if (isNaN(w)) w = Math.max(0.1, Math.min(2000, area / h));
+      else if (isNaN(h)) h = Math.max(0.1, Math.min(2000, area / w));
+    }
+    var it = {
+      id: id, kind: k,
+      name: str(own(r, "name"), 200, false, "") || "Untitled",
+      prog: prog, area: area, w: w, h: h,
+      x: num(own(r, "x"), -10000, 10000, 0), y: num(own(r, "y"), -10000, 10000, 0),
+      level: lv, note: str(own(r, "note"), 2000, true, "")
+    };
+    var g = str(own(r, "group"), 200, false, ""); if (g) it.group = g;
+    var sh = own(r, "shape"); if (typeof sh === "string" && hasOwn.call(SHAPES, sh)) it.shape = sh;
+    var t = num(own(r, "t"), 0.1, 0.95, NaN); if (!isNaN(t)) it.t = t;
+    var rot = int(own(r, "rot"), 0, 3, NaN); if (!isNaN(rot)) it.rot = ((rot % 4) + 4) % 4;
+    var fl = int(own(r, "floors"), 1, 6, NaN); if (!isNaN(fl)) it.floors = fl;
+    var lk = own(r, "link"); if (lk === "") it.link = ""; else if (idOf(lk)) pendingLinks.push([it, lk]);   // "" = user chose "None" (autoLink must not re-link it)
+    var el = own(r, "el");   // id of a site-element preset (arch module, e.g. "bay", "tree"); used as PBY[it.el]
+    if (idOf(el) && !(el in Object.prototype) && (!opts.el || hasOwn.call(opts.el, el))) it.el = el;
+    // fields added by other modules, declared by the caller
+    Object.keys(extra).forEach(function (name) {
+      if (!ID_RE.test(name) || name === "__proto__" || hasOwn.call(it, name)) return;
+      var v = own(r, name), type = extra[name], out;
+      if (type === "num") out = num(v, -1e6, 1e6, undefined);
+      else if (type === "str") out = str(v, 200, false, undefined);
+      else if (type === "id") out = idOf(v) || undefined;
+      else if (type === "bool") out = typeof v === "boolean" ? v : undefined;
+      if (out !== undefined) it[name] = out;
+    });
+    items.push(it);
+  }
+  pendingLinks.forEach(function (p) { var target = hasOwn.call(remap, p[1]) ? remap[p[1]] : null; if (target && target !== p[0].id) p[0].link = target; });
+  report.items.out = items.length;
+  if (rawItems.length > MAX_ITEMS) report.notes.push("items cut to " + MAX_ITEMS);
+
+  // ---- plan-level fields --------------------------------------------------
+  var plan = {
+    version: int(own(input, "version"), 1, 99, 1),
+    updatedAt: num(own(input, "updatedAt"), 0, 8.64e15, 0),
+    levels: levels, items: items
+  };
+  var fh = num(own(input, "floorH"), 2, 10, NaN); if (!isNaN(fh)) plan.floorH = fh;
+  var dis = own(input, "dismissed");
+  if (Array.isArray(dis)) {
+    plan.dismissed = dis.slice(0, MAX_DISMISSED).filter(function (s) { return typeof s === "string" && KEY_RE.test(s); });
+  } else if (isObj(dis)) {
+    var d = {}, n = 0, ks = Object.keys(dis);
+    for (var q = 0; q < ks.length && n < MAX_DISMISSED; q++) {
+      var key = ks[q]; if (!KEY_RE.test(key) || key === "__proto__") continue;
+      var val = dis[key]; if (typeof val === "boolean" || val === 0 || val === 1) { d[key] = !!val; n++; }
+      else if (typeof val === "number" && isFinite(val)) { d[key] = val; n++; }
+    }
+    plan.dismissed = d;
+  }
+  return plan;
+}
+
 function valid(p){return p&&Array.isArray(p.items)&&Array.isArray(p.levels)&&p.levels.length;}
 async function init(){
-  let draft=null; try{draft=JSON.parse(localStorage.getItem("lim-draft")||"null");}catch(e){}
-  let saved=null; try{const r=await fetch("plan.json",{cache:"no-store"}); if(r.ok) saved=await r.json();}catch(e){}
+  if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true})); // wait until add-on modules have registered their programme codes
+  let draft=null; try{draft=sanitizePlan(JSON.parse(localStorage.getItem("lim-draft")||"null"));}catch(e){}
+  let saved=null; try{const r=await fetch("plan.json",{cache:"no-store"}); if(r.ok) saved=sanitizePlan(await r.json());}catch(e){}
   if(valid(saved)) plan=saved;
   if(valid(draft)&&draft.updatedAt>(valid(saved)?saved.updatedAt:0)){plan=draft;ui.dirty=!STANDALONE;setStatus(STANDALONE?"Your layout from this browser":"Unsaved changes from this browser",STANDALONE?"":"dirty");}
   else setStatus(valid(saved)?"Saved layout loaded":"Starting layout from the A1 panels");
   plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
+  autoLink(plan);
   if(!levelOf(ui.level)) ui.level=plan.levels[0].id;
   ui.views={}; schedule();
 }
@@ -1235,6 +1732,1037 @@ init().finally(()=>{ $("helpBtn").disabled=false; if(!tourSeen()) startTour(); }
 window.addEventListener("beforeunload",()=>{});
 })();
 </script>
+<script src="vendor/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+<script>/* module: arch.js */
+/* module: arch — site elements (parking, roads, landscape, utilities) + indicative "Brief check" rules of thumb.
+   No AI, no network. All rules are built-in and clearly labelled as indicative. */
+(function(){
+"use strict";
+const LIM=window.LIM; if(!LIM||!LIM.hooks) return;
+const esc=LIM.esc, fmt=LIM.fmt;
 
-</body>
+// ---------- programme codes ----------
+const NEWPROG={PK:{name:"Parking",c:"#b9bcc4"},RD:{name:"Roads + paths",c:"#d4d0c4"},LS:{name:"Landscape elements",c:"#9fc79a"},UT:{name:"Utilities + services",c:"#c8b8d8"}};
+for(const k in NEWPROG) if(!LIM.PROG[k]) LIM.PROG[k]=NEWPROG[k];
+
+// ---------- styles (tokens defined for light + both dark blocks) ----------
+const st=document.createElement("style");
+st.textContent=`
+:root{--ar-need:#b5473a;--ar-rec:#8a6a1c;--ar-chk:#1c5fa8;--ar-needbg:rgba(181,71,58,.12);--ar-recbg:rgba(138,106,28,.14);--ar-chkbg:rgba(28,95,168,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ar-need:#ee9488;--ar-rec:#e3c26d;--ar-chk:#8dbdf2;--ar-needbg:rgba(238,148,136,.15);--ar-recbg:rgba(227,194,109,.14);--ar-chkbg:rgba(141,189,242,.14)}}
+:root[data-theme="dark"]{--ar-need:#ee9488;--ar-rec:#e3c26d;--ar-chk:#8dbdf2;--ar-needbg:rgba(238,148,136,.15);--ar-recbg:rgba(227,194,109,.14);--ar-chkbg:rgba(141,189,242,.14)}
+.ar-wrap{width:min(740px,calc(94vw - 40px));max-height:min(74vh,720px);overflow:auto;padding-right:2px}
+.ar-wrap:focus-visible{outline:1px solid var(--line);outline-offset:1px}
+.ar-sub{color:var(--muted);font-size:.84rem;line-height:1.45;margin:0 0 10px}
+.ar-gh{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:14px 0 6px;display:flex;gap:8px;align-items:center}
+.ar-gh .sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.ar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.ar-card{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--sheet);display:flex;flex-direction:column;gap:3px;min-width:0}
+.ar-card svg{width:100%;height:46px;display:block;background:var(--panel);border-radius:6px}
+.ar-card b{font-size:.9rem}
+.ar-card .sz{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.ar-card .ru{font-size:.76rem;color:var(--muted);line-height:1.35;flex:1}
+.ar-card .pr{display:flex;gap:6px;align-items:center;margin-top:3px}
+.ar-card .pr label{flex:1;min-width:0;font-size:.72rem;display:flex;flex-direction:row;align-items:center;gap:5px}
+.ar-card .pr input,.ar-card .pr select{width:100%;min-width:0;padding:4px 6px}
+.ar-card button{padding:4px 10px}
+.ar-f{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--sheet)}
+.ar-f .t{min-width:0;font-size:.9rem;line-height:1.4}
+.ar-f .t small{display:block;color:var(--muted);font-size:.76rem;margin-top:2px;line-height:1.4}
+.ar-f .a{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ar-f .a button{padding:4px 9px;font-size:.82rem}
+.ar-chip{justify-self:start;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;font-weight:600}
+.ar-chip.need{color:var(--ar-need);background:var(--ar-needbg)}.ar-chip.rec{color:var(--ar-rec);background:var(--ar-recbg)}.ar-chip.chk{color:var(--ar-chk);background:var(--ar-chkbg)}
+.ar-foot{color:var(--muted);font-size:.78rem;line-height:1.45;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.ar-msg{background:var(--ar-recbg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.84rem;margin-bottom:8px}
+.ar-ok{color:var(--ok);font-size:.9rem;padding:8px 0}
+.ar-badge{display:inline-block;min-width:1.25em;margin-left:6px;padding:0 5px;border-radius:999px;background:var(--ar-need);color:var(--panel);font-size:.72rem;font-weight:700;line-height:1.5;text-align:center}
+.ar-insp{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;display:grid;gap:6px}
+.ar-insp h4{margin:0;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ar-insp .ru{font-size:.82rem;line-height:1.4}
+.ar-insp .ab{font-size:.75rem;color:var(--muted);line-height:1.4}
+@media (max-width:560px){.ar-f{grid-template-columns:1fr}.ar-f .a{justify-content:flex-start}}
+`;
+document.head.appendChild(st);
+
+// ---------- presets ----------
+const R1=v=>Math.round(v*10)/10;
+const INDIC=" Indicative: check local regulations.";
+const L=(label,def,min,max)=>({label,def,min:min||2,max:max||300,step:1,read:(W)=>W});
+const PRESETS=[
+ // Parking
+ {el:"bay",g:"Parking",prog:"PK",name:"Car bay",dim:()=>[2.5,5],rule:"Standard car bay 2.5 × 5.0 m."},
+ {el:"accbay",g:"Parking",prog:"PK",name:"Accessible bay",dim:()=>[3.6,5],rule:"Accessible bay 3.6 × 5.0 m (2.4 m bay + 1.2 m transfer zone). Put it next to the entrance, on a level route."},
+ {el:"row",g:"Parking",prog:"PK",name:"Parking row",dim:n=>[2.5*n,5],par:{label:"Bays",def:6,min:1,max:40,step:1,read:W=>Math.max(1,Math.round(W/2.5))},nameOf:n=>`Parking row (${n} bays)`,rule:"Row of car bays, each 2.5 m wide × 5.0 m deep."},
+ {el:"ev",g:"Parking",prog:"PK",name:"EV charging bay",dim:()=>[2.5,5],rule:"EV charging bay 2.5 × 5.0 m plus a charger post. Many guides suggest about 1 in 10 bays, with ducting ready for more."},
+ {el:"moto",g:"Parking",prog:"PK",name:"Motorcycle bay",dim:()=>[1,2.2],rule:"Motorcycle bay 1.0 × 2.2 m."},
+ {el:"bike",g:"Parking",prog:"PK",name:"Bike rack",dim:n=>[0.6*n,2],par:{label:"Bikes",def:10,min:1,max:60,step:1,read:W=>Math.max(1,Math.round(W/0.6))},nameOf:n=>`Bike rack (${n} bikes)`,rule:"About 0.6 m per bike, 2.0 m deep. Put it near the entrance, in view and under cover if you can."},
+ {el:"dropoff",g:"Parking",prog:"PK",name:"Drop-off / van bay",dim:()=>[3.5,8],rule:"Drop-off or van loading bay 3.5 × 8.0 m, close to the door."},
+ {el:"loading",g:"Parking",prog:"PK",name:"Lorry loading bay",dim:()=>[4,12],rule:"Lorry loading bay 4.0 × 12.0 m. Check the turning space for the vehicle you expect."},
+ {el:"aisle",g:"Parking",prog:"PK",name:"Parking aisle",dim:l=>[l,6],par:L("Length m",30),nameOf:l=>`Parking aisle (${l} m)`,rule:"Aisle 6.0 m wide to reach 90-degree bays on one or both sides."},
+ // Roads & paths
+ {el:"road2",g:"Roads and paths",prog:"RD",name:"Two-way road",dim:l=>[l,6],par:L("Length m",30),nameOf:l=>`Two-way access road (${l} m)`,rule:"Two-way access road, 6.0 m wide (two 3.0 m lanes). Add a footpath beside it."},
+ {el:"road1",g:"Roads and paths",prog:"RD",name:"One-way road",dim:l=>[l,3.5],par:L("Length m",30),nameOf:l=>`One-way road (${l} m)`,rule:"One-way road 3.5 m wide."},
+ {el:"fire",g:"Roads and paths",prog:"RD",name:"Fire-engine lane",dim:l=>[l,3.7],par:L("Length m",30),nameOf:l=>`Fire-engine access lane (${l} m)`,rule:"Fire-engine lane, at least 3.7 m clear width. Keep it free of parked cars, trees and bollards. Fire services often want it within 45 m of building entrances."},
+ {el:"shared",g:"Roads and paths",prog:"RD",name:"Shared surface",dim:l=>[l,4.8],par:L("Length m",30),nameOf:l=>`Shared surface (${l} m)`,rule:"Shared surface 4.8 m wide, for people, bikes and slow cars together."},
+ {el:"foot",g:"Roads and paths",prog:"RD",name:"Footpath",dim:l=>[l,1.8],par:L("Length m",30),nameOf:l=>`Footpath (${l} m)`,rule:"Footpath 1.8 m wide (two people, or a wheelchair and a walker, can pass)."},
+ {el:"ramp",g:"Roads and paths",prog:"RD",name:"Accessible ramp",dim:l=>[l,1.5],par:L("Length m",12),nameOf:l=>`Accessible ramp (${l} m)`,rule:"Ramp 1.5 m wide, no steeper than 1:12 (a 1 m rise needs 12 m). Flat landings top and bottom, and handrails."},
+ {el:"turn",g:"Roads and paths",prog:"RD",name:"Turning head",dim:()=>[12,12],rule:"Hammerhead turning space 12 × 12 m, so a fire engine or bin lorry can turn without reversing far."},
+ {el:"gate",g:"Roads and paths",prog:"RD",name:"Site entrance / gate",dim:()=>[6,1],rule:"Entrance 6.0 m wide for two-way traffic. A gate for fire engines needs at least 3.7 m clear."},
+ // Landscape
+ {el:"tree",g:"Landscape",prog:"LS",name:"Tree",circle:true,dim:d=>[d,d],par:{label:"Crown Ø m",opts:[4,6,8],def:6,read:W=>W},nameOf:d=>`Tree (crown Ø ${d} m)`,rule:"Tree drawn at its mature crown. Keep big trunks about 5 m or more from buildings, and clear of the fire lane."},
+ {el:"hedge",g:"Landscape",prog:"LS",name:"Hedge",dim:l=>[l,1],par:L("Length m",20),nameOf:l=>`Hedge (${l} m)`,rule:"Hedge about 1.0 m wide. Good for wind shelter, boundaries and wildlife."},
+ {el:"pond",g:"Landscape",prog:"LS",name:"Pond",circle:true,dim:d=>[d,d],par:{label:"Ø m",def:8,min:2,max:60,step:1,read:W=>W},nameOf:d=>`Pond (Ø ${d} m)`,rule:"Pond with shallow, gently sloping edges. Plan a safe edge or a fence if children use the site."},
+ {el:"swale",g:"Landscape",prog:"LS",name:"Rain garden / swale",dim:l=>[l,2],par:L("Length m",15),nameOf:l=>`Rain garden / swale (${l} m)`,rule:"Rain garden or swale about 2.0 m wide, shallow, with gentle sides. Keep it about 5 m from foundations."},
+ {el:"compost",g:"Landscape",prog:"LS",name:"Compost bays",dim:()=>[4.5,1.5],rule:"Three compost bays, each 1.5 m wide, 4.5 × 1.5 m in all."},
+ {el:"solar",g:"Landscape",prog:"LS",name:"Solar array row",dim:l=>[l,2],par:L("Length m",20),nameOf:l=>`Solar array row (${l} m)`,rule:"Solar panel row about 2.0 m deep. Leave space between rows so they do not shade each other."},
+ // Utilities
+ {el:"waste",g:"Utilities and services",prog:"UT",name:"Waste + recycling enclosure",dim:()=>[4,3],rule:"Waste and recycling enclosure 4.0 × 3.0 m. The bin lorry needs a level, hard route close by."},
+ {el:"subst",g:"Utilities and services",prog:"UT",name:"Electricity substation",dim:()=>[4,3],rule:"Electricity substation about 4.0 × 3.0 m. The network company needs clear access at all times."},
+ {el:"hydrant",g:"Utilities and services",prog:"UT",name:"Fire hydrant",dim:()=>[1,1],rule:"Fire hydrant, keep 1 × 1 m clear. Fire services often like one within about 90 m of a building."},
+ {el:"rwtank",g:"Utilities and services",prog:"UT",name:"Rainwater tank",circle:true,dim:()=>[2.5,2.5],rule:"Rainwater tank, Ø 2.5 m. Put it near a roof downpipe and the irrigation point."},
+ {el:"pump",g:"Utilities and services",prog:"UT",name:"Irrigation pump house",dim:()=>[3,3],rule:"Pump house 3 × 3 m, close to the water source and the field supply."},
+ {el:"bikeshelter",g:"Utilities and services",prog:"UT",name:"Bike shelter",dim:()=>[2,5],rule:"Covered bike shelter 2.0 × 5.0 m (about 8–10 bikes)."},
+ {el:"bus",g:"Utilities and services",prog:"UT",name:"Bus stop / shelter",dim:()=>[3,1.5],rule:"Bus shelter 3.0 × 1.5 m, with a level, hard waiting area."},
+ {el:"septic",g:"Utilities and services",prog:"UT",name:"Septic / treatment unit",dim:()=>[3,4],rule:"Treatment unit about 3 × 4 m. Keep it clear of watercourses and wells, and leave room for the emptying lorry."},
+ {el:"firetank",g:"Utilities and services",prog:"UT",name:"Firewater reserve tank",circle:true,dim:()=>[4,4],rule:"Fire water reserve tank, Ø 4 m. Fire services need an access point and a hard standing next to it."}
+];
+const PBY={}; PRESETS.forEach(p=>{PBY[p.el]=p; if(!p.nameOf) p.nameOf=()=>p.name; if(p.par&&!p.par.opts&&p.par.min==null){p.par.min=2;p.par.max=300;p.par.step=1;}});
+const ABOUT="Site element from the built-in guide. Sizes are common rules of thumb, not a legal standard.";
+
+// ---------- helpers ----------
+function siteLevelId(){const l=LIM.levels().find(x=>x.kind==="site"); return l?l.id:LIM.ui.level;}
+function viewCentre(lv){
+  const v=LIM.ui.views&&LIM.ui.views[lv]; if(v) return [v.cx,v.cy];
+  const b=LIM.levelBounds(lv); return [b.x+b.w/2,b.y+b.h/2];
+}
+function dimsOf(P,p){return P.dim(p==null&&P.par?P.par.def:p);}
+function sizeTxt(P,p){const [w,h]=dimsOf(P,p); return P.circle?`Ø ${R1(w)} m`:`${R1(w)} × ${R1(h)} m`;}
+function makeEl(P,p,x,y){
+  const [w,h]=dimsOf(P,p); const area=P.circle?Math.PI/4*w*h:w*h;
+  const it={id:LIM.nid(),kind:"piece",el:P.el,prog:P.prog,name:P.nameOf(p==null&&P.par?P.par.def:p),area,w,h,x:x-w/2,y:y-h/2,level:null,note:P.rule+INDIC};
+  if(P.circle) it.shape="circle";
+  return it;
+}
+function placeEl(P,p,at){
+  const lv=siteLevelId(); let [cx,cy]=at||viewCentre(lv);
+  const its=LIM.items();
+  for(let k=0;k<30&&its.some(o=>o.level===lv&&o.el&&Math.abs(o.x+o.w/2-cx)<0.5&&Math.abs(o.y+o.h/2-cy)<0.5);k++){cx+=2;cy+=2;}
+  LIM.pushHist();
+  const it=makeEl(P,p,cx,cy); it.level=lv; LIM.plan.items.push(it);
+  LIM.ui.level=lv; LIM.ui.sel=it.id; if(LIM.ui.view!=="plan") LIM.setView("plan");
+  LIM.touched(); return it;
+}
+
+// ---------- plan symbols (natural orientation, mapped like the core's rotation) ----------
+function decor(i,ppm,force){
+  const P0=PBY[i.el]; if(!P0) return "";
+  const odd=(i.rot||0)%2===1, W=odd?i.h:i.w, H=odd?i.w:i.h, r=(i.rot||0)%4;
+  const f=n=>Math.round(n*100)/100;
+  const map=(a,b)=>r===0?[a,b]:r===1?[H-b,a]:r===2?[W-a,H-b]:[b,W-a];
+  const P=(a,b)=>{const q=map(a,b);return [i.x+q[0],i.y+q[1]];};
+  let d="",x="";
+  const M=(a,b)=>{const p=P(a,b);d+=`M${f(p[0])} ${f(p[1])}`;};
+  const Ln=(a,b)=>{const p=P(a,b);d+=`L${f(p[0])} ${f(p[1])}`;};
+  const seg=(a1,b1,a2,b2)=>{M(a1,b1);Ln(a2,b2);};
+  const poly=(pts,close)=>{pts.forEach((q,k)=>k?Ln(q[0],q[1]):M(q[0],q[1]));if(close)d+="Z";};
+  const circ=(a,b,rad,fill,dash)=>{const p=P(a,b);x+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(rad)}"${fill?` fill="var(--ink)" fill-opacity=".6" stroke="none"`:""}${dash?` stroke-dasharray="${f(4/ppm)} ${f(3/ppm)}"`:""}/>`;};
+  const txt=(a,b,s,sz)=>{if(sz*ppm<6)return;const p=P(a,b);x+=`<text x="${f(p[0])}" y="${f(p[1])}" font-size="${f(sz)}" text-anchor="middle" dominant-baseline="central" fill="var(--ink)" fill-opacity=".6" stroke="none" transform="rotate(${r*90} ${f(p[0])} ${f(p[1])})" style="font-family:var(--mono);font-weight:600">${s}</text>`;};
+  const wave=(a1,a2,b,amp,n)=>{const pts=[];for(let k=0;k<=n;k++){const t=k/n;pts.push([a1+(a2-a1)*t,b+amp*Math.sin(t*Math.PI*4)]);}poly(pts);};
+  const car=(a,b,len,wid)=>{poly([[a-wid/2,b-len/2],[a+wid/2,b-len/2],[a+wid/2,b+len/2],[a-wid/2,b+len/2]],true);seg(a-wid*.38,b-len*.2,a+wid*.38,b-len*.2);seg(a-wid*.38,b+len*.24,a+wid*.38,b+len*.24);};
+  const bolt=(a,b,s)=>poly([[a+.25*s,b-s],[a-.4*s,b+.1*s],[a,b+.1*s],[a-.25*s,b+s],[a+.4*s,b-.1*s],[a,b-.1*s]],true);
+  const dash=(n1,n2)=>`stroke-dasharray="${f(n1/ppm)} ${f(n2/ppm)}"`;
+  let extraAttr="";
+  const bays=(n,cw)=>{ // n bay cells along the first axis
+    for(let k=1;k<n;k++) seg(k*cw,0,k*cw,H);
+    if(cw*ppm>=25||force) for(let k=0;k<n;k++) car((k+.5)*cw,H/2,Math.min(4.4,H*.86),Math.min(1.8,cw*.72));
+  };
+  const hatch=(a0,a1,b0,b1,step)=>{for(let b=b0-(a1-a0);b<b1;b+=step){const s0=Math.max(b0,b),s1=Math.min(b1,b+(a1-a0)); if(s1<=s0)continue; seg(a0+(s0-b),s0,a0+(s1-b),s1);}};
+  switch(i.el){
+   case "bay": bays(1,W); break;
+   case "ev": bays(1,W); bolt(W/2,H/2,Math.min(.9,W*.32)); break;
+   case "row": bays(Math.max(1,Math.round(W/2.5)),W/Math.max(1,Math.round(W/2.5))); break;
+   case "accbay":{const a=W*2.4/3.6; seg(a,0,a,H); hatch(a,W,0,H,Math.max(.7,H/7));
+     const c=a/2,s=Math.min(1,a*.4); circ(c,H/2-.75*s,.2*s); poly([[c,H/2-.5*s],[c,H/2+.1*s],[c+.4*s,H/2+.1*s],[c+.65*s,H/2+.75*s]]); seg(c,H/2-.3*s,c+.35*s,H/2-.3*s); circ(c-.05*s,H/2+.35*s,.5*s); break;}
+   case "moto": circ(W/2,.5,.22); circ(W/2,H-.5,.22); seg(W/2,.7,W/2,H-.7); seg(W/2-.3,.9,W/2+.3,.9); break;
+   case "bike":{const n=Math.max(1,Math.round(W/.6)); for(let k=0;k<n;k++){const a=(k+.5)*W/n; seg(a,.3,a,H-.3);} seg(0,.3,W,.3); break;}
+   case "dropoff": case "loading":{hatch(0,W,H*.82,H,.9); poly([[.4,.4],[W-.4,.4],[W-.4,H*.8],[.4,H*.8]],true); txt(W/2,H*.4,i.el==="loading"?"LOAD":"DROP",Math.min(W*.26,H*.2)); break;}
+   case "aisle": extraAttr=dash(8,8); seg(.6,H/2,W-.6,H/2); break;
+   case "road2": seg(0,.25,W,.25); seg(0,H-.25,W,H-.25); extraAttr=dash(7,8); seg(.5,H/2,W-.5,H/2); break;
+   case "road1":{seg(0,.25,W,.25); seg(0,H-.25,W,H-.25); const n=Math.max(1,Math.min(6,Math.floor(W/12)));
+     for(let k=0;k<n;k++){const a=W*(k+.5)/n; seg(a-1.4,H/2,a+1.4,H/2); poly([[a+.7,H/2-.6],[a+1.4,H/2],[a+.7,H/2+.6]]);} break;}
+   case "fire": extraAttr=dash(8,5); seg(0,.3,W,.3); seg(0,H-.3,W,H-.3); txt(W/2,H/2,"FIRE",Math.min(H*.5,W/7)); break;
+   case "shared": extraAttr=dash(2,6); seg(.3,H*.33,W-.3,H*.33); seg(.3,H*.67,W-.3,H*.67); break;
+   case "foot": extraAttr=`stroke-dasharray="${f(.5/ppm)} ${f(4/ppm)}" stroke-width="${f(2/ppm)}"`; seg(.4,H/2,W-.4,H/2); break;
+   case "ramp":{const st=Math.max(1.2,W/18); for(let a=st;a<W-.2;a+=st){poly([[a-.35,.25],[a+.1,H/2],[a-.35,H-.25]]);} break;}
+   case "turn": poly([[0,0],[W,0],[W,H*.33],[W*.67,H*.33],[W*.67,H],[W*.33,H],[W*.33,H*.33],[0,H*.33]],true); break;
+   case "gate": circ(.4,H/2,Math.min(.3,H*.3)); circ(W-.4,H/2,Math.min(.3,H*.3)); extraAttr=dash(5,4); seg(.8,H/2,W-.8,H/2); break;
+   case "tree":{const R=W/2; circ(R,R,R*.7,false,true); circ(R,R,Math.max(.25,W*.045),true); break;}
+   case "hedge":{const s=Math.max(H*.9,W/24); const rr=H*.45; for(let a=rr;a<W-rr+.01;a+=s) circ(a,H/2,rr); break;}
+   case "pond": wave(W*.25,W*.75,H*.36,H*.04,10); wave(W*.3,W*.7,H*.5,H*.04,10); wave(W*.25,W*.75,H*.64,H*.04,10); break;
+   case "swale": wave(.6,W-.6,H/2,H*.18,Math.min(36,Math.max(8,Math.round(W*1.5)))); break;
+   case "compost": seg(W/3,0,W/3,H); seg(W*2/3,0,W*2/3,H); break;
+   case "solar":{const s=Math.max(1,W/20); for(let a=s;a<W-.01;a+=s) seg(a,.15,a,H-.15); seg(0,H/2,W,H/2); break;}
+   case "waste":{const bin=(a,b)=>{poly([[a-.45,b-.35],[a+.45,b-.35],[a+.4,b+.45],[a-.4,b+.45]],true); seg(a-.55,b-.35,a+.55,b-.35);}; bin(W/2-1.1,H/2); bin(W/2+1.1,H/2); break;}
+   case "subst": poly([[.3,.3],[W-.3,.3],[W-.3,H-.3],[.3,H-.3]],true); bolt(W/2,H/2,Math.min(W,H)*.32); break;
+   case "hydrant": circ(W/2,H/2,.38); txt(W/2,H/2,"H",Math.max(.55,7/ppm)); break;
+   case "rwtank": case "firetank":{const R=W/2; circ(R,R,R*.72); wave(R*.55,R*1.45,R,R*.07,8); if(i.el==="firetank") txt(R,R*.55,"FW",Math.min(R*.3,2)); break;}
+   case "pump": poly([[.3,.3],[W-.3,.3],[W-.3,H-.3],[.3,H-.3]],true); txt(W/2,H/2,"P",Math.min(W,H)*.5); break;
+   case "bikeshelter": extraAttr=dash(5,3); poly([[.2,.2],[W-.2,.2],[W-.2,H-.2],[.2,H-.2]],true); d+=""; for(let b=.6;b<H-.3;b+=Math.max(.8,H/6)) seg(.5,b,W-.5,b); break;
+   case "bus": extraAttr=dash(5,3); poly([[.15,.15],[W-.15,.15],[W-.15,H-.15],[.15,H-.15]],true); seg(.6,H*.7,W-.6,H*.7); txt(W/2,H*.4,"BUS",Math.min(.5,H*.3)); break;
+   case "septic": circ(W/2,H*.3,Math.min(W,H)*.22); circ(W/2,H*.7,Math.min(W,H)*.22); seg(W/2,H*.3+Math.min(W,H)*.22,W/2,H*.7-Math.min(W,H)*.22); break;
+   default: return "";
+  }
+  const sw=f(1/ppm);
+  return `<g fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${d?`<path d="${d}" ${extraAttr}/>`:""}${x}</g>`;
+}
+LIM.hooks.pieceDecor.push((i,ppm,o)=>{
+  if(!i||!i.el||o.ghost) return "";
+  return decor(i,ppm,false);
+});
+function iconSVG(P,p){
+  const [w,h]=dimsOf(P,p); const pad=Math.max(w,h)*0.04+.3;
+  const ppm=Math.min(185/(w+2*pad),46/(h+2*pad));
+  const it={el:P.el,x:0,y:0,w,h,rot:0}; const c=LIM.PROG[P.prog].c;
+  const body=P.circle?`<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}" fill="${c}" stroke="var(--ink)" stroke-opacity=".5" stroke-width="${1/ppm}"/>`:`<rect x="0" y="0" width="${w}" height="${h}" fill="${c}" stroke="var(--ink)" stroke-opacity=".5" stroke-width="${1/ppm}"/>`;
+  return `<svg viewBox="${-pad} ${-pad} ${w+2*pad} ${h+2*pad}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${body}${decor(it,ppm,true)}</svg>`;
+}
+
+// ---------- palette dialog ----------
+function wideDlg(){const d=document.getElementById("dlg"); if(!d) return; d.style.maxWidth="min(780px,94vw)"; d.addEventListener("close",()=>{d.style.maxWidth="";},{once:true});}
+function openPalette(){
+  const site=LIM.levels().find(l=>l.kind==="site"); const cur=LIM.levels().find(l=>l.id===LIM.ui.level);
+  const where=site?(cur&&cur.kind!=="site"?`You are on ${esc(cur.name)}. Site elements always go on the ${esc(site.name)} level, so the view will switch there.`:`Elements go on the ${esc(site.name)} level, at the centre of your view.`):`Elements go on the current level, at the centre of your view.`;
+  let s=`<h3>Add a site element</h3><div class="ar-wrap"><p class="ar-sub">${where} Pick one, set its size if it has one, and press Add. Sizes are indicative; check local regulations.</p>`;
+  let g=""; 
+  PRESETS.forEach((P,idx)=>{
+    if(P.g!==g){ if(g) s+=`</div>`; g=P.g; s+=`<div class="ar-gh"><span class="sw" style="background:${LIM.PROG[P.prog].c}"></span>${esc(g)}</div><div class="ar-grid">`; }
+    const pr=P.par?(P.par.opts?`<label>${esc(P.par.label)}<select data-p>${P.par.opts.map(o=>`<option value="${o}"${o===P.par.def?" selected":""}>${o}</option>`).join("")}</select></label>`:`<label>${esc(P.par.label)}<input data-p type="number" min="${P.par.min}" max="${P.par.max}" step="${P.par.step}" value="${P.par.def}"></label>`):"";
+    s+=`<div class="ar-card" data-i="${idx}">${iconSVG(P,null)}<b>${esc(P.name)}</b><span class="sz">${sizeTxt(P,null)}</span><span class="ru">${esc(P.rule)}</span><div class="pr">${pr}<button class="primary" data-add>Add</button></div></div>`;
+  });
+  s+=`</div><p class="ar-foot">${esc(ABOUT)} Always check the local building regulations.</p></div><div class="btns"><button id="arClose">Close</button></div>`;
+  LIM.openDlg(s,()=>{
+    wideDlg();
+    const dlg=document.getElementById("dlg");
+    dlg.querySelector("#arClose").onclick=()=>LIM.closeDlg();
+    const val=(card,P)=>{const inp=card.querySelector("[data-p]"); if(!inp) return null; let v=+inp.value; if(!isFinite(v)) v=P.par.def; if(!P.par.opts) v=Math.max(P.par.min,Math.min(P.par.max,Math.round(v*10)/10)); return v;};
+    dlg.querySelectorAll(".ar-card").forEach(card=>{
+      const P=PRESETS[+card.dataset.i]; const inp=card.querySelector("[data-p]");
+      const upd=()=>{card.querySelector(".sz").textContent=sizeTxt(P,val(card,P));};
+      const go=()=>{const v=val(card,P); LIM.closeDlg(); placeEl(P,v);};
+      if(inp){inp.addEventListener("input",upd); inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go();}});}
+      card.querySelector("[data-add]").onclick=go;
+    });
+  });
+}
+
+// ---------- inspector section ----------
+LIM.hooks.inspector.push((it,el)=>{
+  if(!it||!it.el||!PBY[it.el]||!el) return;
+  const P=PBY[it.el];
+  const odd=(it.rot||0)%2===1, W=odd?it.h:it.w;
+  const box=document.createElement("div"); box.className="ar-insp";
+  let h=`<h4>Element</h4>`;
+  if(P.par){
+    const v=P.par.opts?(P.par.opts.includes(Math.round(W))?Math.round(W):P.par.def):Math.round(P.par.read(W)*10)/10;
+    h+=P.par.opts?`<label>${esc(P.par.label)}<select id="arPar">${P.par.opts.map(o=>`<option value="${o}"${o===v?" selected":""}>${o}</option>`).join("")}</select></label>`
+      :`<label>${esc(P.par.label)}<input id="arPar" type="number" min="${P.par.min}" max="${P.par.max}" step="${P.par.step}" value="${v}"></label>`;
+  }
+  h+=`<div class="ru">${esc(P.rule)}</div><div class="ab">${esc(ABOUT)} Check local regulations.</div>`;
+  box.innerHTML=h; el.appendChild(box);
+  const inp=box.querySelector("#arPar");
+  if(inp) inp.addEventListener("change",()=>{
+    let v=+inp.value; if(!isFinite(v)) return;
+    if(!P.par.opts) v=Math.max(P.par.min,Math.min(P.par.max,Math.round(v*10)/10));
+    const oldW=odd?it.h:it.w; const oldP=P.par.opts?Math.round(oldW):Math.round(P.par.read(oldW)*10)/10;
+    LIM.pushHist();
+    const cx=it.x+it.w/2, cy=it.y+it.h/2; let [w,h2]=P.dim(v);
+    if(odd) [w,h2]=[h2,w];
+    if(it.name===P.nameOf(oldP)) it.name=P.nameOf(v);
+    it.w=w; it.h=h2; it.x=cx-w/2; it.y=cy-h2/2;
+    it.area=P.circle?Math.PI/4*w*h2:w*h2;
+    LIM.touched();
+  });
+});
+
+// ---------- design checker ----------
+const WCRE=/\bwc\b|toilet|restroom|lavator/i;
+const ACCRE=/accessible|disabled|wheelchair/i;
+const PLANTRE=/plant|mechanical|boiler|hvac|technical|services/i;
+const ELECRE=/electric|meter|switch ?room|distribution|\bdb\b/i;
+const CLEANRE=/clean|janitor|mop|housekeep/i;
+const WASTERE=/waste|refuse|recycl|bin store/i;
+const CIRCRE=/circulation|passage|corridor|stair|landing|entrance|route|aisle/i;
+const STAFFRE=/staff|changing|locker|break room|canteen|welfare/i;
+const AIDRE=/first.?aid/i;
+const OCC=/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+))?\s*(learner|reader|vendor|visitor|worker|staff|maker|resident|researcher|cook|tutor|child|children|pupil|student|customer|people|person|user|seated)s?\b/gi;
+function occ(note,only){
+  let m=0; if(!note) return 0; OCC.lastIndex=0; let x;
+  while((x=OCC.exec(note))){ if(only&&!only.test(x[3])) continue; m=Math.max(m,+(x[2]||x[1])); }
+  return m;
+}
+const BUILDINGS=[
+  {k:"mk",name:"Markets (A + B)",progs:["A","B"],add:"B",pub:true},
+  {k:"D",name:"Nursery (D)",progs:["D"],add:"D",pub:true},
+  {k:"E",name:"Workshop (E)",progs:["E"],add:"E",pub:true},
+  {k:"G",name:"Study centre (G)",progs:["G"],add:"G",pub:true}
+];
+const gap=(a,b)=>Math.hypot(Math.max(0,a.x-(b.x+b.w),b.x-(a.x+a.w)),Math.max(0,a.y-(b.y+b.h),b.y-(a.y+a.h)));
+const roomF=(name,prog,area)=>({type:"room",name,prog,area});
+function analyse(){
+  const plan=LIM.plan, out=[];
+  const lvs=plan.levels, lvMap={}; lvs.forEach(l=>lvMap[l.id]=l);
+  const floors=lvs.filter(l=>l.kind!=="site"), floorIdx={}; floors.forEach((l,k)=>floorIdx[l.id]=k);
+  const pieces=plan.items.filter(i=>i.kind==="piece");
+  const els=pieces.filter(i=>i.el&&lvMap[i.level]&&lvMap[i.level].kind==="site");
+  const rooms=pieces.filter(i=>!i.el&&(!i.level||(lvMap[i.level]&&lvMap[i.level].kind!=="site")));
+  const siteFoot=pieces.filter(i=>!i.el&&i.level&&lvMap[i.level]&&lvMap[i.level].kind==="site");
+  const add=(group,key,sev,text,rule,act,label)=>out.push({group,key,sev,text,rule,act,label});
+  const ofProg=ps=>rooms.filter(r=>ps.includes(r.prog));
+  const peaks={};
+  let pubPeak=0;
+  for(const b of BUILDINGS){
+    const rs=ofProg(b.progs); if(!rs.length) continue;
+    const area=rs.reduce((s,r)=>s+r.area,0), peak=rs.reduce((s,r)=>s+occ(r.note),0); peaks[b.k]=peak; pubPeak+=peak;
+    const has=re=>rs.some(r=>re.test(r.name));
+    const accWC=rs.some(r=>WCRE.test(r.name)&&(ACCRE.test(r.name)||ACCRE.test(r.note||"")));
+    const nm=b.name;
+    if(!accWC) add(nm,"acc:"+b.k,"need",`${nm} has no accessible toilet.`,"Rule of thumb: every public building needs at least one accessible WC (about 1.5 × 2.2 m or more; see your local accessibility standard).",roomF("Accessible WC",b.add,5),"Add accessible WC (5 m²)");
+    const wcs=rs.filter(r=>WCRE.test(r.name)).length+(accWC?0:1);
+    const need=Math.max(1,Math.ceil(peak/25));
+    if(wcs<need) add(nm,"wc:"+b.k,"rec",`${nm}: about ${need} toilets suggested for around ${peak} people at peak; the plan has ${Math.max(0,wcs-(accWC?0:1))}.`,"Rule of thumb: about 1 WC per 25 people at peak, minimum 1.",roomF("WC",b.add,3),"Add WC (3 m²)");
+    if(!has(PLANTRE)){const a=Math.max(4,Math.round(area*0.03*2)/2);
+      add(nm,"plant:"+b.k,(b.k==="G"||b.k==="E")?"need":"rec",`${nm} has no plant or technical room.`,`Rule of thumb: about 3 % of the floor area (min 4 m²) for heating, ventilation, water and the main electrics. For ${fmt(area)} m² that is about ${fmt(a)} m².`,roomF("Plant / technical room",b.add,a),`Add plant room (${fmt(a)} m²)`);}
+    if(!has(ELECRE)) add(nm,"elec:"+b.k,"rec",`${nm} has no electrical or meter cupboard.`,"Rule of thumb: a cupboard of about 2 m² for the meter and main board.",roomF("Electrical / meter cupboard",b.add,2),"Add cupboard (2 m²)");
+    if(!has(CLEANRE)) add(nm,"clean:"+b.k,"rec",`${nm} has no cleaner's cupboard.`,"Rule of thumb: about 2 m² with a sink for cleaning equipment.",roomF("Cleaner's cupboard",b.add,2),"Add cupboard (2 m²)");
+    // floors
+    const perLv={}; let multi=false;
+    for(const r of rs){const sp=LIM.spanLevels(r); if(LIM.FL(r)>1||sp.length>1) multi=true; for(const l of sp){perLv[l]=(perLv[l]||0)+LIM.fpArea(r); if(floorIdx[l]>0) multi=true;}}
+    const nFl=Math.max(2,Object.keys(perLv).filter(l=>lvMap[l]&&lvMap[l].kind!=="site").length);
+    if(multi&&!has(/lift/i)) add(nm,"lift:"+b.k,"need",`${nm} has more than one floor but no lift.`,`Rule of thumb: a lift shaft of about 2.0 × 2.0 m on every floor, so upper floors are reachable by everyone.`,roomF("Lift",b.add,4*nFl),`Add lift (${4*nFl} m²)`);
+    for(const l in perLv){ if(floorIdx[l]>0&&perLv[l]>280) add(nm,"stair2:"+b.k+":"+l,"chk",`${nm}: the ${lvMap[l].name} floor is about ${fmt(perLv[l])} m².`,"Rule of thumb: upper floors over about 280 m² often need a second escape stair. Ask about fire escape routes.",null); }
+    const circ=rs.filter(r=>CIRCRE.test(r.name)).reduce((s,r)=>s+r.area,0);
+    if(circ/area<0.10) add(nm,"circ:"+b.k,"chk",`${nm}: paths and stairs are about ${Math.round(circ/area*100)} % of the floor area.`,"Rule of thumb: circulation (corridors, stairs, entrances) is usually at least 10 % of the floor area. Check there is enough room to move around.",null);
+    if((b.k==="E"||b.k==="D")&&!has(STAFFRE)) add(nm,"staff:"+b.k,"rec",`${nm} has no staff room or changing space.`,"Rule of thumb: a small staff room or changing space, about 6 m², for breaks and storing personal things.",roomF("Staff room / changing",b.add,6),"Add staff room (6 m²)");
+    if((b.k==="G"||b.k==="mk")&&!has(AIDRE)) add(nm,"aid:"+b.k,"rec",`${nm} has no first-aid point.`,"Rule of thumb: a first-aid point of about 4 m² with a sink or water nearby.",roomF("First-aid point",b.add,4),"Add first-aid point (4 m²)");
+  }
+  // housing, per home
+  const hset={};
+  for(const r of ofProg(["C"])){const m=/^\s*home\s*(\d+)/i.exec(r.group||""); if(!m) continue; (hset["home "+m[1]]=hset["home "+m[1]]||[]).push(r);}
+  const homeKeys=Object.keys(hset).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  for(const hk of homeKeys){
+    const rs=hset[hk], nm=hk.replace(/^./,c=>c.toUpperCase()), has=re=>rs.some(r=>re.test(r.name));
+    if(!has(/kitchen/i)) add(nm,"hk:"+hk,"need",`${nm} has no kitchen.`,"Rule of thumb: every home needs a kitchen of about 7 m² or more.",roomF("Kitchen","C",7),"Add kitchen (7 m²)");
+    if(!has(/bath|shower/i)) add(nm,"hb:"+hk,"need",`${nm} has no bathroom or shower.`,"Rule of thumb: every home needs a bathroom or a WC with a shower, about 3.5 m².",roomF("Bathroom","C",3.5),"Add bathroom (3.5 m²)");
+    if(!has(/stor|cupboard|larder|laundry/i)) add(nm,"hs:"+hk,"rec",`${nm} has no storage space.`,"Rule of thumb: about 2–3 m² of storage per home.",roomF("Storage","C",3),"Add storage (3 m²)");
+    for(const r of rs){ if(!/bedroom/i.test(r.name)) continue; const dbl=/double|bedroom 1\b/i.test(r.name), lim=dbl?11.5:7.5;
+      if(r.area<lim) add(nm,"hbed:"+r.id,"chk",`${nm}: “${r.name}” is ${fmt(r.area)} m².`,`Rule of thumb: ${dbl?"a double":"a single"} bedroom is usually at least ${lim} m².`,null); }
+  }
+  // ---- site ----
+  const S="Site";
+  const cnt=t=>els.filter(e=>t.includes(e.el)).length;
+  const bayN=els.reduce((s,e)=>s+(e.el==="row"?Math.max(1,Math.round(((e.rot||0)%2?e.h:e.w)/2.5)):(["bay","accbay","ev"].includes(e.el)?1:0)),0);
+  const accN=cnt(["accbay"]);
+  const hasWaste=cnt(["waste"])>0||rooms.some(r=>WASTERE.test(r.name));
+  if(!hasWaste) add(S,"site:waste","need","There is no waste store or waste enclosure.","Rule of thumb: a waste and recycling enclosure of about 4 × 3 m, with a level route for the bin lorry.",{type:"el",el:"waste"},"Add waste enclosure");
+  const nHomes=homeKeys.length, vend=ofProg(["A"]).reduce((s,r)=>s+occ(r.note,/vendor/i),0);
+  const staff=ofProg(["G"]).reduce((s,r)=>s+occ(r.note,/staff|worker|researcher|tutor/i),0);
+  const want=Math.ceil(nHomes*1.2)+Math.ceil(vend/2)+staff;
+  if(want>0&&bayN<want){const n=Math.min(20,want-bayN);
+    add(S,"site:park","rec",`Parking: about ${want} bays suggested (${[nHomes?`${Math.ceil(nHomes*1.2)} for homes`:"",vend?`${Math.ceil(vend/2)} for market stalls`:"",staff?`${staff} for study-centre staff`:""].filter(Boolean).join(", ")}); the plan has ${bayN}.`,"Rule of thumb: 1 bay per home plus 0.2 for visitors, 1 per 2 outdoor market stalls, and 1 per study-centre staff member.",{type:"el",el:"row",p:n},`Add parking row (${n} bays)`);}
+  const needAcc=Math.max(1,Math.ceil(Math.max(bayN,want)/20));
+  if(want>0&&accN<needAcc) add(S,"site:acc","rec",`Parking: ${needAcc} accessible bay${needAcc>1?"s":""} suggested; the plan has ${accN}.`,"Rule of thumb: at least 1 accessible bay per 20 bays (minimum 1), close to the entrance.",{type:"el",el:"accbay"},"Add accessible bay");
+  const resid=ofProg(["C"]).reduce((s,r)=>s+occ(r.note,/resident/i),0);
+  const bikeNeed=Math.ceil(resid/2+pubPeak/5);
+  const bikeHave=els.reduce((s,e)=>s+(e.el==="bike"?Math.max(1,Math.round(((e.rot||0)%2?e.h:e.w)/0.6)):e.el==="bikeshelter"?8:0),0);
+  if(bikeNeed>0&&bikeHave<bikeNeed){const n=Math.min(60,bikeNeed-bikeHave);
+    add(S,"site:bike","rec",`Bike parking: about ${bikeNeed} spaces suggested; the plan has ${bikeHave}.`,"Rule of thumb: 1 space per 2 residents plus 1 per 5 peak visitors or learners.",{type:"el",el:"bike",p:n},`Add bike rack (${n} bikes)`);}
+  if(!cnt(["road2","road1","shared"])) add(S,"site:road","need","There is no access road on the site.","Rule of thumb: every site needs a vehicle route in, 6 m wide for two-way traffic (3.5 m one-way).",{type:"el",el:"road2"},"Add access road");
+  if(!cnt(["fire"])) add(S,"site:fire","chk","There is no fire-engine lane.","Rule of thumb: a fire engine should reach within about 45 m of every building entrance, on a lane at least 3.7 m wide. Ask the fire service.",{type:"el",el:"fire"},"Add fire lane");
+  const foot=(progs)=>siteFoot.filter(p=>progs.includes(p.prog));
+  const loadAdd=(key,label,fps)=>{
+    if(!fps.length) return; const near=els.some(e=>(e.el==="loading"||e.el==="dropoff")&&fps.some(f=>gap(f,e)<=30));
+    if(!near){const f=fps[0]; add(S,"site:load:"+key,"rec",`No loading or drop-off bay within 30 m of the ${label}.`,"Rule of thumb: a van or lorry bay close to where goods go in and out, within about 30 m.",{type:"el",el:"loading",at:[f.x+f.w+8,f.y+f.h/2]},"Add loading bay");}
+  };
+  loadAdd("E","workshop",foot(["E"])); loadAdd("mk","markets",foot(["A","B"]));
+  if(!cnt(["firetank","rwtank"])) add(S,"site:water","chk","There is no fire water reserve or rainwater storage.","Rule of thumb: plan a fire water reserve and rainwater storage for irrigation. The A1 panels mention a fire reserve.",{type:"el",el:"firetank"},"Add fire water tank");
+  const court=foot(["A"]);
+  if(court.length&&!els.some(e=>e.el==="tree"&&court.some(c=>gap(c,e)<=20))) add(S,"site:shade","chk","No trees or shade near the outdoor market court.","Rule of thumb: shade trees within about 20 m of the market court make summer trading comfortable.",{type:"el",el:"tree",p:8,at:[court[0].x+court[0].w+6,court[0].y+court[0].h/2]},"Add tree");
+  return out;
+}
+const SEVN={need:"Needed",rec:"Recommended",chk:"Check"}, SEVO={need:0,rec:1,chk:2};
+function openCheck(msg,keepScroll){
+  const prev=keepScroll&&document.querySelector("#dlg .ar-wrap"); const sc=prev?prev.scrollTop:0;
+  const dis=new Set(LIM.plan.dismissed||[]); const all=analyse(); const list=all.filter(f=>!dis.has(f.key));
+  const groups=[]; const seen={}; for(const f of list){ if(!seen[f.group]){seen[f.group]=[];groups.push([f.group,seen[f.group]]);} seen[f.group].push(f); }
+  groups.sort((a,b)=>(a[0]==="Site")-(b[0]==="Site")); groups.forEach(g=>g[1].sort((a,b)=>SEVO[a.sev]-SEVO[b.sev]));
+  let s=`<h3>Brief check</h3><div class="ar-wrap">`;
+  if(msg) s+=`<div class="ar-msg">${esc(msg)}</div>`;
+  s+=`<p class="ar-sub">Things an architect would normally remember. Add puts a suggested room in the tray, or a site element on the Site level. Dismiss hides one you have already thought about.</p>`;
+  if(!list.length) s+=`<p class="ar-ok">Nothing left to flag. Everything on the list is covered or dismissed.</p>`;
+  for(const [g,fs] of groups){
+    s+=`<div class="ar-gh">${esc(g)} <span>(${fs.length})</span></div>`;
+    for(const f of fs) s+=`<div class="ar-f" data-k="${esc(f.key)}"><span class="ar-chip ${f.sev}">${SEVN[f.sev]}</span><div class="t">${esc(f.text)}<small>${esc(f.rule)}</small></div><div class="a">${f.act?`<button class="primary" data-add>${esc(f.label||"Add")}</button>`:""}<button data-dis>Dismiss</button></div></div>`;
+  }
+  s+=`<p class="ar-foot">These are indicative rules of thumb to help you remember things. Always check the local building regulations and accessibility standards.${dis.size?` <button id="arRestore" style="padding:2px 8px;font-size:.78rem">Show ${dis.size} dismissed again</button>`:""}</p></div><div class="btns"><button id="arClose">Close</button></div>`;
+  LIM.openDlg(s,()=>{
+    wideDlg();
+    const dlg=document.getElementById("dlg"), wrap=dlg.querySelector(".ar-wrap"); wrap.scrollTop=sc;
+    dlg.querySelector("#arClose").onclick=()=>LIM.closeDlg();
+    const rs=dlg.querySelector("#arRestore"); if(rs) rs.onclick=()=>{LIM.pushHist();LIM.plan.dismissed=[];LIM.touched();openCheck("Dismissed items are back.",true);};
+    wrap.querySelectorAll(".ar-f").forEach(row=>{
+      const key=row.dataset.k;
+      const a=row.querySelector("[data-add]"); if(a) a.onclick=()=>{
+        const f=analyse().find(x=>x.key===key); if(!f||!f.act) return; let m;
+        if(f.act.type==="room"){
+          const area=f.act.area, w=Math.max(1,Math.round(Math.sqrt(area)*2)/2);
+          LIM.pushHist(); const it={id:LIM.nid(),kind:"piece",name:f.act.name,prog:f.act.prog,area,w,h:area/w,x:0,y:0,level:null,note:"Suggested by Brief check. Indicative, check local regulations."};
+          LIM.plan.items.push(it); LIM.ui.sel=it.id; LIM.touched(); m=`Added “${it.name}” (${fmt(area)} m²) to the tray. Place it on a floor when you are ready.`;
+        } else { const P=PBY[f.act.el]; const it=placeEl(P,f.act.p,f.act.at); m=`Added “${it.name}” to the Site level.`; }
+        openCheck(m,true);
+      };
+      row.querySelector("[data-dis]").onclick=()=>{LIM.pushHist(); const p=LIM.plan; if(!Array.isArray(p.dismissed)) p.dismissed=[]; if(!p.dismissed.includes(key)) p.dismissed.push(key); LIM.touched(); openCheck(null,true);};
+    });
+  });
+}
+
+// ---------- toolbar ----------
+const bar=document.getElementById("pluginBar");
+if(bar){
+  const eb=document.createElement("button"); eb.id="elemBtn"; eb.textContent="+ Site element"; eb.title="Add parking, roads, trees and other site elements"; eb.onclick=openPalette;
+  const cb=document.createElement("button"); cb.id="checkBtn"; cb.title="Check the brief against common rules of thumb"; cb.innerHTML=`Brief check<span class="ar-badge" hidden></span>`; cb.onclick=()=>openCheck();
+  bar.appendChild(eb); bar.appendChild(cb);
+  const badge=cb.querySelector(".ar-badge"); const cache={p:null,n:-1,u:-1,d:-1,v:0};
+  LIM.hooks.afterRender.push(()=>{
+    if(LIM.ui.tour){badge.hidden=true;return;}
+    const p=LIM.plan, dl=(p.dismissed||[]).length;
+    if(cache.p!==p||cache.n!==p.items.length||cache.u!==p.updatedAt||cache.d!==dl||cache.l!==p.levels.length){
+      const dis=new Set(p.dismissed||[]); let n=0; try{n=analyse().filter(f=>f.sev==="need"&&!dis.has(f.key)).length;}catch(e){}
+      Object.assign(cache,{p,n:p.items.length,u:p.updatedAt,d:dl,l:p.levels.length,v:n});
+    }
+    badge.textContent=cache.v; badge.hidden=!cache.v; cb.title=cache.v?`${cache.v} needed item${cache.v>1?"s":""} in the brief check`:"Check the brief against common rules of thumb";
+  });
+}
+})();
+
+</script>
+<script>/* module: pdf.js */
+/* Land in Motion Puzzle - "Export PDF" presentation module (no AI, runs fully in the browser).
+   Adds a toolbar button that opens a checklist and builds a presentation PDF with jsPDF. */
+(function(){
+"use strict";
+const L=window.LIM; if(!L) return;
+const PLOT_M2=12330;
+const PW=420, PH=297;               // design space = A3 landscape in mm; other papers scale by k
+const MX=15, CT=25, CB=278;         // margin, content top, content bottom (design mm)
+const PAPERS={A3:{name:"A3 landscape",w:420},A4:{name:"A4 landscape",w:297},A1:{name:"A1 landscape",w:841}};
+const SECTIONS=[
+ ["cover","Cover page","Title, subtitle, a large 3D view and key figures"],
+ ["summary","Project summary","Key figures and your short description"],
+ ["legend","Legend","Every programme with its colour, area and room count"],
+ ["site","Site plan","Plot, land uses and buildings, with north arrow and scale"],
+ ["floors","Floor plans","One page per floor, with a room key"],
+ ["views3d","3D views","Buildings from two sides, and the site in 3D"],
+ ["schedule","Area schedule","Every room by programme, with subtotals"],
+ ["fit","Fit check","How full each frame is"],
+ ["links","Relationships","Distances between programmes that should be close"],
+ ["issues","Issues and checklist","Overlaps, loose rooms and anything to fix"],
+ ["notes","Notes page","A blank ruled page for hand notes"]
+];
+const META_KEY="lim-pdf-meta";
+
+/* ---------- small helpers ---------- */
+const esc=L.esc, fmt=L.fmt;
+const tick=()=>new Promise(r=>setTimeout(r));
+function wa(s){ // keep only characters Helvetica/WinAnsi can draw; map common others to readable text
+  return String(s==null?"":s).replace(/[\u2018\u2019\u201a]/g,"'").replace(/[\u201c\u201d\u201e]/g,'"')
+    .replace(/\u2194/g,"<->").replace(/[\u2192\u279c\u2794]/g,"->").replace(/\u2190/g,"<-")
+    .replace(/[\u2713\u2714\u2705\u2611]/g,"OK").replace(/\u2264/g,"<=").replace(/\u2265/g,">=").replace(/\u2248/g,"~")
+    .replace(/[\u2212]/g,"-").replace(/[\u2009\u202f\u00a0\u2002\u2003\u200a\u2007\u2008]/g," ")
+    .replace(/[\u200b-\u200d\ufe0f\u2060\ufeff]/g,"")
+    .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu,"")
+    .replace(/[^\x20-\x7e\u00a1-\u00ff\u2013\u2014\u2022\u2026\u20ac\u2122]/g,"?");
+}
+function hex(c){ // "#rgb"/"#rrggbb" -> [r,g,b]
+  c=String(c||"").trim(); let m=c.match(/^#([0-9a-f]{3})$/i); if(m) return m[1].split("").map(h=>parseInt(h+h,16));
+  m=c.match(/^#([0-9a-f]{6})$/i); if(m) return [0,2,4].map(i=>parseInt(m[1].substr(i,2),16));
+  m=c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i); if(m) return [+m[1],+m[2],+m[3]];
+  return [136,136,136];
+}
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t));
+const WHITE=[255,255,255];
+const grey=c=>{const g=Math.round(.3*c[0]+.59*c[1]+.11*c[2]);return [g,g,g];};
+const isoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"land-in-motion";
+function loadMeta(){
+  const d={title:"Land in Motion",subtitle:"One productive neighbourhood",student:"",studio:"",tutor:"",date:isoToday(),desc:""};
+  try{const s=JSON.parse(localStorage.getItem(META_KEY)||"null"); if(s&&typeof s==="object") for(const k in d) if(typeof s[k]==="string"&&k!=="date") d[k]=s[k];}catch(e){}
+  return d;
+}
+function saveMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m));}catch(e){}}
+
+/* ---------- analysis (pure reads of the plan) ---------- */
+function facts(){
+  const items=L.items(), lvls=L.levels();
+  const site=lvls.find(l=>l.kind==="site")||null, floors=lvls.filter(l=>l.kind!=="site");
+  const floorIds=new Set(floors.map(l=>l.id));
+  const siteIds=new Set(lvls.filter(l=>l.kind==="site").map(l=>l.id));
+  const pieces=items.filter(i=>i.kind==="piece"), frames=items.filter(i=>i.kind==="frame");
+  const onFloors=pieces.filter(p=>p.level&&floorIds.has(p.level));
+  const progArea=onFloors.reduce((s,p)=>s+p.area,0);
+  const landIn=site?L.plotFill(site.id):{sum:0,n:0};
+  const low=floors[0];
+  const lowFrames=low?frames.filter(f=>f.level===low.id&&L.ptIn(f.x+f.w/2,f.y+f.h/2,L.SITE.outline)):[];
+  const footprint=lowFrames.reduce((s,f)=>s+f.area,0);
+  const homeFrames=frames.filter(f=>/^home\b/i.test(f.name||""));
+  const homeKeys=new Set(homeFrames.map(f=>(String(f.name).match(/^home\s*\d*/i)||[f.name])[0].toLowerCase().replace(/\s+/g,"")));
+  let residents=0;
+  for(const f of homeFrames) for(const p of pieces){ if(p.level===f.level&&L.inside(p,f)){const m=String(p.note||"").match(/(\d+)\s*residents?/i); if(m) residents+=+m[1];} }
+  const over={}; let overN=0;
+  for(const l of lvls){const s=L.overlaps(l.id); over[l.id]=s; overN+=s.size;}
+  const tray=pieces.filter(p=>!p.level);
+  const fits=frames.map(f=>{const sum=L.frameFill(f).sum; const d=sum-f.area; return {f,sum,pct:f.area>0?sum/f.area*100:0,st:Math.abs(d)<=0.1?"full":(d<0?"under":"over")};});
+  const outside=site?pieces.filter(p=>p.level===site.id&&!L.ptIn(p.x+p.w/2,p.y+p.h/2,L.SITE.outline)):[];
+  return {siteIds,rooms:pieces.filter(p=>!siteIds.has(p.level)),landUses:pieces.filter(p=>siteIds.has(p.level)),items,lvls,site,floors,pieces,frames,onFloors,progArea,landIn,footprint,coverage:footprint/PLOT_M2*100,homes:homeKeys.size,residents,over,overN,tray,fits,outside,
+    notFull:fits.filter(x=>x.st!=="full")};
+}
+function rectGap(p,q){
+  const dx=Math.max(0,Math.max(p.x,q.x)-Math.min(p.x+p.w,q.x+q.w));
+  const dy=Math.max(0,Math.max(p.y,q.y)-Math.min(p.y+p.h,q.y+q.h));
+  return Math.hypot(dx,dy);
+}
+function progList(F,src){ // programmes that have pieces, in PROG order
+  const by={}; for(const p of (src||F.pieces)){(by[p.prog]||(by[p.prog]=[])).push(p);}
+  const codes=Object.keys(L.PROG).filter(c=>by[c]); for(const c of Object.keys(by)) if(!codes.includes(c)) codes.push(c);
+  return codes.map(c=>({code:c,name:(L.PROG[c]||{name:c}).name,c:(L.PROG[c]||{c:"#cccccc"}).c,items:by[c],area:by[c].reduce((s,p)=>s+p.area,0)}));
+}
+function estimatePages(F,sel){
+  let n=0; const has=k=>sel.has(k);
+  if(has("cover"))n++; if(has("summary"))n++; if(has("legend"))n++; if(has("site"))n++;
+  n+=sel.floors.length; if(has("views3d"))n++;
+  if(has("schedule")){const pl=progList(F); const pl2=progList(F,F.rooms); const rows=F.rooms.length+pl2.length*2+2; n+=(F.landUses.length?Math.max(1,Math.ceil((F.landUses.length+3)/((CB-CT-8)/5.2-1))):0)+Math.max(1,Math.ceil(rows/((CB-CT-8)/5.2-1)));}
+  if(has("fit")) n+=Math.max(1,Math.ceil(F.frames.length/((CB-CT-8)/6.2-1)));
+  if(has("links"))n++; if(has("issues"))n++; if(has("notes"))n++;
+  return n;
+}
+
+/* ---------- drawing layer (design mm -> paper mm) ---------- */
+function makeD(doc,k,tok){
+  const D={k,doc,tok};
+  const ink=hex(tok["--ink"]||"#173a28"), muted=hex(tok["--muted"]||"#5d6f63"), accent=hex(tok["--accent"]||"#2f6b47"), line=hex(tok["--line"]||"#d5ddd2"), gridc=hex(tok["--grid"]||"#e3e9df");
+  Object.assign(D,{ink,muted,accent,lineC:line,gridc,zebra:mix(gridc,WHITE,.55),white:WHITE});
+  const fc=c=>doc.setFillColor(c[0],c[1],c[2]), dc=c=>doc.setDrawColor(c[0],c[1],c[2]), tc=c=>doc.setTextColor(c[0],c[1],c[2]);
+  D.font=(size,bold)=>{doc.setFont("helvetica",bold?"bold":"normal"); doc.setFontSize(size*k);};
+  D.tw=(s,size,bold)=>{D.font(size,bold); return doc.getTextWidth(wa(s))/k;};
+  D.text=(s,x,y,o={})=>{D.font(o.size||10,o.bold); tc(o.color||ink); doc.text(wa(s),x*k,y*k,{align:o.align||"left"});};
+  D.fit=(s,w,size,bold)=>{s=wa(s); if(D.tw(s,size,bold)<=w) return s; while(s.length>1&&D.tw(s+"...",size,bold)>w) s=s.slice(0,-1); return s+"...";};
+  D.lh=size=>size*0.3528*1.28;
+  D.para=(s,x,y,w,o={})=>{ // wrapped text; returns y after last line
+    const size=o.size||10; D.font(size,o.bold); tc(o.color||ink);
+    let lines=doc.splitTextToSize(wa(s),w*k);
+    if(o.maxLines&&lines.length>o.maxLines){lines=lines.slice(0,o.maxLines); lines[o.maxLines-1]=D.fit(lines[o.maxLines-1]+"...",w,size,o.bold);}
+    const lh=D.lh(size); lines.forEach((ln,i)=>doc.text(ln,x*k,(y+i*lh)*k,{align:o.align||"left"}));
+    return y+lines.length*lh;
+  };
+  D.rect=(x,y,w,h,o={})=>{
+    const st=o.fill&&o.stroke?"FD":o.fill?"F":"S"; if(o.fill) fc(o.fill); if(o.stroke) dc(o.stroke); else if(!o.fill) dc(line); doc.setLineWidth((o.lw||0.2)*k);
+    if(o.r) doc.roundedRect(x*k,y*k,w*k,h*k,o.r*k,o.r*k,st); else doc.rect(x*k,y*k,w*k,h*k,st);
+  };
+  D.line=(x1,y1,x2,y2,o={})=>{dc(o.color||line); doc.setLineWidth((o.lw||0.2)*k); if(o.dash) doc.setLineDashPattern(o.dash.map(v=>v*k),0); doc.line(x1*k,y1*k,x2*k,y2*k); if(o.dash) doc.setLineDashPattern([],0);};
+  D.tri=(x1,y1,x2,y2,x3,y3,col)=>{fc(col); doc.triangle(x1*k,y1*k,x2*k,y2*k,x3*k,y3*k,"F");};
+  D.circle=(x,y,r,o={})=>{if(o.fill) fc(o.fill); dc(o.stroke||ink); doc.setLineWidth((o.lw||0.3)*k); doc.circle(x*k,y*k,r*k,o.fill?"FD":"S");};
+  D.img=(url,x,y,w,h)=>{doc.addImage(url,"PNG",x*k,y*k,w*k,h*k,undefined,"FAST");};
+  return D;
+}
+
+/* ---------- the builder ---------- */
+async function build(opt,progress){
+  const jsPDF=window.jspdf.jsPDF, F=facts(), M=opt.meta;
+  const paper=PAPERS[opt.paper]||PAPERS.A3, k=paper.w/PW, PWmm=paper.w, PHmm=PH*k;
+  const tok=L.lightTokens();
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:[PWmm,PHmm],compress:true});
+  const D=makeD(doc,k,tok);
+  const title=wa(M.title||"Land in Motion"), dateStr=wa(M.date||isoToday());
+  const pages=[]; // section name per page
+  const cache={};
+  function header(section){
+    D.text(title,MX,14,{size:10,bold:true,color:D.accent});
+    D.text(section,PW-MX,14,{size:10,color:D.muted,align:"right"});
+    D.line(MX,18,PW-MX,18,{lw:0.25}); D.rect(MX,17.6,30,0.8,{fill:D.accent,stroke:D.accent,lw:0.01});
+  }
+  function newPage(section,o={}){
+    if(pages.length) doc.addPage([PWmm,PHmm],"landscape");
+    pages.push(section); if(!o.cover) header(section); return CT;
+  }
+  const sw=(x,y,w,h,code)=>{
+    let c=hex((L.PROG[code]||{c:"#cccccc"}).c); if(opt.grey) c=grey(c);
+    D.rect(x,y,w,h,{fill:c,stroke:mix(c,[0,0,0],.45),lw:0.15,r:Math.min(0.8,h/4)});
+    if(opt.grey){const sz=Math.max(4,Math.min(h*2.1,7)); D.text(code,x+w/2,y+h/2+sz*0.12,{size:sz,bold:true,color:[30,30,30],align:"center"});}
+  };
+  const snap=(key,o)=>{ if(!(key in cache)){ let u=null; try{u=L.snapshot3D(o);}catch(e){u=null;} cache[key]=u; } return cache[key]; };
+  const snapB=az=>snap("b"+az,{w:2000,h:1250,az,el:32});
+  const snapS=()=>snap("s",{site:true,w:2000,h:1250,az:45,el:32});
+
+  /* scale bar + north arrow + plan placement */
+  function placePlan(r,png,bx,by,bw,bh){
+    const asp=r.w/r.h; let w=Math.min(bw,bh*asp), h=w/asp;
+    const x=bx+(bw-w)/2, y=by;
+    D.rect(x,y,w,h,{stroke:D.lineC,lw:0.3});
+    D.img(png,x,y,w,h);
+    D.rect(x,y,w,h,{stroke:D.lineC,lw:0.3});
+    const mmPerM=w/r.bounds.w; // design mm per metre
+    // north arrow, top right
+    const nx=x+w-14, ny=y+3;
+    D.rect(nx-9,ny-1,22,21,{fill:D.white,stroke:D.lineC,lw:0.2,r:1.5});
+    D.tri(nx+2,ny+1.5,nx-1.8,ny+11,nx+5.8,ny+11,D.ink);
+    D.line(nx+2,ny+11,nx+2,ny+14,{lw:0.5,color:D.ink});
+    D.text("N",nx+2,ny+16.2,{size:7,bold:true,align:"center"});
+    D.text("North assumed up - verify",nx+2,ny+19.2,{size:3.6,color:D.muted,align:"center"});
+    return {x,y,w,h,mmPerM};
+  }
+  function scaleBar(x,y,mmPerM,maxW){
+    const opts=[1,2,5,10,20,50,100,200]; let m=opts[0];
+    for(const o of opts){ if(o*mmPerM<=80) m=o; }
+    for(const o of opts){ if(o*mmPerM>=40&&o*mmPerM<=80){m=o;break;} }
+    const len=m*mmPerM, seg=len/2;
+    D.rect(x,y,seg,1.6,{fill:D.ink,stroke:D.ink,lw:0.2}); D.rect(x+seg,y,seg,1.6,{fill:D.white,stroke:D.ink,lw:0.2});
+    D.text("0",x,y+5,{size:6.5,align:"center"}); D.text(String(m/2),x+seg,y+5,{size:6.5,align:"center"}); D.text(m+" m",x+len,y+5,{size:6.5,align:"center"});
+    return len;
+  }
+  const NOMINAL=[100,200,250,500,1000,1250,2000,2500,5000];
+  function nominal(mmPerM){
+    const real=1000/(mmPerM*k); let best=NOMINAL[0],bd=1e9;
+    for(const n of NOMINAL){const d=Math.abs(Math.log(real/n)); if(d<bd){bd=d;best=n;}}
+    return best;
+  }
+  function legendStrip(x,y,w,codes){
+    let cx=x, cy=y; const size=7;
+    for(const code of codes){
+      const nm=(L.PROG[code]||{name:code}).name; const tw=D.tw(nm,size)+9;
+      if(cx+tw>x+w){cx=x; cy+=6;}
+      sw(cx,cy-3,6,3.8,code); D.text(nm,cx+7.5,cy,{size}); cx+=tw+4;
+    }
+    return cy+3;
+  }
+  async function planImage(levelId){
+    const r=L.printSVG(levelId,{maxPx:2400}); const png=await L.svgToPng(r,1); return {r,png};
+  }
+  function nameOf(id){const l=L.levels().find(v=>v.id===id); return l?l.name:"Tray";}
+
+  /* ----- table renderer ----- */
+  function table(cols,rows,o){
+    const rh=o.rh||5.2, size=o.size||8, x0=MX; let y=o.y||CT;
+    const totalW=cols.reduce((s,c)=>s+c.w,0);
+    const head=()=>{
+      D.rect(x0,y,totalW,rh+0.6,{fill:D.accent,stroke:D.accent,lw:0.01});
+      let cx=x0; for(const c of cols){ const tx=c.align==="r"?cx+c.w-1.5:cx+1.5+(c.pad||0); D.text(D.fit(c.h,c.w-3,size,true),tx,y+rh*0.72,{size,bold:true,color:D.white,align:c.align==="r"?"right":"left"}); cx+=c.w; }
+      y+=rh+0.6;
+    };
+    head(); let zi=0;
+    for(const row of rows){
+      const h=row.h||rh;
+      if(y+h>CB-2){ newPage(o.section+" (cont.)"); y=CT; head(); zi=0; }
+      const t=row.t||"row";
+      if(t==="group"){ let c=hex((L.PROG[row.code]||{c:"#ccc"}).c); if(opt.grey) c=grey(c);
+        D.rect(x0,y,totalW,h,{fill:mix(c,WHITE,.55),stroke:mix(c,WHITE,.55),lw:0.01}); sw(x0+1.5,y+1,6,h-2,row.code);
+        D.text(D.fit(row.label,totalW-14,size+0.5,true),x0+9.5,y+h*0.72,{size:size+0.5,bold:true}); y+=h; zi=0; continue; }
+      if(t==="sub"||t==="total"){
+        const tot=t==="total"; D.rect(x0,y,totalW,h,{fill:tot?D.ink:mix(D.gridc,WHITE,.2),stroke:tot?D.ink:D.lineC,lw:0.1});
+        let cx=x0; row.cells.forEach((cell,i)=>{const c=cols[i]; if(cell!=null&&cell!==""){ const tx=c.align==="r"?cx+c.w-1.5:cx+1.5+(c.pad||0); D.text(D.fit(String(cell),c.w-3,size,true),tx,y+h*0.72,{size,bold:true,color:tot?D.white:D.ink,align:c.align==="r"?"right":"left"}); } cx+=c.w;});
+        y+=h; zi=0; continue; }
+      if(zi++%2===1) D.rect(x0,y,totalW,h,{fill:D.zebra,stroke:D.zebra,lw:0.01});
+      let cx=x0;
+      row.cells.forEach((cell,i)=>{ const c=cols[i];
+        if(typeof cell==="function") cell(cx,y,c.w,h);
+        else if(cell!=null&&cell!==""){ const tx=c.align==="r"?cx+c.w-1.5:cx+1.5+(c.pad||0); D.text(D.fit(String(cell),c.w-3,size,false),tx,y+h*0.72,{size,align:c.align==="r"?"right":"left",color:row.color||D.ink}); }
+        cx+=c.w; });
+      y+=h;
+    }
+    D.line(x0,y,x0+totalW,y,{lw:0.25,color:D.muted});
+    return y;
+  }
+
+  /* ----- sections ----- */
+  const sections={};
+
+  sections.cover=async()=>{
+    newPage("Cover",{cover:true});
+    D.rect(0,0,PW,6,{fill:D.accent,stroke:D.accent,lw:0.01});
+    const hx=165,hy=22,hw=240,hh=150;
+    const hero=snapB(45);
+    if(hero){D.img(hero,hx,hy,hw,hh);} else {
+      let ok=false;
+      if(F.site){try{const {r,png}=await planImage(F.site.id); const asp=r.w/r.h; const w=Math.min(hw,hh*asp),h=w/asp; D.img(png,hx+(hw-w)/2,hy,w,h); ok=true;}catch(e){}}
+      if(!ok) D.text("3D view not available",hx+hw/2,hy+hh/2,{size:12,color:D.muted,align:"center"});
+    }
+    D.rect(hx,hy,hw,hh,{stroke:D.lineC,lw:0.3});
+    D.text("PRESENTATION",MX,38,{size:9,bold:true,color:D.accent});
+    let y=D.para(title,MX,56,140,{size:36,bold:true,maxLines:3});
+    y=D.para(M.subtitle||"",MX,y+4,140,{size:16,color:D.muted,maxLines:3});
+    if(M.desc) D.para(M.desc,MX,Math.max(y+8,120),140,{size:10,color:D.ink,maxLines:7});
+    // key figures
+    const figs=[[fmt(PLOT_M2)+" m²","Plot area"],[fmt(F.landIn.sum)+" m²","Land uses placed in the plot"],[fmt(F.progArea)+" m²","Total programme floor area"],
+      [fmt(F.coverage)+" %","Site coverage (ground footprint)"],[String(F.onFloors.length),"Rooms in the buildings"]];
+    const cw=(PW-2*MX-4*5)/5; figs.forEach((f,i)=>{ const x=MX+i*(cw+5), fy=186;
+      D.rect(x,fy,cw,34,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2,r:2}); D.rect(x,fy+4,1.2,26,{fill:D.accent,stroke:D.accent,lw:0.01});
+      D.text(D.fit(f[0],cw-8,22,true),x+6,fy+16,{size:22,bold:true,color:D.accent}); D.para(f[1],x+6,fy+23,cw-9,{size:8.5,color:D.muted,maxLines:2}); });
+    // metadata
+    const meta=[["STUDENT",M.student],["STUDIO / COURSE",M.studio],["TUTOR",M.tutor],["DATE",M.date]]; const mw=(PW-2*MX)/4;
+    D.line(MX,236,PW-MX,236,{lw:0.25});
+    meta.forEach((m,i)=>{const x=MX+i*mw; D.text(m[0],x,245,{size:7.5,bold:true,color:D.muted}); D.text(D.fit(m[1]||"-",mw-8,12,false),x,254,{size:12});});
+    D.text("Prepared with Land in Motion Puzzle",PW-MX,272,{size:8,color:D.muted,align:"right"});
+  };
+
+  sections.summary=async()=>{
+    newPage("Project summary");
+    D.text("Project summary",MX,34,{size:20,bold:true});
+    const done=F.fits.filter(f=>f.st==="full").length;
+    const cards=[[fmt(PLOT_M2)+" m²","Plot area"],[fmt(F.landIn.sum)+" m²","Land uses placed inside the plot ("+F.landIn.n+" pieces)"],
+      [fmt(F.progArea)+" m²","Total programme floor area"],[fmt(F.footprint)+" m²","Built ground footprint ("+fmt(F.coverage)+" % site coverage)"],
+      [String(F.onFloors.length),"Rooms in the buildings"],
+      F.homes?[F.homes+(F.residents?" / "+F.residents:""),F.residents?"Homes / residents":"Homes"]:["-","Homes (none found)"],
+      [String(F.floors.length),"Floor levels"],[String(F.overN),"Rooms overlapping"],[String(F.tray.length),"Rooms still in the tray"],
+      [done+" of "+F.frames.length,"Frames filled exactly"]];
+    const cw=(PW-2*MX-4*5)/5, chh=32;
+    cards.forEach((c,i)=>{ const x=MX+(i%5)*(cw+5), y=42+Math.floor(i/5)*(chh+5);
+      D.rect(x,y,cw,chh,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2,r:2});
+      D.text(D.fit(c[0],cw-8,19,true),x+5,y+13,{size:19,bold:true,color:D.accent}); D.para(c[1],x+5,y+19.5,cw-9,{size:8,color:D.muted,maxLines:3}); });
+    let y=126;
+    D.text("About this project",MX,y,{size:12,bold:true}); y+=6;
+    const desc=(M.desc||"").trim()||"No description added. Write a few lines in the export dialog to see them here.";
+    const ydesc=D.para(desc,MX,y,230,{size:10.5,color:M.desc?D.ink:D.muted,maxLines:12});
+    // programme mix bar
+    const pl=progList(F).map(p=>({...p,fa:p.items.filter(i=>i.level&&F.floors.some(l=>l.id===i.level)).reduce((s,i)=>s+i.area,0)})).filter(p=>p.fa>0);
+    const tot=pl.reduce((s,p)=>s+p.fa,0);
+    if(tot>0){
+      const by=Math.max(ydesc+14,150); D.text("Programme mix in the buildings (share of floor area)",MX,by-4,{size:10,bold:true});
+      let x=MX; const W=PW-2*MX;
+      for(const p of pl){ const w=W*p.fa/tot; let c=hex(p.c); if(opt.grey) c=grey(c); D.rect(x,by,w,12,{fill:c,stroke:D.white,lw:0.3}); if(w>10) D.text(p.code,x+w/2,by+7.6,{size:8,bold:true,color:[30,30,30],align:"center"}); x+=w; }
+      let lx=MX, ly=by+20;
+      for(const p of pl){ const lab=p.name+"  "+fmt(p.fa)+" m² ("+Math.round(p.fa/tot*100)+" %)"; const tw=D.tw(lab,8)+11; if(lx+tw>PW-MX){lx=MX;ly+=6;} sw(lx,ly-3,6,3.8,p.code); D.text(lab,lx+8,ly,{size:8}); lx+=tw+4; }
+    }
+  };
+
+  sections.legend=async()=>{
+    newPage("Legend");
+    D.text("Legend: programmes",MX,34,{size:20,bold:true});
+    const pl=progList(F); const cols=3, cw=(PW-2*MX-2*8)/3, ch=26; let i=0;
+    for(const p of pl){
+      const x=MX+(i%cols)*(cw+8), y=44+Math.floor(i/cols)*(ch+6); i++;
+      D.rect(x,y,cw,ch,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2,r:2});
+      let c=hex(p.c); if(opt.grey) c=grey(c);
+      D.rect(x+4,y+4,18,18,{fill:c,stroke:mix(c,[0,0,0],.45),lw:0.2,r:1.5});
+      D.text(p.code,x+13,y+15.5,{size:10,bold:true,color:[30,30,30],align:"center"});
+      D.text(D.fit(p.name,cw-30,11,true),x+27,y+10,{size:11,bold:true});
+      D.text(fmt(p.area)+" m²  -  "+p.items.length+(p.items.length===1?" room":" rooms"),x+27,y+18,{size:9,color:D.muted});
+    }
+    if(!pl.length) D.text("No programme items to show yet.",MX,50,{size:11,color:D.muted});
+    const yb=44+Math.ceil(pl.length/cols)*(ch+6)+4;
+    D.text("Areas are totals for every room of the programme, on all levels and in the tray.",MX,Math.min(yb+4,CB-4),{size:8.5,color:D.muted});
+  };
+
+  sections.site=async()=>{
+    newPage("Site plan");
+    if(!F.site){ D.text("There is no site level in this plan.",MX,40,{size:11,color:D.muted}); return; }
+    const {r,png}=await planImage(F.site.id);
+    const pl=placePlan(r,png,MX,CT,PW-2*MX,CB-CT-22);
+    const by=pl.y+pl.h+9; const len=scaleBar(MX+4,by,pl.mmPerM);
+    D.text("Scale approx. 1:"+nominal(pl.mmPerM)+" at "+opt.paper,MX+len+14,by+3,{size:8.5,color:D.muted});
+    const codes=[...new Set(F.pieces.filter(p=>p.level===F.site.id).map(p=>p.prog))];
+    legendStrip(MX+len+90,by+2,PW-2*MX-len-92,codes);
+  };
+
+  async function floorPage(lv){
+    newPage("Floor plan: "+lv.name);
+    D.text(lv.name,MX,33,{size:16,bold:true,color:D.accent});
+    const {r,png}=await planImage(lv.id);
+    const kx=PW-MX-108; // room key column
+    const pl=placePlan(r,png,MX,CT+12,kx-MX-6,CB-CT-34);
+    const by=pl.y+pl.h+9; const len=scaleBar(pl.x+2,by,pl.mmPerM);
+    D.text("Scale approx. 1:"+nominal(pl.mmPerM)+" at "+opt.paper,pl.x+len+14,by+3,{size:8.5,color:D.muted});
+    const rooms=F.pieces.filter(p=>L.spanLevels(p).includes(lv.id));
+    const codes=[...new Set(rooms.map(p=>p.prog))];
+    legendStrip(MX,CB-4,kx-MX-6,codes);
+    // room key
+    D.text("Room key",kx,CT+7,{size:11,bold:true});
+    const order=Object.keys(L.PROG);
+    rooms.sort((a,b)=>(order.indexOf(a.prog)-order.indexOf(b.prog))||String(a.name).localeCompare(String(b.name)));
+    const avail=CB-(CT+14)-6; let rh=Math.min(4.8,avail/Math.max(1,rooms.length)); let shown=rooms.length;
+    if(rh<3.3){rh=3.3; shown=Math.floor(avail/rh)-1;}
+    const fs=Math.max(5.5,Math.min(7.5,rh*1.55)); const ht=CT+11;
+    D.rect(kx,ht,108,rh+0.8,{fill:D.accent,stroke:D.accent,lw:0.01});
+    D.text("Room",kx+9,ht+rh*0.78+0.3,{size:fs,bold:true,color:D.white}); D.text("m\u00b2 on this level",kx+106,ht+rh*0.78+0.3,{size:fs,bold:true,color:D.white,align:"right"});
+    let y=ht+rh+0.8; let tot=0;
+    rooms.slice(0,shown).forEach((p,i)=>{
+      if(i%2) D.rect(kx,y,108,rh,{fill:D.zebra,stroke:D.zebra,lw:0.01});
+      sw(kx+1,y+0.4,6,Math.max(1.8,rh-0.8),p.prog);
+      D.text(D.fit(p.name,84,fs),kx+9,y+rh*0.72,{size:fs}); D.text(fmt(L.fpArea(p)),kx+106,y+rh*0.72,{size:fs,align:"right"}); y+=rh; });
+    rooms.forEach(p=>tot+=L.fpArea(p));
+    if(shown<rooms.length){D.text("+ "+(rooms.length-shown)+" more rooms: see the Area schedule",kx+1,y+rh*0.72,{size:fs,color:D.muted}); y+=rh;}
+    D.line(kx,y,kx+108,y,{lw:0.25,color:D.muted});
+    D.text("Total",kx+9,y+rh*0.9,{size:fs+0.5,bold:true}); D.text(fmt(tot)+" m²",kx+106,y+rh*0.9,{size:fs+0.5,bold:true,align:"right"});
+  }
+
+  sections.views3d=async()=>{
+    newPage("3D views");
+    D.text("3D views",MX,34,{size:20,bold:true});
+    const w=175,h=w/1.6, y1=38, x2=PW-MX-15-w; const x1=MX+15;
+    const shots=[[snapB(45),"Buildings, axonometric from the south-west side",x1,y1],[snapB(225),"Buildings, axonometric from the north-east side",x2,y1],[snapS(),"Site in 3D: land uses on the plot",x1,y1+h+12]];
+    let missing=false;
+    for(const [u,cap,x,y] of shots){
+      if(u){D.img(u,x,y,w,h);} else {missing=true; D.rect(x,y,w,h,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2}); D.text("3D view not available",x+w/2,y+h/2,{size:10,color:D.muted,align:"center"});}
+      D.rect(x,y,w,h,{stroke:D.lineC,lw:0.3}); D.text(cap,x,y+h+5.5,{size:9,bold:true});
+    }
+    const lx=x2, ly=y1+h+12;
+    D.text("Reading the views",lx,ly+4,{size:11,bold:true});
+    D.para("Each building is drawn floor by floor, with the floors spread slightly apart so every level can be seen. The two building views look from opposite sides. The site view shows land uses on the plot; taller buildings rise above it.",lx,ly+10,w,{size:9.5,color:D.muted});
+    legendStrip(lx,ly+46,w,progList(F).map(p=>p.code));
+    if(missing) D.text("Some 3D views could not be made in this browser.",lx,ly+h-4,{size:8.5,color:D.muted});
+  };
+
+  sections.schedule=async()=>{
+    if(F.landUses.length){
+      newPage("Land use budget");
+      D.text("Land use budget",MX,34,{size:20,bold:true});
+      const lc=[{h:"Land use",w:130},{h:"Programme",w:100},{h:"Area m\u00b2",w:30,align:"r"},{h:"Inside plot",w:34,pad:4},{h:"% of "+fmt(PLOT_M2)+" m\u00b2",w:36,align:"r"},{h:"Note",w:60}];
+      const lr=[]; let tot=0, totIn=0;
+      for(const p of F.landUses){ const ins=L.ptIn(p.x+p.w/2,p.y+p.h/2,L.SITE.outline); tot+=p.area; if(ins) totIn+=p.area;
+        lr.push({cells:[p.name,(L.PROG[p.prog]||{name:p.prog}).name,fmt(p.area),ins?"Yes":"No",(p.area/PLOT_M2*100).toFixed(1)+" %",p.note||""]}); }
+      lr.push({t:"sub",cells:["Inside the plot","",fmt(totIn),"",(totIn/PLOT_M2*100).toFixed(1)+" %",""]});
+      lr.push({t:"total",cells:["All land uses",""+"",fmt(tot),"",(tot/PLOT_M2*100).toFixed(1)+" %",F.landUses.length+" items"]});
+      table(lc,lr,{section:"Land use budget",y:40});
+    }
+    newPage("Area schedule");
+    D.text("Area schedule (rooms in buildings and the tray)",MX,34,{size:20,bold:true});
+    const cols=[{h:"Room",w:92},{h:"Area m\u00b2",w:24,align:"r"},{h:"Floors",w:17,align:"r"},{h:"Per floor m\u00b2",w:26,align:"r"},{h:"Level",w:28,pad:4},{h:"Frame / building",w:84},{h:"Users / note",w:119}];
+    const rows=[]; let grand=0;
+    for(const p of progList(F,F.rooms)){
+      rows.push({t:"group",code:p.code,label:p.name+"  ("+p.items.length+" rooms)"});
+      for(const i of p.items){
+        const fr=i.level?F.frames.find(f=>f.level===i.level&&L.inside(i,f)):null;
+        const where=fr?fr.name:(String(i.group||"").trim()||"-");
+        rows.push({cells:[i.name,fmt(i.area),String(L.FL(i)),fmt(L.fpArea(i)),i.level?nameOf(i.level):"Tray",where,i.note||""]});
+      }
+      rows.push({t:"sub",cells:["Subtotal "+p.code,fmt(p.area),"","","","",""]}); grand+=p.area;
+    }
+    rows.push({t:"total",cells:["Grand total",fmt(grand)+"","","","","",F.rooms.length+" rooms"]});
+    table(cols,rows,{section:"Area schedule",y:40});
+  };
+
+  sections.fit=async()=>{
+    newPage("Fit check");
+    D.text("Fit check: does each frame hold its rooms?",MX,34,{size:20,bold:true});
+    const cols=[{h:"Frame",w:120},{h:"Level",w:30},{h:"Target m²",w:28,align:"r"},{h:"Fitted m²",w:28,align:"r"},{h:"% full",w:20,align:"r"},{h:"Fill",w:84},{h:"Status",w:80}];
+    const rows=F.fits.map(x=>{ const col=x.st==="full"?D.accent:x.st==="under"?[181,120,40]:[181,71,58];
+      return {h:6.2,cells:[x.f.name,nameOf(x.f.level),fmt(x.f.area),fmt(x.sum),Math.round(x.pct)+" %",
+        (bx,by,bw,bh)=>{ D.rect(bx+1.5,by+1.7,bw-3,2.8,{fill:D.gridc,stroke:D.gridc,lw:0.01}); D.rect(bx+1.5,by+1.7,(bw-3)*Math.min(1,x.pct/100),2.8,{fill:col,stroke:col,lw:0.01}); if(x.pct>100) D.rect(bx+bw-3.5,by+1.2,2,3.8,{fill:col,stroke:col,lw:0.01}); },
+        (bx,by,bw,bh)=>{ D.text(x.st==="full"?"Full":x.st==="under"?"Under: "+fmt(x.f.area-x.sum)+" m² free":"Over by "+fmt(x.sum-x.f.area)+" m²",bx+1.5,by+bh*0.72,{size:8,bold:true,color:col}); }]}; });
+    if(!rows.length){D.text("There are no frames in this plan.",MX,46,{size:11,color:D.muted}); return;}
+    table(cols,rows,{section:"Fit check",y:40,rh:6.2});
+  };
+
+  sections.links=async()=>{
+    newPage("Relationships");
+    D.text("Relationships: what should sit close together",MX,34,{size:20,bold:true});
+    const sid=F.site&&F.site.id; const big={};
+    for(const p of F.pieces) if(p.level===sid&&(!big[p.prog]||p.area>big[p.prog].area)) big[p.prog]=p;
+    const nm=c=>(L.PROG[c]||{name:c}).name;
+    const cols=[{h:"Pair",w:150},{h:"Gap",w:30,align:"r"},{h:"Distance",w:100},{h:"Status",w:110}];
+    const rows=L.LINKS.map(([a,c])=>{ const p=big[a],q=big[c];
+      if(!p||!q) return {h:6.4,cells:[a+" / "+c+":  "+nm(a)+" and "+nm(c),"-","","Not placed on the site yet"],color:D.muted};
+      const g=rectGap(p,q), st=g<0.1?"Touching":g<=20?"Near (within 20 m)":"Far (over 20 m)"; const col=g<0.1?D.accent:g<=20?[181,120,40]:[181,71,58];
+      return {h:6.4,cells:[a+" - "+c+":  "+nm(a)+" and "+nm(c),g<0.1?"0 m":fmt(g)+" m",
+        (bx,by,bw,bh)=>{D.rect(bx+1.5,by+1.8,bw-3,2.8,{fill:D.gridc,stroke:D.gridc,lw:0.01}); D.rect(bx+1.5,by+1.8,Math.max(0.6,(bw-3)*Math.min(1,g/100)),2.8,{fill:col,stroke:col,lw:0.01});},
+        (bx,by,bw,bh)=>D.text(st,bx+1.5,by+bh*0.72,{size:8,bold:true,color:col})]}; });
+    const y=table(cols,rows,{section:"Relationships",y:40,rh:6.4});
+    D.para("Gap is the shortest distance in metres between the largest piece of each programme on the Site level (rectangle to rectangle). The bar runs to 100 m.",MX,y+7,260,{size:8.5,color:D.muted});
+  };
+
+  sections.issues=async()=>{
+    newPage("Issues and checklist");
+    D.text("Issues and checklist",MX,34,{size:20,bold:true});
+    const ovLevels=F.lvls.filter(l=>F.over[l.id].size>0);
+    const checks=[["Overlaps",F.overN,"rooms overlapping"],["Rooms in tray",F.tray.length,"not placed yet"],["Frames not full",F.notFull.length,"of "+F.frames.length],["Outside the plot",F.outside.length,"land uses"]];
+    const cw=(PW-2*MX-3*6)/4;
+    checks.forEach((c,i)=>{ const x=MX+i*(cw+6), ok=c[1]===0, col=ok?D.accent:[181,71,58];
+      D.rect(x,40,cw,22,{fill:mix(D.gridc,WHITE,.5),stroke:col,lw:0.5,r:2}); D.text(ok?"OK":String(c[1]),x+5,53,{size:20,bold:true,color:col});
+      D.text(c[0],x+cw-5,49,{size:9,bold:true,align:"right"}); D.text(c[2],x+cw-5,55,{size:7.5,color:D.muted,align:"right"}); });
+    let y=74; const colW=(PW-2*MX-10)/2; let cx=MX; let colTop=y; let cur=0;
+    const block=(head,lines,none,col)=>{
+      if(col!==undefined&&col!==cur){cur=col; cx=MX+col*(colW+10); y=colTop;}
+      D.text(head,cx,y,{size:11,bold:true}); y+=5.5;
+      if(!lines.length){D.text(none,cx,y,{size:9,color:D.accent}); y+=7; return;}
+      lines.slice(0,12).forEach(t=>{ D.text(D.fit("- "+t,colW,9),cx,y,{size:9}); y+=5; });
+      if(lines.length>12){D.text("... and "+(lines.length-12)+" more",cx,y,{size:9,color:D.muted}); y+=5;} y+=4;
+    };
+    block("Overlaps by level",ovLevels.map(l=>{const names=F.items.filter(i=>F.over[l.id].has(i.id)).map(i=>i.name); return l.name+": "+names.length+" ("+names.slice(0,3).join(", ")+(names.length>3?", ...":"")+")";}),"OK - no rooms overlap",0);
+    block("Rooms still in the tray",F.tray.map(p=>p.name+" ("+fmt(p.area)+" m²)"),"OK - every room is placed",0);
+    block("Frames not full",F.notFull.map(x=>x.f.name+": "+(x.st==="under"?fmt(x.f.area-x.sum)+" m² free":"over by "+fmt(x.sum-x.f.area)+" m²")),"OK - every frame is full",1);
+    block("Land uses outside the plot",F.outside.map(p=>p.name+" ("+fmt(p.area)+" m²)"),"OK - all land uses are inside the plot",1);
+    // hooks from other modules
+    const hooks=(L.hooks&&Array.isArray(L.hooks.pdfSections))?L.hooks.pdfSections:[];
+    for(const fn of hooks){
+      const ctx={doc,L,D,k,paper:opt.paper,meta:M,facts:F,tokens:tok,top:CT,bottom:CB,left:MX,right:PW-MX,width:PW,height:PH,grey:opt.grey,
+        newPage:name=>newPage(wa(name||"More"))};
+      try{ await fn(doc,ctx); }catch(e){ try{console.warn("pdfSections hook failed",e);}catch(_){} }
+    }
+  };
+
+  sections.notes=async()=>{
+    newPage("Notes");
+    D.text("Notes",MX,34,{size:20,bold:true});
+    for(let y=46;y<CB-2;y+=9) D.line(MX,y,PW-MX,y,{lw:0.15,color:D.lineC});
+  };
+
+  /* ----- run ----- */
+  const steps=[];
+  const add=(key,label,fn)=>steps.push({key,label,fn});
+  if(opt.sel.has("cover")) add("cover","Drawing the cover",sections.cover);
+  if(opt.sel.has("summary")) add("summary","Writing the project summary",sections.summary);
+  if(opt.sel.has("legend")) add("legend","Drawing the legend",sections.legend);
+  if(opt.sel.has("site")) add("site","Drawing the site plan",sections.site);
+  if(opt.floors.length) add("floors","Drawing the floor plans",async()=>{ for(const id of opt.floors){const lv=F.floors.find(l=>l.id===id); if(lv){await tick(); await floorPage(lv);} } });
+  if(opt.sel.has("views3d")) add("views3d","Taking the 3D views",sections.views3d);
+  if(opt.sel.has("schedule")) add("schedule","Writing the area schedule",sections.schedule);
+  if(opt.sel.has("fit")) add("fit","Checking how frames fit",sections.fit);
+  if(opt.sel.has("links")) add("links","Measuring relationships",sections.links);
+  if(opt.sel.has("issues")) add("issues","Listing issues",sections.issues);
+  if(opt.sel.has("notes")) add("notes","Adding the notes page",sections.notes);
+  if(!steps.length) throw new Error("nothing selected");
+  for(let i=0;i<steps.length;i++){
+    progress(steps[i].label+"… "+(i+1)+" of "+steps.length);
+    await tick(); await steps[i].fn(); await tick();
+  }
+  // footers with page totals
+  const N=pages.length;
+  for(let i=1;i<=N;i++){
+    doc.setPage(i);
+    D.line(MX,PH-14,PW-MX,PH-14,{lw:0.2});
+    D.text("Indicative design study — not for construction. Areas are planning figures.",MX,PH-9,{size:7.5,color:D.muted});
+    D.text(dateStr,PW/2,PH-9,{size:7.5,color:D.muted,align:"center"});
+    D.text("page "+i+" / "+N,PW-MX,PH-9,{size:7.5,color:D.muted,align:"right"});
+  }
+  doc.setProperties({title:title,subject:wa(M.subtitle||""),author:wa(M.student||""),keywords:"architecture, programme, land in motion",creator:"Land in Motion Puzzle"});
+  return {blob:doc.output("blob"),pages:N};
+}
+
+/* ---------- dialog ---------- */
+function injectStyle(){
+  if(document.getElementById("pdfStyle")) return;
+  const st=document.createElement("style"); st.id="pdfStyle";
+  st.textContent=`
+  dialog.pdfd{max-width:min(600px,94vw);width:600px}
+  .pdf-body{max-height:62vh;overflow:auto;padding-right:4px}
+  .pdf-body h4{font-family:var(--display);font-size:1rem;margin:12px 0 6px;color:var(--ink)}
+  .pdf-body h4:first-child{margin-top:0}
+  .pdf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pdf-body label.pdf-ck{flex-direction:row;align-items:flex-start;gap:8px;color:var(--ink);font-size:.86rem;padding:3px 0}
+  .pdf-ck input{padding:0;width:auto;margin-top:3px;flex:none}
+  .pdf-ck small{display:block;color:var(--muted);font-size:.74rem}
+  .pdf-sub{margin-left:26px;display:grid;gap:0}
+  .pdf-d textarea{min-height:0;height:4.8em;font-family:var(--body);font-size:.85rem}
+  .pdf-tools{display:flex;gap:6px;margin:4px 0}
+  .pdf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+  .pdf-foot .pdf-n{flex:1;min-width:140px;font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+  .pdf-foot .btns{margin:0}
+  @media (max-width:520px){.pdf-row{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(st);
+}
+let busy=false;
+function openPdfDialog(){
+  injectStyle();
+  const dlgEl=document.getElementById("dlg"); if(dlgEl) dlgEl.classList.add("pdfd");
+  const closeCls=()=>{ if(dlgEl) dlgEl.classList.remove("pdfd"); };
+  if(!(window.jspdf&&window.jspdf.jsPDF)){
+    L.openDlg(`<h3>Create a presentation PDF</h3><p class="empty">The PDF tool could not load. Check your internet connection and try again.</p><div class="btns"><button id="pdfNo" class="primary">Close</button></div>`,()=>{
+      document.getElementById("pdfNo").onclick=()=>{L.closeDlg();}; });
+    if(dlgEl) dlgEl.addEventListener("close",closeCls,{once:true});
+    return;
+  }
+  const F=facts(), meta=loadMeta();
+  const fl=F.floors;
+  const secHtml=SECTIONS.map(([k,name,hint])=>{
+    const on=k!=="notes";
+    let h=`<label class="pdf-ck"><input type="checkbox" data-sec="${k}" ${on?"checked":""}><span>${esc(name)}<small>${esc(hint)}</small></span></label>`;
+    if(k==="floors") h+=`<div class="pdf-sub">`+(fl.length?fl.map(l=>`<label class="pdf-ck"><input type="checkbox" data-lv="${esc(l.id)}" checked><span>${esc(l.name)}</span></label>`).join(""):`<small class="empty">No floor levels yet.</small>`)+`</div>`;
+    return h;
+  }).join("");
+  const html=`<h3>Create a presentation PDF</h3>
+  <div class="pdf-body pdf-d">
+    <h4>Project details</h4>
+    <div class="fgrid">
+      <div class="pdf-row"><label>Project title<input id="pdfTitle" value="${esc(meta.title)}"></label><label>Subtitle<input id="pdfSub" value="${esc(meta.subtitle)}"></label></div>
+      <div class="pdf-row"><label>Student name<input id="pdfStu" value="${esc(meta.student)}"></label><label>Studio / course<input id="pdfStudio" value="${esc(meta.studio)}"></label></div>
+      <div class="pdf-row"><label>Tutor<input id="pdfTutor" value="${esc(meta.tutor)}"></label><label>Date<input id="pdfDate" value="${esc(meta.date)}"></label></div>
+      <label>Short description<textarea id="pdfDesc" rows="3">${esc(meta.desc)}</textarea></label>
+    </div>
+    <h4>Paper</h4>
+    <div class="pdf-row"><label>Paper size<select id="pdfPaper"><option value="A3">A3 landscape</option><option value="A4">A4 landscape</option><option value="A1">A1 landscape</option></select></label>
+    <label>Colours<select id="pdfCol"><option value="c">Colour</option><option value="g">Greyscale-friendly (letters on the legend)</option></select></label></div>
+    <h4>Include</h4>
+    <div class="pdf-tools"><button type="button" id="pdfAll">Select all</button><button type="button" id="pdfNone">Clear</button></div>
+    ${secHtml}
+  </div>
+  <div class="pdf-foot"><span class="pdf-n" id="pdfN" aria-live="polite"></span><div class="btns"><button id="pdfNo" type="button">Cancel</button><button id="pdfGo" type="button" class="primary">Create PDF</button></div></div>`;
+  L.openDlg(html,()=>{
+    const $=id=>document.getElementById(id);
+    const secs=[...dlgEl.querySelectorAll("input[data-sec]")], lvs=[...dlgEl.querySelectorAll("input[data-lv]")];
+    const selection=()=>{ const sel=new Set(secs.filter(c=>c.checked).map(c=>c.dataset.sec)); const floors=sel.has("floors")?lvs.filter(c=>c.checked).map(c=>c.dataset.lv):[]; if(sel.has("floors")&&!lvs.length) sel.delete("floors"); sel.floors=floors; return sel; };
+    const upd=()=>{ const s=selection(); const n=estimatePages(F,s); $("pdfN").textContent=s.size?"About "+n+(n===1?" page":" pages"):"Nothing chosen yet"; $("pdfGo").disabled=!s.size||(!s.floors.length&&s.size===1&&s.has("floors")); };
+    secs.forEach(c=>c.onchange=()=>{ if(c.dataset.sec==="floors") lvs.forEach(l=>l.checked=c.checked); upd(); });
+    lvs.forEach(c=>c.onchange=()=>{ const f=secs.find(s=>s.dataset.sec==="floors"); if(f) f.checked=lvs.some(l=>l.checked); upd(); });
+    $("pdfAll").onclick=()=>{secs.concat(lvs).forEach(c=>c.checked=true); upd();};
+    $("pdfNone").onclick=()=>{secs.concat(lvs).forEach(c=>c.checked=false); upd();};
+    $("pdfPaper").onchange=upd; upd();
+    dlgEl.oncancel=e=>{ if(busy) e.preventDefault(); };
+    dlgEl.addEventListener("close",()=>{closeCls(); dlgEl.oncancel=null;},{once:true});
+    $("pdfNo").onclick=()=>{ if(!busy) L.closeDlg(); };
+    $("pdfGo").onclick=async()=>{
+      if(busy) return; const sel=selection(); if(!sel.size) return;
+      const m={title:$("pdfTitle").value.trim()||"Land in Motion",subtitle:$("pdfSub").value.trim(),student:$("pdfStu").value.trim(),studio:$("pdfStudio").value.trim(),tutor:$("pdfTutor").value.trim(),date:$("pdfDate").value.trim()||isoToday(),desc:$("pdfDesc").value.trim()};
+      saveMeta(m);
+      const opt={meta:m,paper:$("pdfPaper").value,grey:$("pdfCol").value==="g",sel,floors:sel.floors};
+      busy=true; const btns=[...dlgEl.querySelectorAll("button,input,select,textarea")]; btns.forEach(b=>b.disabled=true);
+      const n=$("pdfN"); n.textContent="Getting ready…";
+      try{
+        const res=await build(opt,t=>{n.textContent=t;});
+        n.textContent="Saving…";
+        const name=slug(m.title)+"-"+slug(m.date)+".pdf";
+        const ok=await L.saveFile(name,res.blob,"application/pdf");
+        L.setStatus(ok?"PDF created":"PDF ready (not saved)",ok?"ok":"");
+        busy=false; L.closeDlg();
+      }catch(e){
+        try{console.error(e);}catch(_){}
+        busy=false; btns.forEach(b=>b.disabled=false); upd();
+        n.textContent="Something went wrong making the PDF. Try again, or clear some boxes."; L.setStatus("PDF failed","dirty");
+      }
+    };
+  });
+}
+
+/* ---------- toolbar button ---------- */
+function mount(){
+  const bar=document.getElementById("pluginBar"); if(!bar||document.getElementById("pdfBtn")) return;
+  const b=document.createElement("button"); b.id="pdfBtn"; b.type="button"; b.textContent="Export PDF"; b.title="Make a presentation PDF of your plan";
+  b.onclick=openPdfDialog; bar.appendChild(b);
+}
+mount();
+})();
+
+</script>
+<script>/* module: zz-layout.js */
+// Runs last: tidy where add-on buttons sit in the toolbar.
+(function(){
+  "use strict";
+  const pop=document.getElementById("fileMenuPop");
+  const pdf=document.getElementById("pdfBtn");
+  if(pop&&pdf){ pdf.textContent="Export presentation PDF…"; pop.insertBefore(pdf,pop.firstChild); }
+  // Close a menu after choosing one of its actions.
+  for(const m of document.querySelectorAll("#fileMenu .menu-pop button")) m.addEventListener("click",()=>document.getElementById("fileMenu").removeAttribute("open"));
+})();
+
+</script>
+
+
 </html>

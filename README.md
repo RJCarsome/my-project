@@ -2,9 +2,17 @@
 
 Interactive programme puzzle for the *Land in Motion* final project: every room at true m², fitted into building frames across levels, with shapes, multi-floor rooms, a 3D view and the traced site plot.
 
-**Live site:** https://rjcarsome.github.io/my-project/ (after GitHub Pages is switched on — see below)
+**Live site:** https://rjcarsome.github.io/my-project/
 
-The whole app is one file: `docs/index.html`.
+The public site is `docs/`: `index.html` plus self-hosted libraries (`docs/vendor/`) and fonts (`docs/fonts/`), so visitors' browsers contact no third-party servers. Libraries are pinned with Subresource Integrity hashes and the page has a Content-Security-Policy.
+
+## Features
+- Rooms at true m², fitted into building frames across levels; shapes (hollow, L, U, round) keep their area
+- Rooms over several floors; 3D view (buildings, site, or both)
+- The real traced plot, synced with the buildings (Site ↔ Buildings)
+- Site elements (parking, roads, paths, trees, utilities) and a rule-based Brief check
+- Presentation PDF export, made in the browser (no AI, no server)
+- Guided tutorial (Help button)
 
 ## Switching on the public link (one time)
 1. Open https://github.com/RJCarsome/my-project/settings/pages
@@ -15,3 +23,7 @@ The whole app is one file: `docs/index.html`.
 ## How saving works on the public site
 - **Save** keeps the layout in that visitor's own browser.
 - **Export** downloads `land-in-motion-plan.json`; send it to someone and they open it with **Import**.
+
+## Licence and credits
+All rights reserved, see `LICENSE`. Third-party notices: `NOTICE.txt` and `docs/fonts/LICENSE-*.txt`.
+Indicative design study, not for construction or professional advice.
