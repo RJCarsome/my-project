@@ -15,8 +15,10 @@ async function run(file,full){
     if(t==="The site"){ await shot('site'); await p.click('[data-lv="ts"]'); await p.waitForTimeout(1200); }
     else if(t==="Put the building on the site"){
       const id=await p.evaluate(()=>LIM.items().find(i=>i.name==="Sample house footprint").id);
-      await p.click(`[data-id="${id}"]`,{force:true}); await p.waitForTimeout(400); await shot('place');
-      await p.evaluate(()=>[...document.querySelectorAll('#insp button')].find(b=>b.textContent.trim()==="Place on footprint").click()); await p.waitForTimeout(1200);
+      await shot('place');
+      const bb=await p.locator(`[data-id="${id}"]`).last().boundingBox(); const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2;
+      await p.mouse.move(cx,cy); await p.mouse.down(); await p.mouse.move(cx+30,cy+20,{steps:5}); await p.mouse.move(cx+60,cy+40,{steps:5}); await p.mouse.up(); await p.waitForTimeout(1200);
+      console.log('building followed footprint:',await p.evaluate(()=>{const f=LIM.items().find(i=>i.name==="Sample house (6 × 8 m)"),u=LIM.items().find(i=>i.name==="Sample house upper (6 × 8 m)"),q=LIM.items().find(i=>i.name==="Sample house footprint"); return f.x!==66&&f.x===q.x&&u.x===q.x&&f.y===q.y;}));
     } else if(t==="Add site elements"){
       await shot('elem');
       if(full){ await p.click('#elemBtn'); await p.waitForTimeout(500); await p.screenshot({path:ROOT+'/build/shots/E-elem-dlg.png'});

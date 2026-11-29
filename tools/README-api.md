@@ -28,3 +28,10 @@ Site tools (v7): `LIM.SITE` also has `image` (`{src,x,y,w,h,opacity}`, metres), 
 - `LIM.openAsNewProject(planObj, name)` see Projects above.
 
 - Levels: array order = tab order (Site first, then underground levels lowest first, then floors upward). `level.below===true` marks an underground level (sits at negative height in 3D, skipped by TER totals). Delete/Backspace removes the selected item; `+` / `=` opens Add a space.
+
+Automatic sync (v7, Task 4): a frame on a floor with `link` = a site footprint id moves with that footprint, and moving it moves the footprint and the other linked frames (with the rooms inside them). Site pieces may carry `tol` (metres, 0–50, default 5): the dashed tolerance zone around a footprint.
+- `LIM.followers(ids)` everything that must move with the items `ids` (not counting them). Every move path uses it.
+- `LIM.shiftWithSync(ids, dx, dy)` move items plus followers (no history); `LIM.moveWithSync(ids, dx, dy)` same as one undo step; `LIM.rotateWithSync(item)` turn 90°, a footprint turns its buildings about its centre.
+- `LIM.footOf(item)` the site footprint an item belongs to, or null. `LIM.tolOf(piece)` its tolerance in metres; `LIM.tolZone(piece)` the zone polygon.
+- `LIM.unplacedRooms()` floor/basement rooms more than half outside every zone (empty when there are no footprints). `LIM.openUnplaced()` opens that list.
+- `LIM.linkToFootprint(id)`, `LIM.linkAll()` link unlinked frames of the footprint's programme and line them up (the sync panel's Link buttons). `placeOnFootprint` / `placeAll` still exist.
