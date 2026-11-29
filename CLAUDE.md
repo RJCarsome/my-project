@@ -20,7 +20,9 @@ A browser tool for programming architecture projects: rooms at true area, arrang
 6. **Regulations**: never invent legal rules. Lebanese terms: TER = FAR (total floor area ÷ plot area), SER = max ground footprint ÷ plot. Show "check local regulations" next to rule-based numbers.
 7. Old saved plans must keep loading. Both hosts must work: claude.ai artifact and the public GitHub Pages site.
 8. **Lean code (Ponytail, DietrichGebert/ponytail, MIT, level "full")**: the smallest complete change; reuse existing helpers; no abstractions, options or "for later" code nobody asked for; never cut security, validation, accessibility or tests.
-9. Add things that clearly make sense for an architect's workflow, but say what was added and why.
+9. **Design polish (unslop, heydamir/unslop, CC BY 4.0)**: when building or reviewing UI, run the `unslop` skill's checks (no glows, no emoji labels, quiet chrome, even spacing, plain copy) and keep the app's own architectural character.
+10. **Design reviews (Elephant-Goldfish, google/elephant-goldfish-model, Apache-2.0, plugin `egm`)**: for a new feature plan or spec, use `/egm:review` (or `egm-review-loop`) to check the plan against the live code before building; use `egm-drift-report` after big changes to catch docs/tutorial drift.
+11. Add things that clearly make sense for an architect's workflow, but say what was added and why.
 
 ## Layout
 - `src/index.html` — the app (main script, ends with `<!--MODULES-->`).
