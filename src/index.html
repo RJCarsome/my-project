@@ -1894,7 +1894,7 @@ function importText(t){
   let o=null; try{o=firstJSON(String(t));}catch(e){}
   if(!o||typeof o!=="object"||Array.isArray(o)||ui.tour) return false;
   if(Array.isArray(o.spaces)){
-    const r=briefToPlan(o); if(!openAsNewProject(r.plan,r.plan.name)) return false;
+    const r=briefToPlan(o); if(!r||!openAsNewProject(r.plan,r.plan.name)) return false;
     ui.dirty=!STANDALONE; setStatus("New project made from your AI's answer",STANDALONE?"ok":"dirty"); briefSummary(r); return true;
   }
   const p=sanitizePlan(o); if(!p) return false;
@@ -1951,10 +1951,10 @@ function briefToPlan(o){
   }
   if(levels.length<2) levels.push({id:"l1",name:"Ground",kind:"floor"});
   // programmes: a built-in one when the name matches, else a new code coloured from the built-in palette
-  const progs={}, pmap=Object.create(null), base=[...PROG_BASE], pal=[...new Set(base.map(k=>PROG[k].c))];
+  const progs={}, pmap=Object.create(null), merged=new Set(), base=[...PROG_BASE], pal=[...new Set(base.map(k=>PROG[k].c))];
   const progOf=v=>{ const nm=s(v,60)||"Other", k=nm.toLowerCase(); if(pmap[k]) return pmap[k];
     let c=base.find(b=>{ const pn=PROG[b].name.toLowerCase(); return pn===k||pn.split(" / ").pop()===k; });
-    if(!c){ const j=Object.keys(progs).length; if(j>=40) return "L"; c="P"+(j+1); while(PROG_BASE.has(c)) c+="x"; progs[c]={name:nm,c:pal[j%pal.length]}; }
+    if(!c){ const j=Object.keys(progs).length; if(j>=39&&k!=="other"){ merged.add(k); return progOf("Other"); } c="P"+(j+1); while(PROG_BASE.has(c)) c+="x"; progs[c]={name:nm,c:pal[j%pal.length]}; }
     return pmap[k]=c; };
   const pl=o.plot&&typeof o.plot==="object"?o.plot:{}, site=EMPTY_SITE(), items=[], rooms=[];
   const pa=n(pl.area_m2), side=pa>0?r2(Math.sqrt(Math.min(pa,1e8))):0;
@@ -1973,6 +1973,7 @@ function briefToPlan(o){
     for(let k=1;k<=cnt&&rooms.length<5000;k++) rooms.push({kind:"piece",name:cnt>1?nm+" "+k:nm,prog:progOf(sp.programme),area:Math.min(a,1e6),
       level:lvBy[s(sp.level,80).toLowerCase()]||null,note:s(sp.notes,2000),group:s(sp.building,200),shape:sp.shape,floors:sp.floors,x:0,y:0});
   }
+  if(!rooms.length) return null; // nothing usable: not an answer
   if(Array.isArray(o.spaces)&&o.spaces.length>5000) want=Math.max(want,o.spaces.length);
   // each level: one block of rows per building (in its own frame) on the workbench beside the plot
   const x0=side?side+10:0;
@@ -1983,13 +1984,14 @@ function briefToPlan(o){
       for(const q of pk.out) Object.assign(q.r[2],{x:q.x,y:q.y,w:q.w,h:q.h});
       if(b) items.push({kind:"frame",name:b,prog:g[0].prog,x:x0,y,w:width+2,h:pk.bottom-y+1,level:lv.id,note:""});
       y=pk.bottom+6; } }
-  return {plan:{version:1,name:s(o.name,80)||"Project from my AI",levels,items:items.concat(rooms),site,progs}, want, approx:!!side, rules,
+  return {plan:{version:1,name:s(o.name,80)||"Project from my AI",levels,items:items.concat(rooms),site,progs}, want, approx:!!side, rules, merged:merged.size,
     notes:list(o.assumptions,50).map(a=>s(a,300)).filter(Boolean)};
 }
 function briefSummary(r){
   const ps=plan.items.filter(i=>i.kind==="piece"), tray=ps.filter(i=>!i.level).length, nl=plan.levels.filter(l=>l.kind!=="site").length;
   openDlg(`<div class="about"><h3>Your project is ready</h3>
   <p>Imported ${fmt(ps.length)} spaces on ${nl} level${nl===1?"":"s"}.${tray?` ${tray} ${tray===1?"is":"are"} waiting in the tray because no level was given.`:""}${ps.length<r.want?` Only the first ${fmt(ps.length)} of ${fmt(r.want)} were kept.`:""}</p>
+  ${r.merged?`<p>Only 40 new programmes fit: ${r.merged} programme${r.merged===1?" was":"s were"} merged into Other.</p>`:""}
   ${r.approx?`<p>The plot is an approximate square of the right area. Replace it with your real plot on the Site level.</p>`:""}
   ${r.rules?`<p>TER, SER and setbacks came from your AI. Check local regulations.</p>`:""}
   ${r.notes.length?`<h4>Assumptions your AI made</h4><ul>${r.notes.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}</div>
@@ -2377,7 +2379,8 @@ function sanitizePlan(input, opts) {
   function idOf(v) { return typeof v === "string" && ID_RE.test(v) && !/^(__proto__|constructor|prototype)$/.test(v) ? v : null; } // these names would clash with Object.prototype if the app ever uses ids as object keys
 
   // ---- allowed programme codes -------------------------------------------
-  var progSrc = opts.prog || (typeof PROG !== "undefined" ? PROG : null) ||
+  // built-in codes only (PROG_BASE): the open project's own codes must not count for another plan; a plan's own ones come from its "progs"
+  var progSrc = opts.prog || (typeof PROG !== "undefined" ? (PROG_BASE ? Array.from(PROG_BASE) : PROG) : null) ||
                 (typeof window !== "undefined" && window.LIM && window.LIM.PROG) || null;
   var progCodes = Object.create(null);
   if (Array.isArray(progSrc)) progSrc.forEach(function (k) { if (typeof k === "string" && ID_RE.test(k)) progCodes[k] = 1; });

@@ -84,6 +84,8 @@ async function run(file){
   ok(nb>0&&nb<=5000,'10,000 spaces capped to '+nb+' items in '+(Date.now()-t0)+' ms');
   ok(await S(()=>Object.keys(LIM.plan.progs).length)<=40,'at most 40 new programmes');
   ok(/Only the first/.test(await S(()=>document.getElementById('dlg').innerText)),'summary says some were left out');
+  ok(/21 programmes were merged into Other/.test(await S(()=>document.getElementById('dlg').innerText)),'summary says how many programmes went into Other');
+  ok(await S(()=>{const o=Object.entries(LIM.plan.progs).find(([k,v])=>v.name==='Other'); return !!o&&LIM.items().filter(i=>i.name==='R59'||i.name==='R45').every(i=>i.prog===o[0])&&!LIM.items().some(i=>i.kind==='piece'&&i.prog==='L');}),'programmes after the 40th go to one shared Other, never Landscape');
   await p.click('#dNo');
   await open(); await paste(JSON.stringify({format:'rtap-brief',spaces:[{name:'Many',area_m2:3,count:1e9}]}));
   ok(await S(()=>LIM.items().filter(i=>i.kind==='piece').length)===500,'one entry expands to at most 500');
@@ -93,6 +95,9 @@ async function run(file){
   await open(); await paste(exp);
   ok(await S(()=>LIM.plan.name)==='Exported copy'&&await S(()=>LIM.items().filter(i=>i.kind==='piece').length)===500,'layout export imports through the paste box');
   const n1=await S(()=>JSON.parse(localStorage.getItem('lim-projects')).list.length);
+  await open(); await paste(JSON.stringify({format:'rtap-brief',spaces:[{name:'No area'},{name:'Zero',area_m2:0},5]}));
+  ok(/not an answer/.test(await S(()=>document.getElementById('aiMsg').textContent))&&await S(()=>JSON.parse(localStorage.getItem('lim-projects')).list.length)===n1,'answer with no valid spaces: message, no project');
+  await p.click('#dNo');
   await open(); await paste('I could not read your brief, sorry.');
   ok(/not an answer/.test(await S(()=>document.getElementById('aiMsg').textContent))&&await S(()=>JSON.parse(localStorage.getItem('lim-projects')).list.length)===n1,'garbage: plain message, no project');
   await p.setViewportSize({width:400,height:800}); await p.waitForTimeout(200);
@@ -101,6 +106,12 @@ async function run(file){
   // 6. the programmes of one project do not leak into another
   await S(()=>LIM.openAsNewProject({version:1,levels:[{id:'g',name:'Ground',kind:'floor'}],items:[]},'Plain'));
   ok(await S(()=>!Object.values(LIM.PROG).some(v=>v.name==='Culture'||v.name==='Education')),'custom programmes leave with their project');
+  // 6b. while a project with its own programmes is open, a layout file using such a code without "progs" gets a real programme
+  await S(()=>LIM.openAsNewProject({version:1,levels:[{id:'g',name:'Ground',kind:'floor'}],items:[{id:'a',kind:'piece',name:'Mine',prog:'P1',area:5,level:'g'}],progs:{P1:{name:'Mine prog',c:'#aabbcc'}}},'Has P1'));
+  ok(await S(()=>LIM.PROG.P1&&LIM.PROG.P1.name==='Mine prog'),'project with its own P1 open');
+  const fp0=ROOT+'/build/shots/t8-noprogs.json'; fs.writeFileSync(fp0,JSON.stringify({version:1,name:'No progs',levels:[{id:'g',name:'Ground',kind:'floor'}],items:[{id:'b',kind:'piece',name:'Orphan',prog:'P1',area:5,level:'g'}]}));
+  await p.setInputFiles('#importFile',fp0); await p.waitForTimeout(500);
+  ok(await S(()=>{const i=LIM.items().find(i=>i.name==='Orphan'); return LIM.plan.name==='No progs'&&!!i&&!!LIM.PROG[i.prog]&&i.prog!=='P1';}),'imported file does not keep the other project\'s code');
   // 7. file import of an AI answer through the File menu
   const fp=ROOT+'/build/shots/t8-answer.json'; fs.writeFileSync(fp,'```json\n'+ex+'\n```');
   await p.setInputFiles('#importFile',fp); await p.waitForTimeout(500);
