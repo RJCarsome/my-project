@@ -1,7 +1,7 @@
 # Plugin API and data model (for add-on modules in src/modules/)
 
 ## Plugin API: `window.LIM` (frozen object, available when modules run)
-- Data: `LIM.plan` (live getter: `{levels:[{id,name,kind}], items:[...], floorH}`), `LIM.items()`, `LIM.levels()`, `LIM.ui` (`level`, `view` "plan"|"stack", `sel`, `textScale`, `tour`).
+- Data: `LIM.plan` (live getter: `{levels:[{id,name,kind,below?}], items:[...], floorH}`), `LIM.items()`, `LIM.levels()`, `LIM.ui` (`level`, `view` "plan"|"stack", `sel`, `textScale`, `tour`).
 - Item fields: `{id, kind:"piece"|"frame"|"label", name, prog, area (TOTAL m², never changes by reshaping), w, h, x, y (metres, top-left of bbox), level (id or null = tray), note, group, shape, t, rot, floors}`.
 - Constants: `LIM.PROG` (mutable object `{code:{name,c}}` — modules MAY add new programme codes), `LIM.SITE` (live view of the current project's `plan.site`: `{outline,retained,internal,context,image}`; may be empty), `LIM.LINKS`, `LIM.SHAPES`, `LIM.STANDALONE`.
 - Geometry/analysis: `geom(i)`, `outline(i)`, `net(i)`, `FL(i)` floors, `fpArea(i)` per-floor area, `spanLevels(i)`, `levelBounds(lv)`, `overlaps(lv)` → Set of ids, `frameFill(f)` → {sum,n}, `plotFill(lv)` → {sum,n}, `inside(p,f)`, `ptIn(x,y,poly)`, `rescale(i)`, `rotate(i)`, `byId`, `levelOf`.
@@ -26,3 +26,5 @@ Site tools (v7): `LIM.SITE` also has `image` (`{src,x,y,w,h,opacity}`, metres), 
 - `LIM.footprintArea()` ground footprint counted for SER: sum of `siteFootprints()`; with none, the biggest single floor.
 - `LIM.siteFootprints()` Site-level pieces that count as building footprints (a frame links to them, or their programme is also used on a floor level).
 - `LIM.openAsNewProject(planObj, name)` see Projects above.
+
+- Levels: array order = tab order (Site first, then underground levels lowest first, then floors upward). `level.below===true` marks an underground level (sits at negative height in 3D, skipped by TER totals). Delete/Backspace removes the selected item; `+` / `=` opens Add a space.

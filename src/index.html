@@ -23,7 +23,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;gap:10px}
+.app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;gap:10px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 h1{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
 .sub{color:var(--muted);font-size:.9rem}
@@ -33,6 +33,15 @@ h1{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:0;letter-s
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;border-right:1px solid var(--line);border-radius:0}
 .seg button:last-child{border-right:0}
+#levelTabs{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+#levelTabs button{touch-action:pan-x;user-select:none;flex:none;white-space:nowrap}
+#levelTabs button.dragging{opacity:.5}
+#levelTabs button.drop{box-shadow:inset 3px 0 0 var(--sel)}
+.row{user-select:none}
+.row .grip{flex:none;width:12px;height:16px;color:var(--muted);touch-action:none;cursor:grab;display:inline-flex;align-items:center}
+.dragghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--sel);border-radius:6px;padding:4px 8px;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.dnd-plan #stagewrap,.list.dropzone{outline:2px dashed var(--sel);outline-offset:-2px}
+.lvact{display:flex;flex-wrap:wrap;gap:6px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:var(--accent)}
@@ -194,7 +203,8 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
       <button id="projOpen" title="Open, copy, rename or delete your projects">Open or manage projects…</button>
     </div></details>
     <div class="seg" id="levelTabs" role="tablist" aria-label="Levels"></div>
-    <button id="addLevel" title="Add a level">+ Level</button>
+    <button id="addLevel" title="Add a level: above the top floor or underground" aria-label="Add a level">+</button>
+    <button id="lvMenu" title="Rename, move or delete this level">Level…</button>
     <div class="seg" aria-label="View">
       <button id="vPlan" aria-pressed="true">Plan</button>
       <button id="vStack" aria-pressed="false">3D</button>
@@ -958,15 +968,15 @@ function glInit(){
 }
 function glFit(){ glFitAt(45,35); }
 function glFitAt(azDeg,elDeg){ // frame the bounds so they fill ~80% of the view along the tighter axis
-  const g=gl,b=g.bounds; const top=Math.max(b.y1,1);
-  const C=[(b.x0+b.x1)/2,top/2,(b.z0+b.z1)/2];
+  const g=gl,b=g.bounds; const top=Math.max(b.y1,1), bot=Math.min(b.y0||0,0);
+  const C=[(b.x0+b.x1)/2,(top+bot)/2,(b.z0+b.z1)/2];
   const el=elDeg*Math.PI/180, az=azDeg*Math.PI/180; const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
-  const corners=[]; for(const x of [b.x0,b.x1])for(const y of [0,top])for(const z of [b.z0,b.z1]) corners.push(new THREE.Vector3(x,y,z));
+  const corners=[]; for(const x of [b.x0,b.x1])for(const y of [bot,top])for(const z of [b.z0,b.z1]) corners.push(new THREE.Vector3(x,y,z));
   const cam=g.camera, target=new THREE.Vector3(...C);
   const ext=(dist)=>{ cam.position.copy(target).addScaledVector(dir,dist); cam.lookAt(target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const c of corners){const v=c.clone().project(cam); x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
     return {w:(x1-x0)/2,h:(y1-y0)/2,cx:(x0+x1)/2,cy:(y0+y1)/2}; };
-  let dist=Math.max(5,0.5*Math.hypot(b.x1-b.x0,b.z1-b.z0,top)*2);
+  let dist=Math.max(5,0.5*Math.hypot(b.x1-b.x0,b.z1-b.z0,top-bot)*2);
   for(let it=0;it<4;it++){
     let lo=0.5,hi=dist*20; for(let k=0;k<30;k++){const m=(lo+hi)/2; const e=ext(m); if(Math.max(e.w,e.h)>0.8) lo=m; else hi=m;} dist=(lo+hi)/2;
     const e=ext(dist); // recentre on the projected bounds
@@ -986,10 +996,10 @@ function glBuild(){
   g.labels.forEach(l=>l.el.remove()); g.labels=[]; g.pickables=[];
   const ink=cssv("--ink"), muted=cssv("--muted");
   g.scene.background=new THREE.Color(cssv("--sheet"));
-  const floorLv=plan.levels.filter(l=>l.kind!=="site"); const base={}; floorLv.forEach((l,k)=>base[l.id]=k*(fH+spread));
+  const floorLv=plan.levels.filter(l=>l.kind!=="site"); const base={}; const nBelow=floorLv.filter(isBelow).length; floorLv.forEach((l,k)=>base[l.id]=(k-nBelow)*(fH+spread)); // basements sit below the ground plane (negative height)
   const items=plan.items.filter(i=>(i.kind==="piece"||i.kind==="frame")&&i.level&&levelOf(i.level)&&(both||(levelOf(i.level).kind==="site")===siteOnly));
-  const B={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,y1:0};
-  const grow=(x0,z0,x1,z1,y)=>{B.x0=Math.min(B.x0,x0);B.z0=Math.min(B.z0,z0);B.x1=Math.max(B.x1,x1);B.z1=Math.max(B.z1,z1);B.y1=Math.max(B.y1,y);};
+  const B={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,y1:0,y0:0};
+  const grow=(x0,z0,x1,z1,y,yb)=>{B.y0=Math.min(B.y0,yb==null?0:yb);B.x0=Math.min(B.x0,x0);B.z0=Math.min(B.z0,z0);B.x1=Math.max(B.x1,x1);B.z1=Math.max(B.z1,z1);B.y1=Math.max(B.y1,y);};
   const lblHost=$("glLbls"); const lblItems=[];
   for(const i of items){
     const sl=levelOf(i.level).kind==="site"; // site-level pieces lie flat on the ground; floor pieces stand at their true height
@@ -998,7 +1008,7 @@ function glBuild(){
       const hh=sl?0.3:fH; const bg=new THREE.BoxGeometry(i.w,hh,i.h); const eg=new THREE.EdgesGeometry(bg); bg.dispose();
       const ls=new THREE.LineSegments(eg,new THREE.LineDashedMaterial({color:new THREE.Color(muted),dashSize:0.6,gapSize:0.4}));
       ls.computeLineDistances(); ls.position.set(i.x+i.w/2,y0+hh/2,i.y+i.h/2); g.group.add(ls);
-      grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+hh); continue;
+      grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+hh,y0); continue;
     }
     const n=FL(i); const height=sl?(both?0.2:SITE_TALL.has(i.prog)?6:0.3):n*fH+(n-1)*spread-0.15;
     const o=outline(i);
@@ -1010,7 +1020,7 @@ function glBuild(){
     const mesh=new THREE.Mesh(geo,mat); mesh.rotation.x=-Math.PI/2; mesh.position.y=y0; mesh.userData.id=i.id;
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color:new THREE.Color(ink),transparent:true,opacity:0.5}));
     mesh.add(edges); g.group.add(mesh); g.pickables.push(mesh);
-    grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+height);
+    grow(i.x,i.y,i.x+i.w,i.y+i.h,y0+height,y0);
     const el=document.createElement("div"); el.className="lbl"; el.style.fontSize=(12.5*(ui.textScale||1))+"px"; el.textContent=`${i.name} · ${fmt(fpArea(i))} m²${n>1?" ×"+n:""}`;
     lblItems.push({el,id:i.id,a:fpArea(i),pos:new THREE.Vector3(i.x+i.w/2,y0+height,i.y+i.h/2),w:0,h:0});
   }
@@ -1031,6 +1041,12 @@ function glBuild(){
   const span=Math.max(B.x1-B.x0,B.z1-B.z0); const step=span>60?5:1; const size=Math.ceil((span+10)/step/2)*2*step;
   g.grid=new THREE.GridHelper(size,size/step,new THREE.Color(cssv("--grid2")),new THREE.Color(cssv("--grid2")));
   g.grid.position.set((B.x0+B.x1)/2,-0.02,(B.z0+B.z1)/2); g.scene.add(g.grid);
+  if(nBelow){ // a see-through ground plane, so basements below it stay visible; fainter still while a basement is the current level
+    const inBasement=isBelow(levelOf(ui.level));
+    const pm=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({color:new THREE.Color(cssv("--muted")),transparent:true,opacity:inBasement?0.05:0.14,side:THREE.DoubleSide,depthWrite:false}));
+    pm.rotation.x=-Math.PI/2; pm.position.set((B.x0+B.x1)/2,-0.03,(B.z0+B.z1)/2); g.group.add(pm);
+    g.grid.material.transparent=true; g.grid.material.opacity=inBasement?0.25:0.6;
+  }
   lblItems.sort((a,b)=>(b.id===ui.sel)-(a.id===ui.sel)||b.a-a.a);
   lblHost.innerHTML=""; for(const l of lblItems) lblHost.appendChild(l.el);
   for(const l of lblItems){l.w=l.el.offsetWidth; l.h=l.el.offsetHeight;}
@@ -1065,7 +1081,9 @@ function renderStack(){
 
 // ---------- side panels ----------
 function renderTabs(){
-  $("levelTabs").innerHTML=plan.levels.map(l=>`<button role="tab" data-lv="${esc(l.id)}" aria-pressed="${l.id===ui.level}">${esc(l.name)}</button>`).join("");
+  $("levelTabs").innerHTML=plan.levels.map(l=>`<button role="tab" data-lv="${esc(l.id)}" aria-pressed="${l.id===ui.level}"${l.kind==="site"?"":' title="Drag to reorder"'}>${esc(l.name)}</button>`).join("");
+  for(const b of $("levelTabs").children){ const l=levelOf(b.dataset.lv); if(l&&l.below===true) b.title="Underground level"; }
+  $("lvMenu").disabled=false;
 }
 function renderList(){
   const q=ui.filter.trim().toLowerCase();
@@ -1080,7 +1098,7 @@ function renderList(){
     const placed=g.filter(i=>i.level).length;
     s+=`<div class="grp"><div class="grp-h"><span class="sw" style="background:${PROG[k].c}"></span>${esc(PROG[k].name)}<span style="margin-left:auto">${placed}/${g.length}</span></div>`;
     for(const i of g){const lv=i.level?levelOf(i.level):null;
-      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
+      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="grip" aria-hidden="true"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="3" cy="11" r="1.3"/><circle cx="7" cy="11" r="1.3"/></svg></span><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
     s+=`</div>`;}
   $("list").innerHTML=s||`<p class="empty" style="padding:8px">No spaces match “${esc(ui.filter)}”.</p>`;
 }
@@ -1194,10 +1212,14 @@ svg.addEventListener("pointermove",e=>{
   else if(drag.type==="resize"){const i=drag.i;
     if(i.kind==="piece"){const nw=Math.max(0.5,snap(drag.w0+dx)); i.w=nw; i.h=solveH(i,nw);}
     else{i.w=Math.max(1,snap(drag.w0+dx)); i.h=Math.max(1,snap(drag.h0+dy)); i.area=i.w*i.h;}}
+  if(drag.type==="move"&&drag.moved&&drag.i.kind==="piece"&&!drag.carried.length) $("list").classList.toggle("dropzone",overTray(e));
   schedule();
 });
-const endDrag=()=>{ if(!drag) return;
+const overTray=e=>{ const n=document.elementFromPoint(e.clientX,e.clientY); return !!(n&&n.closest&&n.closest("#list")); };
+const endDrag=e=>{ if(!drag) return;
+  $("list").classList.remove("dropzone");
   if(drag.type==="pan"&&!drag.moved){ui.sel=null;}
+  if(drag.type==="move"&&drag.moved&&e&&e.type==="pointerup"&&drag.i.kind==="piece"&&!drag.carried.length&&overTray(e)){ drag.i.x=drag.x0; drag.i.y=drag.y0; drag.i.level=null; }
   if(drag.moved&&drag.type!=="pan") touched();
   drag=null; svg.classList.remove("panning"); schedule(); };
 svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
@@ -1216,7 +1238,6 @@ document.addEventListener("keydown",e=>{
     if(i.kind==="piece"&&i.level&&isSiteLv(i.level)&&!ui.tour) for(const o of members(i).all){o.x+=mv[0];o.y+=mv[1];}
     i.x+=mv[0];i.y+=mv[1];touched();}
   else if(e.key==="r"||e.key==="R"){pushHist();rotate(i);touched();}
-  else if((e.key==="Delete"||e.key==="Backspace")&&i.kind==="piece"){pushHist();i.level=null;touched();}
   else if(e.key==="Escape"){ui.sel=null;schedule();}
 });
 function undo(){ if(!hist.length) return; plan=unsnap(hist.pop()); if(ui.sel&&!byId(ui.sel)) ui.sel=null; touched(); }
@@ -1284,14 +1305,99 @@ $("addPiece").onclick=()=>{
       plan.items.push(it); if(it.kind==="frame") autoLink(plan); ui.sel=it.id; dlg.close(); setView("plan"); touched();};
   });
 };
-$("addLevel").onclick=()=>{
-  openDlg(`<h3>Add a level</h3><form id="lvF" class="fgrid"><label>Level name<input id="lvName" required value="Roof"></label>
+// ---------- levels: add, rename, reorder, underground, delete ----------
+const newLevelId=()=>"L"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const sameGroup=(a,b)=>a&&b&&a.kind!=="site"&&b.kind!=="site"&&isBelow(a)===isBelow(b);
+function normLevels(){ const L=plan.levels; plan.levels=[...L.filter(l=>l.kind==="site"),...L.filter(l=>l.kind!=="site"&&isBelow(l)),...L.filter(l=>l.kind!=="site"&&!isBelow(l))]; }
+function moveLevel(id,dir){ const k=plan.levels.findIndex(l=>l.id===id), o=plan.levels[k+dir]; if(k<0||!sameGroup(plan.levels[k],o)) return false;
+  pushHist(); [plan.levels[k],plan.levels[k+dir]]=[o,plan.levels[k]]; touched(); return true; }
+function moveLevelTo(id,targetId){ const k=plan.levels.findIndex(l=>l.id===id), t=plan.levels.findIndex(l=>l.id===targetId);
+  if(k<0||t<0||k===t||!sameGroup(plan.levels[k],plan.levels[t])) return false;
+  pushHist(); const [l]=plan.levels.splice(k,1); plan.levels.splice(t,0,l); touched(); return true; }
+function deleteLevel(id){ const l=levelOf(id); if(!l||l.kind==="site") return;
+  const k=plan.levels.findIndex(x=>x.id===id); pushHist();
+  plan.items=plan.items.filter(i=>!(i.level===id&&i.kind!=="piece")); // frames and labels have no tray: they go with the level
+  for(const i of plan.items) if(i.level===id) i.level=null; // rooms go to the tray
+  plan.levels.splice(k,1); delete ui.views[id];
+  if(ui.level===id){ const n=plan.levels[k-1]&&plan.levels[k-1].kind!=="site"?plan.levels[k-1]:plan.levels.find(x=>x.kind!=="site")||plan.levels[0]; ui.level=n.id; }
+  ui.sel=null; touched(); }
+function addLevelDlg(){
+  const nB=plan.levels.filter(isBelow).length, nA=plan.levels.filter(l=>l.kind!=="site"&&!isBelow(l)).length;
+  const defA="Level "+(nA+1), defB="Basement "+(nB+1);
+  openDlg(`<h3>Add a level</h3><form id="lvF" class="fgrid"><label>Level name<input id="lvName" required maxlength="80" value="${esc(defA)}"></label>
+  <label><span><input type="radio" name="lvWhere" id="lvUp" checked> Above the top floor</span></label>
+  <label><span><input type="radio" name="lvWhere" id="lvDown"> Underground (below the ground floor)</span></label>
   <div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Add level</button></div></form>`,()=>{
+    let edited=false; $("lvName").addEventListener("input",()=>{edited=true;});
+    const sync=()=>{ if(!edited) $("lvName").value=$("lvDown").checked?defB:defA; };
+    $("lvUp").onchange=sync; $("lvDown").onchange=sync;
     $("dNo").onclick=()=>dlg.close();
-    $("lvF").onsubmit=e=>{e.preventDefault(); pushHist(); const id="L"+Date.now().toString(36); plan.levels.push({id,name:$("lvName").value||"Level",kind:"floor"});
-      const cur=view(); ui.level=id; ui.views[id]={...cur}; dlg.close(); touched();};
+    $("lvF").onsubmit=e=>{e.preventDefault(); pushHist(); const id=newLevelId(), down=$("lvDown").checked;
+      const lv={id,name:$("lvName").value.trim()||(down?defB:defA),kind:"floor"}; if(down) lv.below=true;
+      if(down){ const f=plan.levels.findIndex(l=>l.kind!=="site"); plan.levels.splice(f<0?plan.levels.length:f,0,lv); } else plan.levels.push(lv); // lowest basement sits right after Site
+      normLevels(); const cur=view(); ui.level=id; ui.views[id]={...cur}; ui.sel=null; dlg.close(); touched();};
   });
-};
+}
+function levelDlg(id){
+  const l=levelOf(id); if(!l) return; const k=plan.levels.findIndex(x=>x.id===id), isSite=l.kind==="site";
+  const canUp=!isSite&&sameGroup(l,plan.levels[k+1]), canDn=!isSite&&sameGroup(l,plan.levels[k-1]);
+  const floorsLeft=plan.levels.filter(x=>x.kind!=="site").length;
+  openDlg(`<h3>Level: ${esc(l.name)}</h3><form id="lvR" class="fgrid"><label>Name<input id="lvRn" required maxlength="80" value="${esc(l.name)}"></label>
+  <div class="btns"><button class="primary">Rename</button></div></form>
+  ${isSite?`<p class="empty">The Site level always stays first. It cannot be moved or deleted.</p>`:`<div class="lvact"><button id="lvUpB"${canUp?"":" disabled"}>Move up</button><button id="lvDnB"${canDn?"":" disabled"}>Move down</button><button id="lvDelB" class="danger"${floorsLeft>1?"":" disabled"}>Delete level</button></div>
+  <p class="empty">${isBelow(l)?"This is an underground level. Its rooms are not counted in the TER. ":""}You can also drag the tabs to reorder levels.${floorsLeft>1?"":" A project needs at least one floor."}</p>`}
+  <div class="btns"><button id="dNo" class="primary">Close</button></div>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("lvR").onsubmit=e=>{e.preventDefault(); const n=$("lvRn").value.trim(); if(n&&n!==l.name){pushHist(); l.name=n.slice(0,80); touched();} dlg.close();};
+    if(isSite) return;
+    $("lvUpB").onclick=()=>{ if(moveLevel(id,1)) levelDlg(id); };
+    $("lvDnB").onclick=()=>{ if(moveLevel(id,-1)) levelDlg(id); };
+    $("lvDelB").onclick=()=>confirmBox(`Delete “${l.name}”?`,"Rooms on this level go back to the tray. Frames and labels on it are removed. Undo brings everything back.",()=>deleteLevel(id));
+  });
+}
+$("addLevel").onclick=addLevelDlg;
+$("lvMenu").onclick=()=>levelDlg(ui.level);
+// drag the level tabs to reorder (Site stays first; a level only moves among its own group: underground or above ground)
+let tdrag=null, tSuppress=false;
+$("levelTabs").addEventListener("pointerdown",e=>{ if(e.button!==0||ui.tour) return; const b=e.target.closest("[data-lv]"); const l=b&&levelOf(b.dataset.lv); if(!l||l.kind==="site") return; tdrag={id:l.id,x:e.clientX,y:e.clientY,on:false}; });
+const tabAt=e=>{ const n=document.elementFromPoint(e.clientX,e.clientY); const b=n&&n.closest&&n.closest("#levelTabs [data-lv]"); return b&&levelOf(b.dataset.lv); };
+document.addEventListener("pointermove",e=>{ if(!tdrag) return;
+  if(!tdrag.on){ if(Math.hypot(e.clientX-tdrag.x,e.clientY-tdrag.y)<6) return; tdrag.on=true; }
+  const t=tabAt(e); for(const b of $("levelTabs").children){ b.classList.toggle("dragging",b.dataset.lv===tdrag.id); b.classList.toggle("drop",!!t&&b.dataset.lv===t.id&&t.id!==tdrag.id&&sameGroup(levelOf(tdrag.id),t)); } });
+const endTabDrag=e=>{ if(!tdrag) return; const d=tdrag; tdrag=null; for(const b of $("levelTabs").children) b.classList.remove("dragging","drop");
+  if(!d.on) return; tSuppress=true; setTimeout(()=>{tSuppress=false;},80);
+  if(e.type==="pointerup"){ const t=tabAt(e); if(t) moveLevelTo(d.id,t.id); } };
+document.addEventListener("pointerup",endTabDrag); document.addEventListener("pointercancel",endTabDrag);
+$("levelTabs").addEventListener("click",e=>{ if(tSuppress){ e.stopPropagation(); e.preventDefault(); } },true);
+
+// ---------- keyboard: Delete removes the selected item, + / = opens Add a space ----------
+document.addEventListener("keydown",e=>{
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||ui.tour||dlg.open) return;
+  const t=e.target; if(t&&(t.isContentEditable||(t.matches&&t.matches("input,textarea,select")))) return;
+  if(e.key==="Delete"||e.key==="Backspace"){ const i=ui.sel&&byId(ui.sel); if(!i) return; e.preventDefault();
+    pushHist(); plan.items=plan.items.filter(x=>x.id!==i.id); ui.sel=null; touched(); }
+  else if(e.key==="+"||e.key==="="){ e.preventDefault(); $("addPiece").click(); }
+});
+
+// ---------- drag a room from the list onto the plan (place it) ----------
+const ghost=document.createElement("div"); ghost.className="dragghost"; ghost.hidden=true; document.body.appendChild(ghost);
+let ldrag=null, lSuppress=false;
+$("list").addEventListener("pointerdown",e=>{ if(e.button!==0||ui.tour) return; const b=e.target.closest("[data-pick]"); if(!b) return;
+  if(e.pointerType==="touch"&&!e.target.closest(".grip")) return; // on touch, only the grip drags, so the list still scrolls
+  const i=byId(b.dataset.pick); if(i&&i.kind==="piece") ldrag={i,x:e.clientX,y:e.clientY,on:false}; });
+const overPlan=e=>{ if(ui.view!=="plan") return false; const n=document.elementFromPoint(e.clientX,e.clientY); return !!(n&&n.closest&&n.closest("#plan")); };
+document.addEventListener("pointermove",e=>{ if(!ldrag) return;
+  if(!ldrag.on){ if(Math.hypot(e.clientX-ldrag.x,e.clientY-ldrag.y)<6) return; ldrag.on=true; ghost.textContent=ldrag.i.name; ghost.hidden=false; }
+  ghost.style.transform=`translate(${e.clientX+12}px,${e.clientY+12}px)`;
+  document.body.classList.toggle("dnd-plan",overPlan(e)); $("list").classList.toggle("dropzone",!!ldrag.i.level&&overTray(e)); });
+const endListDrag=e=>{ if(!ldrag) return; const d=ldrag; ldrag=null; ghost.hidden=true; document.body.classList.remove("dnd-plan"); $("list").classList.remove("dropzone");
+  if(!d.on) return; lSuppress=true; setTimeout(()=>{lSuppress=false;},80);
+  if(e.type!=="pointerup") return; const i=d.i;
+  if(overPlan(e)){ pushHist(); const w=toWorld(e); i.level=ui.level; i.x=snap(w.x-i.w/2); i.y=snap(w.y-i.h/2); ensureLevels(i); ui.sel=i.id; touched(); }
+  else if(i.level&&overTray(e)){ pushHist(); i.level=null; touched(); } };
+document.addEventListener("pointerup",endListDrag); document.addEventListener("pointercancel",endListDrag);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ldrag&&ldrag.on){ ldrag.on=false; ldrag=null; ghost.hidden=true; document.body.classList.remove("dnd-plan"); $("list").classList.remove("dropzone"); } });
+$("list").addEventListener("click",e=>{ if(lSuppress){ e.stopPropagation(); e.preventDefault(); } },true);
 $("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
   const where=STANDALONE
     ? "This page does not use cookies, analytics or tracking, and it does not send your plan anywhere. The page uses no external fonts or scripts. Save keeps your layout in this browser only. The website is hosted on GitHub Pages, which keeps normal server logs (such as your IP address) under GitHub's privacy statement."
@@ -1847,8 +1953,14 @@ function sanitizePlan(input, opts) {
     if (!lid || hasOwn.call(levelIds, lid)) continue;            // a level without a valid, unique id is useless: skip it
     var kind = own(L, "kind") === "site" ? "site" : "floor";
     levelIds[lid] = 1;
-    levels.push({ id: lid, name: str(own(L, "name"), 80, false, "") || "Level", kind: kind });
+    var lvObj = { id: lid, name: str(own(L, "name"), 80, false, "") || "Level", kind: kind };
+    if (kind === "floor" && own(L, "below") === true) lvObj.below = true;   // underground level
+    levels.push(lvObj);
   }
+  // order: Site first, then underground levels (lowest first), then the floors above ground
+  levels = levels.filter(function (l) { return l.kind === "site"; })
+    .concat(levels.filter(function (l) { return l.kind !== "site" && l.below === true; }))
+    .concat(levels.filter(function (l) { return l.kind !== "site" && l.below !== true; }));
   if (!levels.length) return null;
   report.levels.out = levels.length;
   if (rawLevels.length > MAX_LEVELS) report.notes.push("levels cut to " + MAX_LEVELS);

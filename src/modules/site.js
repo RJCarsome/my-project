@@ -170,6 +170,7 @@ svg.addEventListener("pointerup",up,true);
 svg.addEventListener("pointercancel",e=>{ if(vd||md){ e.stopPropagation(); vd=null; md=null; } },true);
 window.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&mode){ e.preventDefault(); e.stopPropagation(); msg=""; setMode(null); return; }
+  if(mode&&/^(Delete|Backspace|\+|=)$/.test(e.key)&&!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||"")){ e.stopPropagation(); return; } // in a drawing or move mode, Delete and + do nothing to the plan
   if(mode==="move"&&site().image&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||"")){
     e.preventDefault(); e.stopPropagation(); const im=site().image, d=e.shiftKey?5:0.5; LIM.pushHist();
     if(e.key==="ArrowLeft") im.x=r2(im.x-d); else if(e.key==="ArrowRight") im.x=r2(im.x+d); else if(e.key==="ArrowUp") im.y=r2(im.y-d); else im.y=r2(im.y+d);
