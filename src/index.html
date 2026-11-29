@@ -357,13 +357,17 @@ function chargeableArea(){
     for(const id of spanLevels(p)){const l=levelOf(id); if(l&&l.kind!=="site"&&!isBelow(l)) t+=fpArea(p);} }
   return t;
 }
-/** Ground footprint counted for SER: the site footprints that have buildings linked to them, plus (for buildings without a footprint) the biggest single floor. */
+/** Building footprints on the Site level: a site piece counts if a frame links to it, or its programme is also used on a floor level (land uses stay out). */
+function siteFootprints(){
+  const bp=new Set(); for(const p of plan.items) if(p.kind==="piece"&&p.level&&!isSiteLv(p.level)) bp.add(p.prog);
+  return sitePieces().filter(p=>linkedFrames(p.id).length||bp.has(p.prog));
+}
+/** Ground footprint counted for SER: the building footprints on the Site level; with none, the biggest single floor. */
 function footprintArea(){
-  let t=0; const inFp=new Set();
-  for(const sp of sitePieces()) if(linkedFrames(sp.id).length){ t+=fpArea(sp); for(const m of members(sp).all) inFp.add(m); }
-  const per={}; for(const p of plan.items){ if(p.kind!=="piece"||!p.level||inFp.has(p)||isSiteLv(p.level)) continue;
+  const fps=siteFootprints(); if(fps.length) return fps.reduce((t,p)=>t+fpArea(p),0);
+  const per={}; for(const p of plan.items){ if(p.kind!=="piece"||!p.level||isSiteLv(p.level)) continue;
     for(const id of spanLevels(p)){const l=levelOf(id); if(l&&l.kind!=="site"&&!isBelow(l)) per[id]=(per[id]||0)+fpArea(p);} }
-  return t+Math.max(0,...Object.values(per));
+  return Math.max(0,...Object.values(per));
 }
 function plotFill(lv){const ps=plan.items.filter(i=>i.level===lv&&i.kind==="piece"&&ptIn(i.x+i.w/2,i.y+i.h/2,SITE.outline));return {sum:ps.reduce((a,p)=>a+p.area,0),n:ps.length};}
 const DEFAULT_LEVELS = [
@@ -489,7 +493,24 @@ function autoLink(p){
 let plan = seed();
 let ui = {textScale:1, level:"g", view:"plan", sel:null, ghost:true, links:true, siteUnder:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
 const hist=[];
-const pushHist=()=>{hist.push(JSON.stringify(plan)); if(hist.length>60) hist.shift();};
+// History snapshots keep the site image out of the text (it can be megabytes): the picture is stored once in IMGS and the snapshot holds its id.
+const IMGS=new Map(); // data URL -> id, and id -> data URL
+let imgN=0;
+function snapJSON(){
+  return JSON.stringify(plan,function(k,v){
+    if(k==="src"&&plan.site&&this===plan.site.image&&typeof v==="string"){
+      let id=IMGS.get(v); if(!id){ id="@img:"+(++imgN); IMGS.set(v,id); IMGS.set(id,v); if(IMGS.size>40){ const f=IMGS.keys().next().value; const g=IMGS.get(f); IMGS.delete(f); IMGS.delete(g);} }
+      return id;
+    }
+    return v;
+  });
+}
+function unsnap(txt){
+  const p=JSON.parse(txt), im=p.site&&p.site.image;
+  if(im){ const src=typeof im.src==="string"&&im.src.startsWith("@img:")?IMGS.get(im.src):im.src; if(src) im.src=src; else p.site.image=null; }
+  return p;
+}
+const pushHist=()=>{hist.push(snapJSON()); if(hist.length>60) hist.shift();};
 const byId = id => plan.items.find(i=>i.id===id);
 const levelOf = id => plan.levels.find(l=>l.id===id);
 
@@ -503,7 +524,7 @@ function touched(){
   if(ui.tour){ setStatus("Tutorial: sample project, not saved"); schedule(); return; } // the tutorial never touches the real project
   ui.dirty=true;
   setStatus("Unsaved changes","dirty");
-  persist();
+  if(curId&&!persist()) setStatus("Could not save in this browser (storage may be full). Use File, Export layout file to keep your work.","dirty");
   schedule();
 }
 
@@ -1198,7 +1219,7 @@ document.addEventListener("keydown",e=>{
   else if((e.key==="Delete"||e.key==="Backspace")&&i.kind==="piece"){pushHist();i.level=null;touched();}
   else if(e.key==="Escape"){ui.sel=null;schedule();}
 });
-function undo(){ if(!hist.length) return; plan=JSON.parse(hist.pop()); if(ui.sel&&!byId(ui.sel)) ui.sel=null; touched(); }
+function undo(){ if(!hist.length) return; plan=unsnap(hist.pop()); if(ui.sel&&!byId(ui.sel)) ui.sel=null; touched(); }
 $("undo").onclick=undo;
 
 $("levelTabs").addEventListener("click",e=>{const b=e.target.closest("[data-lv]"); if(!b) return; ui.level=b.dataset.lv; ui.sel=null; schedule();});
@@ -1712,7 +1733,7 @@ window.LIM=Object.freeze({
   hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
   byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
   esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
-  siteArea, buildablePolygon, buildableInfo, chargeableArea, footprintArea, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
+  siteArea, buildablePolygon, buildableInfo, chargeableArea, footprintArea, siteFootprints, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
   linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
   closeDlg:()=>dlg.close(), openAsNewProject, version:"6",
   /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */

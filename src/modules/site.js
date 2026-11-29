@@ -45,7 +45,8 @@ st.textContent=`
 document.head.appendChild(st);
 
 // ---------- state ----------
-let mode=null;                 // null | "trace" | "street" | "scale"
+let mode=null;                 // null | "trace" | "street" | "scale" | "move"
+let draft={}, lastFocus=null;  // text typed into panel boxes but not yet applied (kept across re-renders)
 let pts=[];                    // points of the current mode (trace: plot corners; scale: two image points)
 let cursor=null;               // last mouse position in metres (trace rubber band)
 let lastAdd=null;              // {t,x,y} of the last traced point (double-click detection)
@@ -56,7 +57,7 @@ let fileBusy=false;
 const isSiteLevel=()=>LIM.levelOf(ui.level)?.kind==="site";
 const onSite=()=>ui.view==="plan"&&isSiteLevel()&&!ui.tour;
 const site=()=>LIM.plan.site;
-function setMode(m){ mode=m; pts=[]; cursor=null; lastAdd=null; svg.classList.toggle("st-cross",!!m); LIM.schedule(); }
+function setMode(m){ draft={}; mode=m; pts=[]; cursor=null; lastAdd=null; svg.classList.toggle("st-cross",!!m); LIM.schedule(); }
 function world(e){ const r=svg.getBoundingClientRect(), v=svg.viewBox.baseVal, k=r.width/(v.width||1); return [v.x+(e.clientX-r.left)/k, v.y+(e.clientY-r.top)/k]; }
 const ppmNow=()=>{ const r=svg.getBoundingClientRect(), v=svg.viewBox.baseVal; return r.width/(v.width||1); };
 const r2=v=>Math.round(v*100)/100;
@@ -107,7 +108,7 @@ function applyScale(real){
   LIM.pushHist(); const [px,py]=pts[0];
   im.x=r2(px+(im.x-px)*f); im.y=r2(py+(im.y-py)*f); im.w=r2(Math.min(20000,im.w*f)); im.h=r2(Math.min(20000,im.h*f));
   msg="Scale set. The picture now measures "+fmt(im.w)+" x "+fmt(im.h)+" m.";
-  delete ui.views[ui.level]; mode=null; pts=[]; svg.classList.remove("st-cross"); LIM.touched();
+  delete ui.views[ui.level]; draft={}; mode=null; pts=[]; svg.classList.remove("st-cross"); LIM.touched();
 }
 
 // ---------- plot ----------
@@ -148,24 +149,31 @@ svg.addEventListener("pointerdown",e=>{
   if(h){ e.stopPropagation(); e.preventDefault(); svg.setPointerCapture(e.pointerId); vd={i:+h.getAttribute("data-sv"),moved:false}; return; }
   if(!mode) return;
   e.stopPropagation(); e.preventDefault(); svg.setPointerCapture(e.pointerId);
-  const v=LIM.ui.views[ui.level]; md={sx:e.clientX,sy:e.clientY,cx:v?v.cx:0,cy:v?v.cy:0,moved:false};
+  const v=LIM.ui.views[ui.level]; const im=mode==='move'&&site().image; md={sx:e.clientX,sy:e.clientY,cx:v?v.cx:0,cy:v?v.cy:0,moved:false,im:im?{x:im.x,y:im.y}:null};
 },true);
 svg.addEventListener("pointermove",e=>{
   if(vd){ e.stopPropagation(); const o=site().outline; if(!o[vd.i]) return; const w=world(e);
     if(!vd.moved){ LIM.pushHist(); vd.moved=true; }
     o[vd.i]=[r2(w[0]),r2(w[1])]; LIM.schedule(); return; }
+  if(md&&md.im){ e.stopPropagation(); const im=site().image; if(!im) return; const k=ppmNow(), dx=(e.clientX-md.sx)/k, dy=(e.clientY-md.sy)/k;
+    if(!md.moved){ if(Math.abs(dx)+Math.abs(dy)<2/k) return; LIM.pushHist(); md.moved=true; }
+    im.x=r2(md.im.x+dx); im.y=r2(md.im.y+dy); const el=svg.querySelector("image"); if(el){ el.setAttribute("x",im.x); el.setAttribute("y",im.y); } return; }
   if(md){ e.stopPropagation(); const dx=e.clientX-md.sx, dy=e.clientY-md.sy;
     if(md.moved||Math.abs(dx)+Math.abs(dy)>4){ md.moved=true; const v=ui.views[ui.level]; if(v){ v.cx=md.cx-dx/v.ppm; v.cy=md.cy-dy/v.ppm; LIM.schedule(); } } return; }
   if(mode==="trace"&&pts.length&&onSite()){ cursor=world(e); const l=document.getElementById("stRub"); if(l){ l.setAttribute("x2",cursor[0]); l.setAttribute("y2",cursor[1]); } }
 },true);
 function up(e){
   if(vd){ e.stopPropagation(); const m=vd.moved; vd=null; if(m) LIM.touched(); return; }
-  if(md){ e.stopPropagation(); const m=md.moved; md=null; if(!m) modeClick(world(e)); }
+  if(md){ e.stopPropagation(); const m=md.moved, mv=!!md.im; md=null; if(mv){ if(m) LIM.touched(); } else if(!m) modeClick(world(e)); }
 }
 svg.addEventListener("pointerup",up,true);
 svg.addEventListener("pointercancel",e=>{ if(vd||md){ e.stopPropagation(); vd=null; md=null; } },true);
 window.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&mode){ e.preventDefault(); e.stopPropagation(); msg=""; setMode(null); }
+  if(e.key==="Escape"&&mode){ e.preventDefault(); e.stopPropagation(); msg=""; setMode(null); return; }
+  if(mode==="move"&&site().image&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||"")){
+    e.preventDefault(); e.stopPropagation(); const im=site().image, d=e.shiftKey?5:0.5; LIM.pushHist();
+    if(e.key==="ArrowLeft") im.x=r2(im.x-d); else if(e.key==="ArrowRight") im.x=r2(im.x+d); else if(e.key==="ArrowUp") im.y=r2(im.y-d); else im.y=r2(im.y+d);
+    LIM.touched(); return; }
 },true);
 
 // ---------- drawing on the plan ----------
@@ -202,13 +210,18 @@ LIM.hooks.overlay.push((lvl,b)=>{
 });
 
 // ---------- the Site tools panel (top of the inspector when nothing is selected) ----------
-const LAND_ONLY={PK:1,RD:1,LS:1,UT:1,L:1,R:1,W:1}; // land uses and services may sit in the setback; buildings may not
+function segX(a,b,c,d){ const rx=b[0]-a[0],ry=b[1]-a[1],sx=d[0]-c[0],sy=d[1]-c[1],den=rx*sy-ry*sx; if(Math.abs(den)<1e-12) return false;
+  const t=((c[0]-a[0])*sy-(c[1]-a[1])*sx)/den,u=((c[0]-a[0])*ry-(c[1]-a[1])*rx)/den; return t>1e-6&&t<1-1e-6&&u>1e-6&&u<1-1e-6; }
+function nearEdge(q,poly){ for(let i=0;i<poly.length;i++){ const a=poly[i],b=poly[(i+1)%poly.length],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy; let t=l?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/l:0; t=Math.max(0,Math.min(1,t)); if(Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy)<0.01) return true; } return false; }
+function sticksOut(ring,poly){ // does a piece outline leave the buildable polygon?
+  for(const q of ring) if(!LIM.ptIn(q[0],q[1],poly)&&!nearEdge(q,poly)) return true;
+  for(let i=0;i<ring.length;i++) for(let j=0;j<poly.length;j++) if(segX(ring[i],ring[(i+1)%ring.length],poly[j],poly[(j+1)%poly.length])) return true;
+  return false;
+}
+// only building footprints are checked (land uses may sit in the setback); the real outline is used, so L, U, round and rotated shapes work
 function crossing(poly){
-  const out=[]; if(!poly) return out;
-  for(const i of LIM.items()){ if(i.kind!=="piece"||!i.level||LAND_ONLY[i.prog]||LIM.levelOf(i.level)?.kind!=="site") continue;
-    const c=[[i.x,i.y],[i.x+i.w,i.y],[i.x+i.w,i.y+i.h],[i.x,i.y+i.h]];
-    if(c.some(q=>!LIM.ptIn(q[0],q[1],poly))) out.push(i); }
-  return out;
+  if(!poly) return [];
+  return LIM.siteFootprints().filter(i=>{ try{ return sticksOut(LIM.outline(i).outer,poly); }catch(e){ return false; } });
 }
 function section(key,title,body){ return `<details data-sec="${key}"${opened[key]?" open":""}><summary>${title}</summary><div class="st-body">${body}</div></details>`; }
 const numVal=v=>v==null?"":String(Math.round(v*1000)/1000);
@@ -223,13 +236,14 @@ function build(el){
   let b=`<p>Put a map or aerial picture under the plot, then trace over it.</p>`;
   if(!im) b+=`<div class="st-row">${fileBtn("Add site image")}</div>`;
   else b+=`<label class="st-note">Picture strength <input id="stOp" type="range" min="0.1" max="1" step="0.05" value="${im.opacity}"></label>
-    <div class="st-row"><button id="stScale"${mode==="scale"?` aria-pressed="true"`:""}>Set scale</button>${fileBtn("Replace")}<button id="stImgDel" class="danger">Remove</button></div>
+    <div class="st-row"><button id="stScale"${mode==="scale"?` aria-pressed="true"`:""}>Set scale</button><button id="stMove"${mode==="move"?` aria-pressed="true"`:""}>${mode==="move"?"Done moving":"Move image"}</button>${fileBtn("Replace")}<button id="stImgDel" class="danger">Remove</button></div>
     <div class="st-note">Picture size: ${fmt(im.w)} x ${fmt(im.h)} m</div>`;
   if(mode==="scale"){
     if(pts.length<2) b+=`<div class="st-mode">${pts.length?"Now click the second point.":"Click the first point on the picture, then a second point you know the distance between."}</div>`;
     else b+=`<div class="st-mode"><label class="st-note">Real distance between the two points (m)<input id="stDist" type="number" min="0.1" step="any" placeholder="e.g. 50"></label><div class="st-row" style="margin-top:6px"><button id="stDistOk" class="primary">Apply scale</button><button id="stCancel">Cancel</button></div></div>`;
     if(pts.length<2) b+=`<div class="st-row"><button id="stCancel">Cancel</button></div>`;
   }
+  if(mode==="move") b+=`<div class="st-mode">Drag the picture to line it up with your plot. Arrow keys nudge it 0.5 m (Shift: 5 m). Esc finishes.</div>`;
   let html=section("img","Site image",b);
   // plot
   b=n>=3?`<div>Plot area: <b class="st-big">${fmt(A)} m²</b></div><p>Drag the round handles to move a corner.</p>`:`<p>No plot yet. Click its corners on the plan.</p>`;
@@ -258,7 +272,7 @@ function build(el){
       b+=bar("Floor area",bi0,al,"m²","TER "+R.ter)+`<div class="${rem<-0.005?"st-warn":"st-ok"}">${rem<-0.005?`Over the TER limit by ${fmt(-rem)} m².`:rem<10?"You are right at the TER limit.":`You can still add about ${fmt(Math.round(rem/10)*10)} m² of floor area.`}</div>`; }
     if(R.ser!=null&&R.ser>0){ const al=R.ser*A, rem=al-fp;
       b+=bar("Footprint",fp,al,"m²","SER "+R.ser)+`<div class="${rem<-0.005?"st-warn":"st-ok"}">${rem<-0.005?`Over the SER limit by ${fmt(-rem)} m².`:rem<10?"You are right at the SER limit.":`You can still add about ${fmt(Math.round(rem/10)*10)} m² of footprint.`}</div>`; }
-    b+=`<div class="st-note">Underground levels are not counted; check local rules. Check your local regulations for the real limits.</div>`;
+    b+=`<div class="st-note">Underground levels are not counted. Check your local regulations for the real limits.</div>`;
     html+=section("rules","Floor area (TER) and footprint (SER)",b);
   }
   const box=document.createElement("div"); box.className="st-panel"; box.id="stPanel";
@@ -273,6 +287,7 @@ function wire(box){
   let opDrag=false;
   on("stOp","input",e=>{ const im=site().image; if(!im) return; if(!opDrag){LIM.pushHist();opDrag=true;} im.opacity=Math.max(0.1,Math.min(1,+e.target.value||0.6)); const el=svg.querySelector("image"); if(el) el.setAttribute("opacity",im.opacity); });
   on("stOp","change",()=>{ opDrag=false; LIM.touched(); });
+  on("stMove","click",()=>{ msg=""; setMode(mode==="move"?null:"move"); });
   on("stScale","click",()=>{ msg=""; setMode(mode==="scale"?null:"scale"); });
   on("stImgDel","click",()=>LIM.confirmBox("Remove the site image?","The plot and everything else stays. Undo brings the picture back.",()=>{ LIM.pushHist(); site().image=null; msg="Picture removed."; if(mode==="scale"){mode=null;pts=[];svg.classList.remove("st-cross");} LIM.touched(); }));
   on("stCancel","click",()=>{ msg=""; setMode(null); });
@@ -281,11 +296,17 @@ function wire(box){
   on("stStreet","click",()=>{ msg=""; setMode(mode==="street"?null:"street"); });
   on("stDistOk","click",()=>applyScale(+($("stDist").value)));
   on("stDist","keydown",e=>{ if(e.key==="Enter"){e.preventDefault(); applyScale(+e.target.value);} });
-  const num=(id,fn)=>on(id,"change",e=>{ const raw=e.target.value.trim(); LIM.pushHist(); fn(raw===""?null:Number(raw)); LIM.touched(); });
+  const num=(id,fn)=>on(id,"change",e=>{ delete draft[id]; const raw=e.target.value.trim(); LIM.pushHist(); fn(raw===""?null:Number(raw)); LIM.touched(); });
   num("stSbS",v=>{site().setback.street=v!=null&&isFinite(v)?Math.max(0,Math.min(200,v)):5;});
   num("stSbN",v=>{site().setback.neighbour=v!=null&&isFinite(v)?Math.max(0,Math.min(200,v)):3;});
   num("stTer",v=>{site().rules.ter=v!=null&&isFinite(v)&&v>0?Math.min(100,v):null;});
   num("stSer",v=>{ let q=v!=null&&isFinite(v)&&v>0?v:null; if(q!=null&&q>1) q=q/100; site().rules.ser=q!=null?Math.min(1,q):null; }); // 40 means 40%
+  for(const x of box.querySelectorAll("input[type=number]")){
+    x.addEventListener("input",()=>{ draft[x.id]=x.value; });
+    x.addEventListener("focus",()=>{ lastFocus=x.id; });
+    if(draft[x.id]!==undefined) x.value=draft[x.id];
+  }
+  if(lastFocus&&draft[lastFocus]!==undefined){ const f=$(lastFocus); if(f){ f.focus(); try{ const L=f.value.length; f.setSelectionRange(L,L); }catch(e){} } }
   for(const bt of box.querySelectorAll("[data-pick]")) bt.addEventListener("click",()=>{ ui.sel=bt.getAttribute("data-pick"); LIM.schedule(); });
 }
 LIM.hooks.inspector.push((sel,el)=>{ if(sel||!onSite()) return; build(el); });

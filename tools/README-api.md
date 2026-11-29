@@ -17,3 +17,12 @@
 Later additions: LIM.saveFile, linkedFrames, placeOnFootprint, syncReport, lightTokens, resolveVars, printSVG, svgToPng, snapshot3D, setView, closeDlg. Item extra fields: link (frame→footprint id), el (site element preset), plan.dismissed (Brief check). Security: every plan passes sanitizePlan() (in src/index.html) on load/import — add new fields there.
 
 Projects (v6): `plan.name` (project name) and `plan.site` live in the plan. `LIM.openAsNewProject(planObj, name)` sanitises a plan object, stores it as a new project, opens it and returns its id (or null). Projects are kept in localStorage (`lim-projects` index, `lim-proj-<id>` per plan).
+
+Site tools (v7): `LIM.SITE` also has `image` (`{src,x,y,w,h,opacity}`, metres), `setback` (`{street,neighbour,streetEdges:[edge indices]}`; edge i runs from outline[i] to outline[i+1]) and `rules` (`{ter,ser}`, null = not set).
+- `LIM.siteArea()` plot area (m², shoelace on `SITE.outline`).
+- `LIM.buildableInfo()` -> `{poly, area, warn}`: the plot moved inwards (street edges by `setback.street`, all other edges by `setback.neighbour`). `poly` is null when it cannot be drawn (or no plot); `warn` then holds a plain sentence.
+- `LIM.buildablePolygon()` -> the polygon `[[x,y],...]` or null.
+- `LIM.chargeableArea()` total built floor area counted for TER: each floor piece on every floor it occupies; site level and levels with `below===true` are skipped.
+- `LIM.footprintArea()` ground footprint counted for SER: sum of `siteFootprints()`; with none, the biggest single floor.
+- `LIM.siteFootprints()` Site-level pieces that count as building footprints (a frame links to them, or their programme is also used on a floor level).
+- `LIM.openAsNewProject(planObj, name)` see Projects above.

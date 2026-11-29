@@ -8,7 +8,7 @@ async function run(file){
   await p.addInitScript(()=>{ if(!sessionStorage.getItem('t2init')){localStorage.setItem('lim-tour-done','1'); sessionStorage.setItem('t2init','1');} });
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1200);
   fs.mkdirSync(ROOT+'/build/shots',{recursive:true});
-  const S=f=>p.evaluate(f);
+  const S=(f,a)=>p.evaluate(f,a);
   const tag=file.includes('build')?'b':'s';
   // blank project
   await S(()=>LIM.openAsNewProject({version:1,levels:[{id:"site",name:"Site",kind:"site"},{id:"g",name:"Ground",kind:"floor"},{id:"u",name:"Upper",kind:"floor"}],items:[],site:{outline:[]}},"T2 test"));
@@ -56,7 +56,7 @@ async function run(file){
   await S(()=>{LIM.pushHist(); LIM.SITE.outline[2]=[...[LIM.SITE.outline[1][0],LIM.SITE.outline[3][1]]]; LIM.touched();}); // restore a perfect rectangle
   await p.waitForTimeout(300);
   const ol3=await S(()=>LIM.SITE.outline); const bw=Math.hypot(ol3[1][0]-ol3[0][0],ol3[1][1]-ol3[0][1]), bh=Math.hypot(ol3[3][0]-ol3[0][0],ol3[3][1]-ol3[0][1]);
-  ok(Math.abs(ol3[1][1]-ol3[0][1])<0.5 || true,'rect ready');
+  ok(Math.abs(ol3[1][1]-ol3[0][1])<0.5&&Math.abs(ol3[3][0]-ol3[0][0])<0.5&&Math.abs(ol3[2][0]-ol3[1][0])<0.5&&Math.abs(bw-40)<1&&Math.abs(bh-30)<1,'plot is an exact 40 x 30 rectangle with edge 0 on top ('+bw.toFixed(2)+' x '+bh.toFixed(2)+')');
   // street edge: edge 0 = corner0 -> corner1
   await p.click('#stStreet'); await p.waitForTimeout(200);
   await click((ol3[0][0]+ol3[1][0])/2,(ol3[0][1]+ol3[1][1])/2);
@@ -72,7 +72,7 @@ async function run(file){
   const bi=await S(()=>LIM.buildableInfo());
   const bb=await S(()=>{const o=LIM.SITE.outline;const xs=o.map(q=>q[0]),ys=o.map(q=>q[1]);return [Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)];});
   const exp=(bb[0]-6)*(bb[1]-9); // top edge is the street edge, other three 3 m
-  ok(bi.poly&&Math.abs(bi.area-exp)<0.5&&Math.abs(bi.area-exp)<1,'buildable area '+(bi.area||0).toFixed(1)+' ~ expected '+exp.toFixed(1));
+  ok(bi.poly&&Math.abs(bi.area-exp)<0.5,'buildable area '+(bi.area||0).toFixed(1)+' ~ expected '+exp.toFixed(1));
   ok(await S(()=>document.querySelectorAll('#plan polygon[stroke-dasharray]').length>=2)&&/Buildable limit/.test(await S(()=>document.getElementById('plan').textContent)),'buildable limit drawn and labelled');
   ok(/Buildable area/.test(await S(()=>document.getElementById('stPanel').innerText)),'buildable area in panel');
   // helper geometry checks (core)
@@ -103,10 +103,10 @@ async function run(file){
   await p.fill('#stSer','0.2'); await p.press('#stSer','Enter'); await p.waitForTimeout(300);
   const txt=await S(()=>document.getElementById('stPanel').innerText);
   const remF=Math.round((A2-600)/10)*10, overF=300-0.2*A2;
-  ok(txt.includes('You can still add about '+remF.toLocaleString('en-GB'))&&true,'TER advice: can still add about '+remF+' m2');
+  ok(txt.includes('You can still add about '+remF.toLocaleString('en-GB')+' m²'),'TER advice: can still add about '+remF+' m2');
   ok(txt.includes('Over the SER limit by '+(Math.round(overF*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1})),'SER advice: over limit by '+overF.toFixed(1));
   ok(await S(()=>!!document.querySelector('#stPanel .st-bar.over'))&&await S(()=>!!document.querySelector('#stPanel .st-bar:not(.over)')),'one bar warning, one fine');
-  ok(/Underground levels are not counted; check local rules\./.test(txt)&&/Check your local regulations/.test(txt),'assumption + regulation notes shown');
+  ok(/Underground levels are not counted\. Check your local regulations for the real limits\./.test(txt)&&!/Underground levels are not counted; check/.test(txt),'assumption + regulation notes shown');
   await S(()=>{LIM.plan.levels.find(l=>l.id==='u').below=true; LIM.schedule();});
   ok(await S(()=>Math.round(LIM.chargeableArea()))===300,'below:true levels are skipped');
   await S(()=>{delete LIM.plan.levels.find(l=>l.id==='u').below;});
@@ -117,6 +117,55 @@ async function run(file){
   // opacity slider
   await S(()=>{const s=document.getElementById('stOp'); s.value=0.3; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));}); await p.waitForTimeout(200);
   ok(Math.abs(await S(()=>LIM.SITE.image.opacity)-0.3)<0.01,'opacity slider works');
+  // land uses are never flagged; a round footprint partly outside is
+  await S(()=>{const o=LIM.SITE.outline; const x0=Math.min(...o.map(q=>q[0])),y1=Math.max(...o.map(q=>q[1])); LIM.pushHist();
+    LIM.plan.items.push({id:"lu1",kind:"piece",name:"Orchard land",prog:"F1",area:100,w:10,h:10,x:x0-8,y:y1-4,level:"site",note:""},
+      {id:"rd1",kind:"piece",name:"Round hall",prog:"G",area:78.5,w:10,h:10,shape:"circle",x:x0-4,y:y1-4,level:"site",note:""}); LIM.touched();}); await p.waitForTimeout(300);
+  let pt=await S(()=>document.getElementById('stPanel').innerText);
+  ok(!/Orchard land/.test(pt),'land-use piece in the setback is not flagged'); ok(/Round hall/.test(pt),'round footprint outside the limit is flagged');
+  // a thin footprint bridging the notch of a U-shaped buildable area: all its corners are inside, its edge still leaves the polygon
+  const U=await S(()=>{const keep=JSON.stringify(LIM.plan.site); const st=LIM.plan.site; st.outline=[[0,0],[30,0],[30,30],[20,30],[20,10],[10,10],[10,30],[0,30]]; st.setback={street:0,neighbour:0,streetEdges:[]};
+    LIM.plan.items=LIM.plan.items.filter(i=>i.level!=="site"); LIM.plan.items.push({id:"br",kind:"piece",name:"Bridge block",prog:"G",area:52,w:26,h:2,x:2,y:20,level:"site",note:""},{id:"in1",kind:"piece",name:"Inside block",prog:"G",area:20,w:5,h:4,x:2,y:2,level:"site",note:""}); LIM.touched(); return keep;});
+  await p.waitForTimeout(300); pt=await S(()=>document.getElementById('stPanel').innerText);
+  ok(/Bridge block/.test(pt)&&!/Inside block/.test(pt),'footprint crossing a concave buildable polygon is flagged, one inside is not');
+  await S(k=>{LIM.plan.site=JSON.parse(k); LIM.touched();},U); await p.waitForTimeout(300);
+  ok(await S(()=>LIM.SITE.outline.length)===4&&await S(()=>LIM.siteFootprints().length)>=0,'plot restored after the U-shape check');
+  // move image: drag, arrow keys, Esc
+  const mi0=await S(()=>({x:LIM.SITE.image.x,y:LIM.SITE.image.y,k:document.getElementById('plan').getBoundingClientRect().width/document.getElementById('plan').viewBox.baseVal.width}));
+  await p.click('#stMove'); await p.waitForTimeout(200);
+  ok(await S(()=>/Drag the picture/.test(document.getElementById('stPanel').innerText)),'move mode shows its instruction');
+  await p.mouse.move(700,300); await p.mouse.down(); await p.mouse.move(740,330,{steps:5}); await p.mouse.up(); await p.waitForTimeout(300);
+  const mi1=await S(()=>({x:LIM.SITE.image.x,y:LIM.SITE.image.y}));
+  ok(Math.abs(mi1.x-mi0.x-40/mi0.k)<0.3&&Math.abs(mi1.y-mi0.y-30/mi0.k)<0.3,'dragging moves the image by the drag distance');
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+  const mi2=await S(()=>({x:LIM.SITE.image.x,y:LIM.SITE.image.y}));
+  ok(Math.abs(mi2.x-mi1.x-0.5)<0.02&&Math.abs(mi2.y-mi1.y-1)<0.02,'arrow keys nudge 0.5 m');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  ok(await S(()=>/^Move image$/.test(document.getElementById('stMove').textContent)),'Esc leaves move mode');
+  await p.keyboard.press('ArrowRight'); ok(Math.abs(await S(()=>LIM.SITE.image.x)-mi2.x)<0.001,'arrows do nothing outside move mode');
+  // history keeps the picture out of its snapshots, yet undo still brings it back
+  const hs=await S(()=>{const big=[];const o=Array.prototype.push;Array.prototype.push=function(...a){for(const x of a) if(typeof x==='string'&&x.includes('data:image/')) big.push(x.length); return o.apply(this,a);};
+    try{ for(let i=0;i<5;i++) LIM.pushHist(); }finally{Array.prototype.push=o;} return big.length;});
+  ok(hs===0,'history snapshots do not contain the image data');
+  const srcA=await S(()=>LIM.SITE.image.src);
+  await p.click('#stImgDel'); await p.click('#dYes'); await p.waitForTimeout(300);
+  ok(await S(()=>LIM.SITE.image===null),'image removed');
+  await p.click('#undo'); await p.waitForTimeout(300);
+  ok(await S(()=>LIM.SITE.image&&LIM.SITE.image.src)===srcA,'undo after Remove brings the exact image back');
+  await p.setInputFiles('#stFile',{name:'map2.png',mimeType:'image/png',buffer:Buffer.from(b64,'base64')}); await p.waitForTimeout(900); await p.keyboard.press('Escape');
+  const srcB=await S(()=>LIM.SITE.image.src);
+  await p.click('#undo'); await p.waitForTimeout(300);
+  ok(await S(()=>LIM.SITE.image&&LIM.SITE.image.src)===srcA,'undo after Replace restores the earlier image');
+  // typed value survives a re-render
+  await p.click('#stScale'); await click(mi2.x+20,mi2.y+20); await click(mi2.x+40,mi2.y+20);
+  await p.fill('#stDist','12'); await p.focus('#stDist'); await S(()=>LIM.schedule()); await p.waitForTimeout(300);
+  ok(await S(()=>document.getElementById('stDist').value)==='12'&&await S(()=>document.activeElement.id)==='stDist','typed distance and focus survive a re-render');
+  await p.click('#stCancel'); await p.waitForTimeout(200);
+  // storage full: a visible message
+  await S(()=>{const o=Storage.prototype.setItem; window.__o=o; Storage.prototype.setItem=function(){throw new Error('quota');}; LIM.pushHist(); LIM.touched();}); await p.waitForTimeout(200);
+  ok(await S(()=>/Could not save in this browser/.test(document.querySelector('.status').textContent)),'storage failure shows a visible status message');
+  await S(()=>{Storage.prototype.setItem=window.__o; LIM.touched();}); await p.waitForTimeout(200);
+  ok(await S(()=>!/Could not save/.test(document.querySelector('.status').textContent)),'message clears once saving works again');
   // 420 px screenshot with a project that has everything
   await p.setViewportSize({width:420,height:820}); await p.waitForTimeout(500);
   ok(await S(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'no horizontal scroll at 420 px');
