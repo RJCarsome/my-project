@@ -71,6 +71,8 @@ dialog:has(.about){max-width:min(560px,92vw)}
 .stagewrap{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:340px}
 svg#plan{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 svg#plan.panning{cursor:grabbing}
+.ants{animation:ants .6s linear infinite}@keyframes ants{to{stroke-dashoffset:var(--p)}}
+@media (prefers-reduced-motion:reduce){.ants{animation:none}}
 .zoom{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));bottom:10px;display:flex;gap:4px}
 .zoom button{padding:4px 9px;font-family:var(--mono)}
 .segl{padding:6px 9px;color:var(--muted);font-size:.85rem;border-right:1px solid var(--line);display:inline-flex;align-items:center}
@@ -503,7 +505,7 @@ function autoLink(p){
 
 // ---------- state ----------
 let plan = seed();
-let ui = {textScale:1, level:"g", view:"plan", sel:null, ghost:true, links:true, siteUnder:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
+let ui = {textScale:1, level:"g", view:"plan", _s:null, more:[], get sel(){return this._s;}, set sel(v){this._s=v;this.more=[];}, get selSet(){return selIds();}, ghost:true, links:true, siteUnder:true, filter:"", views:{}, dirty:false, canSave:true, tour:false};
 const hist=[];
 // History snapshots keep the site image out of the text (it can be megabytes): the picture is stored once in IMGS and the snapshot holds its id.
 const IMGS=new Map(); // data URL -> id, and id -> data URL
@@ -716,7 +718,7 @@ function levelSVG(lv,opts){
   for(const f of its.filter(i=>i.kind==="frame")){
     const ff=interactive?frameFill(f):null;
     const full=ff&&Math.abs(ff.sum-f.area)<0.5;
-    const sel=interactive&&ui.sel===f.id;
+    const sel=interactive&&isSel(f.id);
     s+=`<g data-id="${esc(f.id)}" class="it"><rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="${PROG[f.prog]?.c||"#ccc"}" fill-opacity="${ghost?0.08:0.16}" stroke="${sel?"var(--sel)":"var(--ink)"}" stroke-width="${(sel?2.2:1.3)/ppm}" stroke-dasharray="${6/ppm} ${4/ppm}" vector-effect="none"/>`;
     if(interactive){
       const ts=ui.textScale||1, npx=12.5*ts, fpx=11*ts; let wpx=Math.max(f.w*ppm,140);
@@ -738,7 +740,7 @@ function levelSVG(lv,opts){
   }
   for(const i of plan.items.filter(p=>p.kind==="piece"&&p.level&&p.level!==lv)){
     const sp=spanLevels(i); const k=sp.indexOf(lv); if(k<1) continue;
-    const sel=interactive&&ui.sel===i.id; const G=geom(i);
+    const sel=interactive&&isSel(i.id); const G=geom(i);
     const stroke=sel?"var(--sel)":"rgba(20,45,30,.55)"; const sw=(sel?2.4:1)/ppm;
     const at=`stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${4/ppm} ${3/ppm}"`;
     const sh=(extra)=>G.sh==="rect"?`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" ${extra}/>`:G.sh==="circle"?`<ellipse cx="${i.x+i.w/2}" cy="${i.y+i.h/2}" rx="${i.w/2}" ry="${i.h/2}" ${extra}/>`:`<path d="${G.path}" fill-rule="evenodd" stroke-linejoin="round" ${extra}/>`;
@@ -747,7 +749,7 @@ function levelSVG(lv,opts){
     s+=`</g>`;
   }
   for(const i of its.filter(i=>i.kind==="piece")){
-    const sel=interactive&&ui.sel===i.id, isBad=bad&&bad.has(i.id);
+    const sel=interactive&&isSel(i.id), isBad=bad&&bad.has(i.id);
     const stroke=sel?"var(--sel)":isBad?"var(--warn)":"rgba(20,45,30,.55)";
     const sw=(sel?2.4:isBad?2:1)/ppm;
     const G=geom(i); const fill=`fill="${PROG[i.prog]?.c||"#ccc"}" ${ghost?'fill-opacity="0.35"':""} stroke="${stroke}" stroke-width="${sw}"`;
@@ -758,7 +760,7 @@ function levelSVG(lv,opts){
     else s+=`<path d="${G.path}" fill-rule="evenodd" ${fill} stroke-linejoin="round"/>`;
     s+=runHook("pieceDecor",i,ppm,{ghost:!!ghost,interactive:!!interactive,geom:G});
     if(!ghost) s+=pieceLabel(i,ppm,interactive,G.lab);
-    if(sel){const hs=10/ppm; handle=`<rect data-handle="1" x="${i.x+i.w-hs/2}" y="${i.y+i.h-hs/2}" width="${hs}" height="${hs}" fill="var(--sel)" stroke="var(--sheet)" stroke-width="${1.5/ppm}" style="cursor:nwse-resize"/>`;}
+    if(sel&&!ui.more.length){const hs=10/ppm; handle=`<rect data-handle="1" x="${i.x+i.w-hs/2}" y="${i.y+i.h-hs/2}" width="${hs}" height="${hs}" fill="var(--sel)" stroke="var(--sheet)" stroke-width="${1.5/ppm}" style="cursor:nwse-resize"/>`;}
     s+=`</g>`;
   }
   return s+handle;
@@ -771,6 +773,12 @@ function gridDefs(b){
   <pattern id="gM" width="${major}" height="${major}" patternUnits="userSpaceOnUse"><rect width="${major}" height="${major}" fill="url(#gm)"/><path d="M ${major} 0 L 0 0 0 ${major}" fill="none" stroke="var(--grid2)" stroke-width="${1/ppm}"/></pattern></defs>
   <rect x="${Math.floor(b.x/major)*major-major}" y="${Math.floor(b.y/major)*major-major}" width="${b.w+major*3}" height="${b.h+major*3}" fill="url(#gM)"/>`;
 }
+const selIds=()=>ui.sel?[ui.sel,...ui.more.filter(byId)]:[];
+const setSel=ids=>{ui.sel=ids[0]||null; ui.more=ids.slice(1);}; // sel first: its setter clears more
+const isSel=id=>ui.sel===id||ui.more.includes(id);
+function boxHits(d){ const x0=Math.min(d.s.x,d.e.x),x1=Math.max(d.s.x,d.e.x),y0=Math.min(d.s.y,d.e.y),y1=Math.max(d.s.y,d.e.y), win=d.e.x>=d.s.x; // left to right = window, right to left = crossing
+  return plan.items.filter(i=>i.level===ui.level&&(win?i.x>=x0&&i.y>=y0&&i.x+(i.w||0)<=x1&&i.y+(i.h||0)<=y1:i.x<=x1&&i.x+(i.w||0)>=x0&&i.y<=y1&&i.y+(i.h||0)>=y0)).map(i=>i.id); }
+const delIds=ids=>{pushHist();plan.items=plan.items.filter(x=>!ids.includes(x.id));ui.sel=null;touched();};
 let raf=0; function schedule(){ upCache=null; if(!raf) raf=requestAnimationFrame(()=>{raf=0;renderAll();}); }
 function renderPlan(){
   const b=vb(); const bad=overlaps(ui.level);
@@ -801,6 +809,8 @@ function renderPlan(){
       s+=`<text class="lt" x="${(x1+x2)/2}" y="${(y1+y2)/2+fs*0.35}" font-size="${fs}" text-anchor="middle" ${HALO(b.ppm)}>${esc(txt)}</text>`;}
   }
   s+=runHook("overlay",lvl,b);
+  if(drag&&drag.type==="box"&&drag.moved){ const w=drag.e.x>=drag.s.x, k=1/b.ppm; // window: solid; crossing: marching ants
+    s+=`<rect class="${w?"":"ants"}" x="${Math.min(drag.s.x,drag.e.x)}" y="${Math.min(drag.s.y,drag.e.y)}" width="${Math.abs(drag.e.x-drag.s.x)}" height="${Math.abs(drag.e.y-drag.s.y)}" fill="var(--sel)" fill-opacity=".1" stroke="var(--sel)" stroke-width="${k}" ${w?"":`stroke-dasharray="${6*k} ${4*k}" style="--p:${10*k}"`} pointer-events="none"/>`; }
   svg.innerHTML=s;
   // scale legend
   let m=[1,2,5,10,20,50,100,200].find(v=>v*b.ppm>=60)||200;
@@ -1147,7 +1157,7 @@ function glBuild(){
     for(const h of o.holes) shape.holes.push(new THREE.Path(h.map(([x,y])=>new THREE.Vector2(x,-y))));
     const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
     const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(PROG[i.prog]?.c||"#cccccc"),roughness:0.85,metalness:0});
-    if(ui.sel===i.id){mat.emissive=new THREE.Color(cssv("--sel")); mat.emissiveIntensity=0.55;}
+    if(isSel(i.id)){mat.emissive=new THREE.Color(cssv("--sel")); mat.emissiveIntensity=0.55;}
     const mesh=new THREE.Mesh(geo,mat); mesh.rotation.x=-Math.PI/2; mesh.position.y=y0; mesh.userData.id=i.id;
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color:new THREE.Color(ink),transparent:true,opacity:0.5}));
     mesh.add(edges); g.group.add(mesh); g.pickables.push(mesh);
@@ -1227,14 +1237,29 @@ function renderList(){
     const placed=g.filter(i=>i.level).length;
     s+=`<div class="grp"><div class="grp-h"><span class="sw" style="background:${PROG[k].c}"></span>${esc(PROG[k].name)}<span style="margin-left:auto">${placed}/${g.length}</span></div>`;
     for(const i of g){const lv=i.level?levelOf(i.level):null;
-      s+=`<button class="row${ui.sel===i.id?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="grip" aria-hidden="true"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="3" cy="11" r="1.3"/><circle cx="7" cy="11" r="1.3"/></svg></span><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
+      s+=`<button class="row${isSel(i.id)?" sel":""}" data-pick="${esc(i.id)}" title="${esc(i.group||"")}"><span class="grip" aria-hidden="true"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="3" cy="11" r="1.3"/><circle cx="7" cy="11" r="1.3"/></svg></span><span class="n">${esc(i.name)}</span><span class="a">${fmt(i.area)}</span><span class="tag${lv?"":" tray"}">${lv?esc(lv.name)+(FL(i)>1?" ×"+FL(i):""):"tray"}</span></button>`;}
     s+=`</div>`;}
   $("list").innerHTML=s||`<p class="empty" style="padding:8px">No spaces match “${esc(ui.filter)}”.</p>`;
+}
+function renderMulti(ids){
+  const its=ids.map(byId), ps=its.filter(i=>i.kind==="piece"); $("inspTitle").textContent="Selected";
+  const opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+  $("insp").innerHTML=`<div class="dims"><strong>${its.length} selected</strong> · ${ps.length} pieces, ${fmt(ps.reduce((a,p)=>a+p.area,0))} m²</div>
+  <label>Move to level<select id="mLevel">${opt("","Choose a level…")}${plan.levels.map(l=>opt(l.id,l.name)).join("")}</select></label>
+  <label>Programme (colour)<select id="mProg">${opt("","Choose…")}${Object.entries(PROG).map(([k,p])=>opt(k,p.name)).join("")}</select></label>
+  <div class="btns"><button id="mTray">Send to tray</button><button id="mDel" class="danger">Delete</button></div>
+  <p class="empty">Drag any selected item to move them all. Arrow keys nudge them. Esc clears.</p>`;
+  const act=fn=>{pushHist();fn();touched();};
+  $("mLevel").onchange=e=>{const v=e.target.value; if(v) act(()=>its.forEach(i=>{i.level=v; if(i.kind==="piece") ensureLevels(i);}));};
+  $("mProg").onchange=e=>{const v=e.target.value; if(v) act(()=>its.forEach(i=>{if(i.kind!=="label") i.prog=v;}));};
+  $("mTray").onclick=()=>act(()=>ps.forEach(p=>{p.level=null;}));
+  $("mDel").onclick=()=>confirmBox(`Delete ${its.length} items?`,"This removes them from the plan. Undo brings them back.",()=>delIds(ids));
 }
 function renderInsp(){
   const i=ui.sel?byId(ui.sel):null; const el=$("insp");
   if(!i){ $("inspTitle").textContent="Selected";
     el.innerHTML=`<p class="empty">Click a piece or a dashed frame to edit it. Each piece keeps its programme area when you reshape it, so a frame shows how much of its brief you have fitted.</p>`; return; }
+  if(ui.more.length) return renderMulti(selIds());
   $("inspTitle").textContent=i.kind==="frame"?"Frame":i.kind==="label"?"Label":"Space";
   const progOpts=Object.entries(PROG).map(([k,p])=>`<option value="${k}"${k===i.prog?" selected":""}>${esc(p.name)}</option>`).join("");
   const lvOpts=`<option value="">Tray (not placed)</option>`+plan.levels.map(l=>`<option value="${esc(l.id)}"${l.id===i.level?" selected":""}>${esc(l.name)}</option>`).join("");
@@ -1310,7 +1335,7 @@ function renderTotals(){
 function renderProj(){ const n=plan.name||"Untitled project"; const b=$("projName"); if(b.textContent!==n) b.textContent=n; $("projCur").textContent="Current: "+n; }
 function renderAll(){
   upCache=null;
-  renderProj(); renderUnplaced(); renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
+  renderProj(); renderUnplaced(); renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel&&!ui.more.length?byId(ui.sel):null,$("insp")); renderTotals();
   if(ui.view==="plan") renderPlan(); else renderStack();
   $("siteEmpty").hidden=!(ui.view==="plan"&&levelOf(ui.level)?.kind==="site"&&SITE.outline.length<3&&!SITE.image&&!ui.tour);
   runHook("afterRender");
@@ -1324,17 +1349,20 @@ svg.addEventListener("pointerdown",e=>{
   svg.setPointerCapture(e.pointerId);
   if(e.target.dataset.handle){const i=byId(ui.sel); const site=i.kind==="piece"&&i.level&&isSiteLv(i.level); // a footprint carries its buildings while it is resized
     drag={type:"resize",i,start:w,w0:i.w,h0:i.h,c0:ctrOf(i),carried:site?followers([i.id]).map(p=>({p,x:p.x,y:p.y})):[],moved:false}; return;}
+  if(g&&(e.ctrlKey||e.metaKey||e.shiftKey)){ const ids=selIds(), k=ids.indexOf(g.dataset.id); if(k<0) ids.push(g.dataset.id); else ids.splice(k,1); setSel(ids); schedule(); return; } // Ctrl/Cmd/Shift+click toggles
   if(g){
-    const i=byId(g.dataset.id); ui.sel=i.id;
-    const carried=followers([i.id]).map(p=>({p,x:p.x,y:p.y})); // frame contents, and a footprint with its linked buildings on every floor
+    const i=byId(g.dataset.id); if(!(ui.more.length&&isSel(i.id))) ui.sel=i.id; // dragging one of many moves them all
+    const ids=selIds(), carried=[...ids.filter(x=>x!==i.id).map(byId),...followers(ids)].map(p=>({p,x:p.x,y:p.y})); // other selected items, frame contents, and a footprint with its linked buildings on every floor
     drag={type:"move",i,start:w,x0:i.x,y0:i.y,carried,moved:false}; schedule(); return;
   }
+  if(e.ctrlKey||e.metaKey){ drag={type:"box",s:w,e:w,sx:e.clientX,sy:e.clientY,moved:false}; return; } // Ctrl/Cmd+drag on empty space: selection box
   drag={type:"pan",sx:e.clientX,sy:e.clientY,v0:{...view()},moved:false};
 });
 svg.addEventListener("pointermove",e=>{
   if(!drag) return;
   if(drag.type==="pan"){const v=view();const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;svg.classList.add("panning");}
     v.cx=drag.v0.cx-dx/v.ppm; v.cy=drag.v0.cy-dy/v.ppm; schedule(); return;}
+  if(drag.type==="box"){ drag.e=toWorld(e); drag.moved=drag.moved||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3; schedule(); return; }
   const w=toWorld(e); const dx=w.x-drag.start.x, dy=w.y-drag.start.y;
   if(!drag.moved){ if(Math.hypot(dx,dy)*view().ppm<3) return; pushHist(); drag.moved=true; }
   if(drag.type==="move"){const nx=snap(drag.x0+dx),ny=snap(drag.y0+dy); drag.i.x=nx; drag.i.y=ny;
@@ -1350,8 +1378,9 @@ const overTray=e=>{ const n=document.elementFromPoint(e.clientX,e.clientY); retu
 const endDrag=e=>{ if(!drag) return;
   $("list").classList.remove("dropzone");
   if(drag.type==="pan"&&!drag.moved){ui.sel=null;}
+  if(drag.type==="box"&&drag.moved) setSel(boxHits(drag));
   if(drag.type==="move"&&drag.moved&&e&&e.type==="pointerup"&&drag.i.kind==="piece"&&!drag.carried.length&&overTray(e)){ drag.i.x=drag.x0; drag.i.y=drag.y0; drag.i.level=null; }
-  if(drag.moved&&drag.type!=="pan") touched();
+  if(drag.moved&&drag.type!=="pan"&&drag.type!=="box") touched();
   drag=null; svg.classList.remove("panning"); schedule(); };
 svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
 svg.addEventListener("wheel",e=>{e.preventDefault(); const v=view(); const before=toWorld(e);
@@ -1365,8 +1394,8 @@ document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return;}
   const i=ui.sel?byId(ui.sel):null; if(!i||ui.view!=="plan") return;
   const mv={ArrowLeft:[-0.5,0],ArrowRight:[0.5,0],ArrowUp:[0,-0.5],ArrowDown:[0,0.5]}[e.key];
-  if(mv){e.preventDefault();moveWithSync([i.id],mv[0],mv[1]);}
-  else if(e.key==="r"||e.key==="R"){pushHist();rotateWithSync(i);touched();}
+  if(mv){e.preventDefault();moveWithSync(selIds(),mv[0],mv[1]);}
+  else if((e.key==="r"||e.key==="R")&&!ui.more.length){pushHist();rotateWithSync(i);touched();}
   else if(e.key==="Escape"){ui.sel=null;schedule();}
 });
 function undo(){ if(!hist.length) return; plan=unsnap(hist.pop()); if(ui.sel&&!byId(ui.sel)) ui.sel=null; touched(); }
@@ -1506,8 +1535,7 @@ $("levelTabs").addEventListener("click",e=>{ if(tSuppress){ e.stopPropagation();
 document.addEventListener("keydown",e=>{
   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||ui.tour||dlg.open) return;
   const t=e.target; if(t&&(t.isContentEditable||(t.matches&&t.matches("input,textarea,select")))) return;
-  if(e.key==="Delete"||e.key==="Backspace"){ const i=ui.sel&&byId(ui.sel); if(!i) return; e.preventDefault();
-    pushHist(); plan.items=plan.items.filter(x=>x.id!==i.id); ui.sel=null; touched(); }
+  if(e.key==="Delete"||e.key==="Backspace"){ const ids=selIds(); if(!ids.length) return; e.preventDefault(); delIds(ids); }
   else if(e.key==="+"||e.key==="="){ e.preventDefault(); $("addPiece").click(); }
 });
 
