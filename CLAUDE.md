@@ -19,7 +19,8 @@ A browser tool for programming architecture projects: rooms at true area, arrang
 5. **Security ("so I don't get sued")**: escape every user string (`esc`), also inside attributes; no `eval`/`new Function`/inline `on…=` handlers; every new saved field goes through `sanitizePlan` with type checks and caps; images only as validated `data:image/(png|jpeg|webp)` ≤ 4 MB; no new network hosts, no AI calls, no server, no accounts; keep the disclaimer footer, About/credits/privacy dialog, `NOTICE.txt` and `LICENSE` (all rights reserved) up to date when adding third-party code.
 6. **Regulations**: never invent legal rules. Lebanese terms: TER = FAR (total floor area ÷ plot area), SER = max ground footprint ÷ plot. Show "check local regulations" next to rule-based numbers.
 7. Old saved plans must keep loading. Both hosts must work: claude.ai artifact and the public GitHub Pages site.
-8. Add things that clearly make sense for an architect's workflow, but say what was added and why.
+8. **Lean code (Ponytail, DietrichGebert/ponytail, MIT, level "full")**: the smallest complete change; reuse existing helpers; no abstractions, options or "for later" code nobody asked for; never cut security, validation, accessibility or tests.
+9. Add things that clearly make sense for an architect's workflow, but say what was added and why.
 
 ## Layout
 - `src/index.html` — the app (main script, ends with `<!--MODULES-->`).
