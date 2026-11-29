@@ -810,7 +810,7 @@ function renderPlan(){
   }
   s+=runHook("overlay",lvl,b);
   if(drag&&drag.type==="box"&&drag.moved){ const w=drag.e.x>=drag.s.x, k=1/b.ppm; // window: solid; crossing: marching ants
-    s+=`<rect class="${w?"":"ants"}" x="${Math.min(drag.s.x,drag.e.x)}" y="${Math.min(drag.s.y,drag.e.y)}" width="${Math.abs(drag.e.x-drag.s.x)}" height="${Math.abs(drag.e.y-drag.s.y)}" fill="var(--sel)" fill-opacity=".1" stroke="var(--sel)" stroke-width="${k}" ${w?"":`stroke-dasharray="${6*k} ${4*k}" style="--p:${10*k}"`} pointer-events="none"/>`; }
+    s+=`<rect id="selbox" class="${w?"":"ants"}" x="${Math.min(drag.s.x,drag.e.x)}" y="${Math.min(drag.s.y,drag.e.y)}" width="${Math.abs(drag.e.x-drag.s.x)}" height="${Math.abs(drag.e.y-drag.s.y)}" fill="var(--sel)" fill-opacity=".1" stroke="var(--sel)" stroke-width="${k}" style="--p:${10*k}" ${w?"":`stroke-dasharray="${6*k} ${4*k}"`} pointer-events="none"/>`; }
   svg.innerHTML=s;
   // scale legend
   let m=[1,2,5,10,20,50,100,200].find(v=>v*b.ppm>=60)||200;
@@ -1250,7 +1250,8 @@ function renderMulti(ids){
   <div class="btns"><button id="mTray">Send to tray</button><button id="mDel" class="danger">Delete</button></div>
   <p class="empty">Drag any selected item to move them all. Arrow keys nudge them. Esc clears.</p>`;
   const act=fn=>{pushHist();fn();touched();};
-  $("mLevel").onchange=e=>{const v=e.target.value; if(v) act(()=>its.forEach(i=>{i.level=v; if(i.kind==="piece") ensureLevels(i);}));};
+  $("mLevel").onchange=e=>{const v=e.target.value; if(v) act(()=>{ const b=view(); let x=b.cx-its.reduce((a,i)=>a+i.w,0)/2; // tray items land side by side at the view centre
+    its.forEach(i=>{ if(!i.level){ i.x=snap(x); i.y=snap(b.cy-i.h/2); x+=i.w; } i.level=v; if(i.kind==="piece") ensureLevels(i); }); ui.level=v; });};
   $("mProg").onchange=e=>{const v=e.target.value; if(v) act(()=>its.forEach(i=>{if(i.kind!=="label") i.prog=v;}));};
   $("mTray").onclick=()=>act(()=>ps.forEach(p=>{p.level=null;}));
   $("mDel").onclick=()=>confirmBox(`Delete ${its.length} items?`,"This removes them from the plan. Undo brings them back.",()=>delIds(ids));
@@ -1362,7 +1363,10 @@ svg.addEventListener("pointermove",e=>{
   if(!drag) return;
   if(drag.type==="pan"){const v=view();const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;svg.classList.add("panning");}
     v.cx=drag.v0.cx-dx/v.ppm; v.cy=drag.v0.cy-dy/v.ppm; schedule(); return;}
-  if(drag.type==="box"){ drag.e=toWorld(e); drag.moved=drag.moved||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3; schedule(); return; }
+  if(drag.type==="box"){ drag.e=toWorld(e); drag.moved=drag.moved||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3;
+    const r=$("selbox"); if(!r){ schedule(); return; } // edit the box in place so the ants keep marching
+    const d=drag,k=1/vb().ppm,w=d.e.x>=d.s.x; r.setAttribute("x",Math.min(d.s.x,d.e.x)); r.setAttribute("y",Math.min(d.s.y,d.e.y)); r.setAttribute("width",Math.abs(d.e.x-d.s.x)); r.setAttribute("height",Math.abs(d.e.y-d.s.y));
+    r.setAttribute("class",w?"":"ants"); if(w) r.removeAttribute("stroke-dasharray"); else r.setAttribute("stroke-dasharray",`${6*k} ${4*k}`); return; }
   const w=toWorld(e); const dx=w.x-drag.start.x, dy=w.y-drag.start.y;
   if(!drag.moved){ if(Math.hypot(dx,dy)*view().ppm<3) return; pushHist(); drag.moved=true; }
   if(drag.type==="move"){const nx=snap(drag.x0+dx),ny=snap(drag.y0+dy); drag.i.x=nx; drag.i.y=ny;

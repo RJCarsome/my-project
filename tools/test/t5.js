@@ -3,6 +3,13 @@ const {chromium}=require('playwright'); const {route,ROOT}=require('./harness.js
 let fails=0; const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c) fails++;};
 const mk=(id,x)=>({id,kind:"piece",name:id.toUpperCase(),prog:"C",area:16,w:4,h:4,x,y:10,level:"g",note:""});
 const PLAN={version:1,levels:[{id:"g",name:"Ground",kind:"floor"},{id:"u",name:"Upper",kind:"floor"}],items:[mk("a",10),mk("b",20),mk("c",30)]};
+const PLAN2={version:1,levels:[{id:"site",name:"Site",kind:"site"},{id:"g",name:"Ground",kind:"floor"},{id:"u",name:"Upper",kind:"floor"}],items:[
+  {id:"fp",kind:"piece",name:"House footprint",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"site",note:""},
+  {id:"fg",kind:"frame",name:"House ground",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"g",note:"",link:"fp"},
+  {id:"fu",kind:"frame",name:"House upper",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"u",note:"",link:"fp"},
+  {id:"r1",kind:"piece",name:"Living",prog:"C",area:16,w:4,h:4,x:51.25,y:51,level:"g",note:""},
+  {id:"r2",kind:"piece",name:"Bedroom",prog:"C",area:16,w:4,h:4,x:51,y:51,level:"u",note:""},
+  {id:"t",kind:"piece",name:"Tray room",prog:"C",area:16,w:4,h:4,x:0,y:0,level:null,note:""}],site:{outline:[[0,0],[120,0],[120,100],[0,100]]}};
 async function run(file){
   console.log('--- '+file);
   const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1300,height:820}})).newPage(); const errs=[];
@@ -47,6 +54,20 @@ async function run(file){
   await p.keyboard.press('Control+z'); await p.waitForTimeout(150); ok(await S(()=>LIM.items().length)===3,'undo restores all three in one step');
   // plain empty-space drag still pans
   const v0=await S(()=>JSON.stringify(LIM.ui.views.g)); await p.mouse.move(600,700); await p.mouse.down(); await p.mouse.move(650,720,{steps:4}); await p.mouse.up(); ok(v0!==await S(()=>JSON.stringify(LIM.ui.views.g)),'plain drag still pans');
+  // frame + room inside it + linked footprint/frames: each moves exactly once
+  await S(pl=>LIM.openAsNewProject(pl,"T5 sync"),PLAN2); await p.waitForTimeout(300);
+  await p.click('[data-lv="g"]'); await p.click('#zFit'); await p.waitForTimeout(200);
+  const F=await bb('fg'), R1=await bb('r1');
+  await p.keyboard.down('Control'); await p.mouse.click(F.x+F.width*0.85,F.y+F.height*0.85); await p.mouse.click(R1.x+R1.width/2,R1.y+R1.height/2); await p.keyboard.up('Control'); await p.waitForTimeout(100);
+  ok(await sel()==='fg,r1','frame and room selected: '+await sel());
+  const q0=await pos(); await p.mouse.move(F.x+F.width*0.85,F.y+F.height*0.85); await p.mouse.down(); await p.mouse.move(F.x+F.width*0.85+40,F.y+F.height*0.85+30,{steps:5}); await p.mouse.move(F.x+F.width*0.85+80,F.y+F.height*0.85+60,{steps:5}); await p.mouse.up(); await p.waitForTimeout(200);
+  const q1=await pos(), dd=id=>[q1[id][0]-q0[id][0],q1[id][1]-q0[id][1]].join(); const df=dd('fg');
+  ok(df!=='0,0','frame moved by '+df); ok(['r1','fp','fu','r2'].every(id=>dd(id)===df),'room, footprint, other frame and its room each moved exactly once: '+['r1','fp','fu','r2'].map(dd).join(' | '));
+  // tray room joins the selection, Move to level places it and switches level
+  await p.click('#list [data-pick="t"]'); await p.keyboard.down('Control'); const R1b=await bb('r1'); await p.mouse.click(R1b.x+R1b.width/2,R1b.y+R1b.height/2); await p.keyboard.up('Control'); await p.waitForTimeout(100);
+  await p.selectOption('#mLevel','u'); await p.waitForTimeout(250);
+  ok(await S(()=>LIM.ui.level)==='u','Move to level switches to the target level');
+  ok(await S(()=>{const t=LIM.byId('t'); return t.level==='u'&&(t.x!==0||t.y!==0);}),'tray room gets a position in view');
   ok(errs.length===0,'no page errors '+errs.join('|')); await b.close();
 }
 (async()=>{ for(const f of ['build/app.html','src/index.html']){ try{await run(f);}catch(e){console.log('FAIL '+f+' '+e.message); fails++;} } process.exit(fails?1:0); })();
