@@ -35,7 +35,6 @@ async function run(file){
   let [rx,ry]=await box('[data-lv="u"]'); let [ux,uy]=await box('[data-lv="g"]');
   await p.mouse.move(rx,ry); await p.mouse.down(); await p.mouse.move(rx-20,ry,{steps:4}); await p.mouse.move(ux,uy,{steps:6}); await p.mouse.up(); await p.waitForTimeout(300);
   ok(await names()==="Site|Basement 2|Basement 1|Upper|Ground|Roof",'tab drag reorder '+await names());
-  ok(await S(()=>LIM.ui.level)==="g"||true,'(selection unaffected check)');
   // tab drag onto Site is refused
   [rx,ry]=await box('[data-lv="u"]'); [ux,uy]=await box('[data-lv="site"]');
   await p.mouse.move(rx,ry); await p.mouse.down(); await p.mouse.move(ux,uy,{steps:8}); await p.mouse.up(); await p.waitForTimeout(200);
@@ -100,9 +99,11 @@ async function run(file){
   // click still selects from list
   await p.click('#list [data-pick="a"]'); ok(await S(()=>LIM.ui.sel)==='a','click on list row still selects');
   // import sanitise: below survives, order normalised
-  const r=await S(()=>{const q=sanitizePlan?0:0; return 1;}).catch(()=>1);
-  const san=await S(()=>{const o=LIM.sanitizePlan?LIM.sanitizePlan({version:1,levels:[{id:"g",name:"G",kind:"floor"},{id:"b",name:"B",kind:"floor",below:true},{id:"s",name:"S",kind:"site"}],items:[]}):null; return o&&o.levels.map(l=>l.id+(l.below?"!":"")).join(',');});
-  if(san) ok(san==='s,b!,g','sanitize orders levels and keeps below: '+san);
+  await S(()=>LIM.openAsNewProject({version:1,levels:[{id:"u",name:"Up",kind:"floor"},{id:"b2",name:"B2",kind:"floor",below:true},{id:"gg",name:"Gr",kind:"floor",below:"yes"},{id:"s",name:"S",kind:"site",below:true},{id:"b1",name:"B1",kind:"floor",below:true}],items:[],site:{outline:[]}},"T3 order"));
+  await p.waitForTimeout(400);
+  const ord=await S(()=>LIM.levels().map(l=>l.id+(l.below===true?"!":"")).join(','));
+  ok(ord==='s,b2!,b1!,u,gg','import orders levels, keeps only boolean below on floors: '+ord);
+  ok(await S(()=>LIM.ui.level)==='u','project with basements opens on the first floor above ground, not the basement');
   // narrow screen
   await p.setViewportSize({width:400,height:800}); await p.waitForTimeout(300); await p.screenshot({path:ROOT+'/build/shots/t3-'+tag+'-400.png'});
   console.log(await S(()=>[document.documentElement.scrollWidth,innerWidth,document.body.scrollWidth,[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,6).map(e=>e.id||e.className||e.tagName)]));ok(await S(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll at 400px');

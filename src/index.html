@@ -1081,9 +1081,7 @@ function renderStack(){
 
 // ---------- side panels ----------
 function renderTabs(){
-  $("levelTabs").innerHTML=plan.levels.map(l=>`<button role="tab" data-lv="${esc(l.id)}" aria-pressed="${l.id===ui.level}"${l.kind==="site"?"":' title="Drag to reorder"'}>${esc(l.name)}</button>`).join("");
-  for(const b of $("levelTabs").children){ const l=levelOf(b.dataset.lv); if(l&&l.below===true) b.title="Underground level"; }
-  $("lvMenu").disabled=false;
+  $("levelTabs").innerHTML=plan.levels.map(l=>`<button role="tab" data-lv="${esc(l.id)}" aria-pressed="${l.id===ui.level}"${l.kind==="site"?"":` title="${l.below===true?"Underground level. ":""}Drag to reorder"`}>${esc(l.name)}</button>`).join("");
 }
 function renderList(){
   const q=ui.filter.trim().toLowerCase();
@@ -1306,6 +1304,7 @@ $("addPiece").onclick=()=>{
   });
 };
 // ---------- levels: add, rename, reorder, underground, delete ----------
+const homeLevel=ls=>(ls.find(l=>l.kind!=="site"&&!isBelow(l))||ls[1]||ls[0]).id; // the level a project opens on: the first floor above ground
 const newLevelId=()=>"L"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const sameGroup=(a,b)=>a&&b&&a.kind!=="site"&&b.kind!=="site"&&isBelow(a)===isBelow(b);
 function normLevels(){ const L=plan.levels; plan.levels=[...L.filter(l=>l.kind==="site"),...L.filter(l=>l.kind!=="site"&&isBelow(l)),...L.filter(l=>l.kind!=="site"&&!isBelow(l))]; }
@@ -1456,7 +1455,7 @@ function openProject(id,p){
   p=p||readProj(id); if(!p){setStatus("That project could not be opened","dirty"); return false;}
   autoLink(p); plan=p; curId=id; pidx.current=id; pidxSave();
   hist.length=0; ui.sel=null; ui.views={}; ui.filter=""; $("search").value=""; drag=null; ui.dirty=false;
-  ui.level=p.levels[1]?.id||p.levels[0].id; if(gl) gl.fitNext=true;
+  ui.level=homeLevel(p.levels); if(gl) gl.fitNext=true;
   setStatus(`Opened “${p.name}”`,"ok"); renderAll(); return true;
 }
 /** Create a new project from a plan object (e.g. an import) and open it. Returns the new project id, or null. */
@@ -2103,7 +2102,7 @@ async function init(){
   else { plan=seed(); plan.updatedAt=0; curId=newPid(); writeProj(curId,plan); pidx.current=curId; pidxSave(); setStatus("Starting from the Land in Motion template"); }
   plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
   autoLink(plan);
-  if(!levelOf(ui.level)) ui.level=plan.levels[0].id;
+  if(!levelOf(ui.level)) ui.level=homeLevel(plan.levels);
   ui.views={}; schedule();
 }
 renderAll();
