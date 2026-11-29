@@ -1,0 +1,17 @@
+# Plugin API and data model (for add-on modules in src/modules/)
+
+## Plugin API: `window.LIM` (frozen object, available when modules run)
+- Data: `LIM.plan` (live getter: `{levels:[{id,name,kind}], items:[...], floorH}`), `LIM.items()`, `LIM.levels()`, `LIM.ui` (`level`, `view` "plan"|"stack", `sel`, `textScale`, `tour`).
+- Item fields: `{id, kind:"piece"|"frame"|"label", name, prog, area (TOTAL m², never changes by reshaping), w, h, x, y (metres, top-left of bbox), level (id or null = tray), note, group, shape, t, rot, floors}`.
+- Constants: `LIM.PROG` (mutable object `{code:{name,c}}` — modules MAY add new programme codes), `LIM.SITE` (`{outline,retained,internal,context}`), `LIM.LINKS`, `LIM.SHAPES`, `LIM.STANDALONE`.
+- Geometry/analysis: `geom(i)`, `outline(i)`, `net(i)`, `FL(i)` floors, `fpArea(i)` per-floor area, `spanLevels(i)`, `levelBounds(lv)`, `overlaps(lv)` → Set of ids, `frameFill(f)` → {sum,n}, `plotFill(lv)` → {sum,n}, `inside(p,f)`, `ptIn(x,y,poly)`, `rescale(i)`, `rotate(i)`, `byId`, `levelOf`.
+- Helpers: `esc(str)` (HTML-escape — REQUIRED for any user text put into HTML/SVG strings), `fmt(n)`, `nid()`, `snap(v)`.
+- Mutations: call `LIM.pushHist()` BEFORE changing data, then `LIM.touched()` AFTER (marks unsaved + re-renders). `LIM.schedule()` re-renders only.
+- Files: `await LIM.saveFile(name, stringOrBlob, mime)` offers a download (works in both hosts) → true/false.
+- UI: `LIM.openDlg(html, bindFn)` opens the app's `<dialog id="dlg">`; `LIM.closeDlg()`; `LIM.confirmBox(title, body, onYes)`; `LIM.setStatus(text, "ok"|"dirty"|"")`; `LIM.setView("plan"|"stack")`.
+- Print: `LIM.printSVG(levelId, {pad, grid, site, maxPx})` → `{svg, w, h, ppm, bounds}` standalone light-theme SVG; `await LIM.svgToPng(result, scale)` → PNG data URL; `LIM.snapshot3D({site, w, h, az, el, spread})` → PNG data URL or null (3D unavailable); `LIM.lightTokens()`.
+- Hooks (push functions into these arrays): `LIM.hooks.pieceDecor` `(item, ppm, {ghost, interactive, geom}) → svg string` drawn on top of each piece's fill (world units = metres; use `/ppm` for screen-constant strokes); `LIM.hooks.underlay` `(levelObj, bounds{x,y,w,h,ppm,print?}) → svg` drawn under the pieces; `LIM.hooks.overlay` same, drawn above; `LIM.hooks.afterRender` `()`; `LIM.hooks.inspector` `(selectedItemOrNull, inspectorEl)` — append DOM to the inspector panel.
+- Toolbar slot: append buttons to `document.getElementById("pluginBar")` (inline in the toolbar, before the spacer). Use the existing button styles (plain `<button>`; `class="primary"` for the main action).
+
+
+Later additions: LIM.saveFile, linkedFrames, placeOnFootprint, syncReport, lightTokens, resolveVars, printSVG, svgToPng, snapshot3D, setView, closeDlg. Item extra fields: link (frame→footprint id), el (site element preset), plan.dismissed (Brief check). Security: every plan passes sanitizePlan() (in src/index.html) on load/import — add new fields there.
