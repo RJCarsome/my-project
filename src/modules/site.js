@@ -179,24 +179,26 @@ window.addEventListener("keydown",e=>{
 
 // ---------- drawing on the plan ----------
 LIM.hooks.overlay.push((lvl,b)=>{
-  if(!lvl||lvl.kind!=="site"||b.print||ui.tour) return "";
+  if(!lvl||lvl.kind!=="site"||ui.tour) return ""; // also drawn in print (street edges, buildable limit); editing aids are screen-only
+  const PR=b.print, cs="var(--st-street,#b8651b)", cl="var(--st-limit,#6d3fa5)"; // fallbacks: print tokens come from the light :root only
   const p=1/b.ppm, S=site(), o=S.outline, n=o.length; let s="";
   const halo=`paint-order:stroke;stroke:var(--halo-sheet);stroke-width:${3*p}px;stroke-linejoin:round`;
   if(n>=3){
     const se=new Set(S.setback.streetEdges);
     for(let i=0;i<n;i++){ const a=o[i],c=o[(i+1)%n]; const isS=se.has(i);
-      if(isS) s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--st-street)" stroke-width="${5*p}" stroke-linecap="round" pointer-events="none"/>`;
-      else if(mode==="street") s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--plot-line)" stroke-width="${3*p}" opacity=".45" pointer-events="none"/>`;
-      if(isS){ const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2; s+=`<text x="${mx}" y="${my-8*p}" font-size="${11*p}" text-anchor="middle" style="fill:var(--st-street);font-family:var(--body);font-weight:700;${halo}" pointer-events="none">Street</text>`; }
+      if(isS) s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="${cs}" stroke-width="${5*p}" stroke-linecap="round" pointer-events="none"/>`;
+      else if(mode==="street"&&!PR) s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--plot-line)" stroke-width="${3*p}" opacity=".45" pointer-events="none"/>`;
+      if(isS){ const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2; s+=`<text x="${mx}" y="${my-8*p}" font-size="${11*p}" text-anchor="middle" style="fill:${cs};font-family:var(--body);font-weight:700;${halo}" pointer-events="none">Street</text>`; }
     }
     const bi=LIM.buildableInfo();
     if(bi.poly){
-      s+=`<polygon points="${bi.poly.map(q=>q.join(",")).join(" ")}" fill="none" stroke="var(--st-limit)" stroke-width="${2*p}" stroke-dasharray="${8*p} ${5*p}" pointer-events="none"/>`;
+      s+=`<polygon points="${bi.poly.map(q=>q.join(",")).join(" ")}" fill="none" stroke="${cl}" stroke-width="${2*p}" stroke-dasharray="${8*p} ${5*p}" pointer-events="none"/>`;
       let top=bi.poly[0]; for(const q of bi.poly) if(q[1]<top[1]||(q[1]===top[1]&&q[0]<top[0])) top=q;
-      s+=`<text x="${top[0]+6*p}" y="${top[1]+15*p}" font-size="${11*p}" style="fill:var(--st-limit);font-family:var(--body);font-weight:700;${halo}" pointer-events="none">Buildable limit</text>`;
+      s+=`<text x="${top[0]+6*p}" y="${top[1]+15*p}" font-size="${11*p}" style="fill:${cl};font-family:var(--body);font-weight:700;${halo}" pointer-events="none">Buildable limit</text>`;
     }
-    if(!mode) for(let i=0;i<n;i++) s+=`<circle class="st-vh" data-sv="${i}" cx="${o[i][0]}" cy="${o[i][1]}" r="${6*p}" fill="var(--sheet)" stroke="var(--plot-line)" stroke-width="${2*p}"/>`;
+    if(!mode&&!PR) for(let i=0;i<n;i++) s+=`<circle class="st-vh" data-sv="${i}" cx="${o[i][0]}" cy="${o[i][1]}" r="${6*p}" fill="var(--sheet)" stroke="var(--plot-line)" stroke-width="${2*p}"/>`;
   }
+  if(PR) return s;
   if(mode==="trace"&&pts.length){
     s+=`<polyline points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="var(--plot-line)" stroke-width="${2*p}" pointer-events="none"/>`;
     const last=pts[pts.length-1], cu=cursor||last;
@@ -205,7 +207,7 @@ LIM.hooks.overlay.push((lvl,b)=>{
   }
   if(mode==="scale"){
     pts.forEach((q,i)=>{ s+=`<circle cx="${q[0]}" cy="${q[1]}" r="${5*p}" fill="var(--st-street)" stroke="var(--sheet)" stroke-width="${1.5*p}" pointer-events="none"/><text x="${q[0]+8*p}" y="${q[1]-8*p}" font-size="${12*p}" style="fill:var(--st-street);font-family:var(--body);font-weight:700;${halo}" pointer-events="none">${i+1}</text>`; });
-    if(pts.length===2) s+=`<line x1="${pts[0][0]}" y1="${pts[0][1]}" x2="${pts[1][0]}" y2="${pts[1][1]}" stroke="var(--st-street)" stroke-width="${2*p}" pointer-events="none"/>`;
+    if(pts.length===2) s+=`<line x1="${pts[0][0]}" y1="${pts[0][1]}" x2="${pts[1][0]}" y2="${pts[1][1]}" stroke="${cs}" stroke-width="${2*p}" pointer-events="none"/>`;
   }
   return s;
 });

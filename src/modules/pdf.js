@@ -11,7 +11,7 @@ const SECTIONS=[
  ["cover","Cover page","Title, subtitle, a large 3D view and key figures"],
  ["summary","Project summary","Key figures and your short description"],
  ["legend","Legend","Every programme with its colour, area and room count"],
- ["site","Site plan","Plot, land uses and buildings, with north arrow and scale"],
+ ["site","Site plan","Site image, plot, setbacks, buildings and tolerance zones, with site figures"],
  ["floors","Floor plans","One page per floor, with a room key"],
  ["views3d","3D views","Buildings from two sides, and the site in 3D"],
  ["schedule","Area schedule","Every room by programme, with subtotals"],
@@ -262,7 +262,7 @@ async function build(opt,progress){
     const meta=[["STUDENT",M.student],["STUDIO / COURSE",M.studio],["TUTOR",M.tutor],["DATE",M.date]]; const mw=(PW-2*MX)/4;
     D.line(MX,236,PW-MX,236,{lw:0.25});
     meta.forEach((m,i)=>{const x=MX+i*mw; D.text(m[0],x,245,{size:7.5,bold:true,color:D.muted}); D.text(D.fit(m[1]||"-",mw-8,12,false),x,254,{size:12});});
-    D.text("Prepared with Rebal's Test Architectural Programmer",PW-MX,272,{size:8,color:D.muted,align:"right"});
+    D.text(D.fit("Prepared with Rebal's Test Architectural Programmer - "+title,PW-2*MX,8),PW-MX,272,{size:8,color:D.muted,align:"right"});
   };
 
   sections.summary=async()=>{
@@ -318,11 +318,37 @@ async function build(opt,progress){
     newPage("Site plan");
     if(!F.site){ D.text("There is no site level in this plan.",MX,40,{size:11,color:D.muted}); return; }
     const {r,png}=await planImage(F.site.id);
-    const pl=placePlan(r,png,MX,CT,PW-2*MX,CB-CT-22);
-    const by=pl.y+pl.h+9; const len=scaleBar(MX+4,by,pl.mmPerM);
-    D.text("Scale approx. 1:"+nominal(pl.mmPerM)+" at "+opt.paper,MX+len+14,by+3,{size:8.5,color:D.muted});
+    const kx=PW-MX-108; // site data column
+    const pl=placePlan(r,png,MX,CT,kx-MX-6,CB-CT-30);
+    const by=pl.y+pl.h+9; const len=scaleBar(pl.x+2,by,pl.mmPerM);
+    D.text("Scale approx. 1:"+nominal(pl.mmPerM)+" at "+opt.paper,pl.x+len+14,by+3,{size:8.5,color:D.muted});
+    // legend: land-use programmes, then the line styles
     const codes=[...new Set(F.pieces.filter(p=>p.level===F.site.id).map(p=>p.prog))];
-    legendStrip(MX+len+90,by+2,PW-2*MX-len-92,codes);
+    let ly=legendStrip(MX,by+11,kx-MX-6,codes)+6, lx=MX;
+    const S=L.SITE, bi=L.buildableInfo(), hasPlot=plotM2()>0;
+    const keys=[hasPlot&&["Plot",[138,42,42],[2,1.2]],bi.poly&&["Buildable limit",[109,63,165],[2,1.2]],S.setback.streetEdges.length&&["Street edge",[184,101,27],null],L.siteFootprints().length&&["Tolerance zone",[138,106,20],[1.6,1.2]]].filter(Boolean);
+    for(const [t,c,dash] of keys){ D.line(lx,ly-1,lx+9,ly-1,{color:c,lw:0.6,dash}); D.text(t,lx+11,ly,{size:7}); lx+=D.tw(t,7)+19; }
+    // site data table
+    const A=plotM2(), R=S.rules, fl=L.chargeableArea(), fp=L.footprintArea(), sb=S.setback;
+    const rows=[];
+    if(hasPlot){
+      rows.push(["Plot area",fmt(A)+" m\u00b2"]);
+      if(bi.poly) rows.push(["Buildable area",fmt(bi.area)+" m\u00b2"]);
+      rows.push(["Setbacks","street "+fmt(sb.street)+" m, neighbours "+fmt(sb.neighbour)+" m"]);
+    }
+    rows.push(["Total floor area",fmt(fl)+" m\u00b2"],["Building footprint",fmt(fp)+" m\u00b2"]);
+    if(hasPlot){
+      rows.push(["TER now",(fl/A).toFixed(2)+(R.ter?" (limit "+R.ter+")":"")],["SER now",(fp/A).toFixed(2)+(R.ser?" (limit "+R.ser+")":"")]);
+      if(R.ter) rows.push(["Floor area allowed",fmt(R.ter*A)+" m\u00b2"]);
+      if(R.ser) rows.push(["Footprint allowed",fmt(R.ser*A)+" m\u00b2"]);
+    }
+    D.text("Site data",kx,CT+7,{size:11,bold:true});
+    let y=CT+11; const rh=6;
+    rows.forEach(([a,b],i)=>{ if(i%2) D.rect(kx,y,108,rh,{fill:D.zebra,stroke:D.zebra,lw:0.01});
+      D.text(a,kx+1.5,y+rh*0.72,{size:8}); D.text(D.fit(b,66,8,true),kx+106,y+rh*0.72,{size:8,bold:true,align:"right"}); y+=rh; });
+    D.line(kx,y,kx+108,y,{lw:0.25,color:D.muted});
+    if(hasPlot) D.para("TER = floor area / plot area. SER = ground footprint / plot area. Check local regulations: these numbers do not replace them.",kx,y+5,108,{size:8,color:D.muted});
+    if(bi.warn) D.para(bi.warn,kx,y+22,108,{size:8,color:D.muted,maxLines:3});
   };
 
   async function floorPage(lv){
@@ -492,7 +518,7 @@ async function build(opt,progress){
     doc.setPage(i);
     D.line(MX,PH-14,PW-MX,PH-14,{lw:0.2});
     D.text("Indicative design study — not for construction. Areas are planning figures.",MX,PH-9,{size:7.5,color:D.muted});
-    D.text(dateStr,PW/2,PH-9,{size:7.5,color:D.muted,align:"center"});
+    D.text(D.fit("Rebal's Test Architectural Programmer - "+title+" - "+dateStr,125,7.5),PW/2+22,PH-9,{size:7.5,color:D.muted,align:"center"});
     D.text("page "+i+" / "+N,PW-MX,PH-9,{size:7.5,color:D.muted,align:"right"});
   }
   doc.setProperties({title:title,subject:wa(M.subtitle||""),author:wa(M.student||""),keywords:"architecture, programme",creator:"Rebal's Test Architectural Programmer"});
