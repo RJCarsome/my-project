@@ -230,7 +230,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
     <section class="stagewrap" id="stagewrap">
       <svg id="plan" aria-label="Plan canvas"></svg>
       <div class="hint" id="hint">Drag pieces into the dashed frames. Corner handle reshapes, Shape (right) makes hollow, L, U or round pieces; area always stays fixed. R rotates.</div>
-      <div class="empty-site" id="siteEmpty" hidden>No plot yet. Add a site image or draw the plot (Site tools).</div>
+      <div class="empty-site" id="siteEmpty" hidden>No plot yet. Use the Site tools panel on the right to add a site image or draw the plot.</div>
       <div class="legend" id="scaleLegend"></div>
       <div class="tip" id="tip" hidden></div>
       <div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
@@ -280,19 +280,21 @@ const PROG = {
 };
 const LINKS = [["G","D"],["G","F1"],["D","F1"],["F3","E"],["C","A"],["E","A"],["W","F1"]];
 const SITE_LIM = {"image":null,"outline":[[5.01,3.33],[6.19,0.93],[8.09,0.0],[43.15,0.93],[78.93,2.86],[114.7,4.04],[137.39,5.22],[140.36,7.26],[141.89,9.77],[141.68,30.52],[141.89,54.38],[141.89,77.03],[140.71,78.93],[137.96,80.0],[135.6,83.22],[133.81,88.37],[131.41,89.8],[102.79,91.09],[67.01,91.59],[31.23,92.31],[7.37,92.77],[3.33,91.95],[0.47,89.55],[0.0,85.37],[1.43,66.3],[2.61,42.43],[3.22,24.54],[4.4,9.05]],"retained":[[116.49,52.45],[124.01,52.81],[123.79,62.36],[116.28,61.9]],"internal":[[[16.31,3.08],[13.35,44.83],[10.13,79.43],[13.35,85.37],[18.1,87.15],[43.15,85.37],[67.01,84.18],[72.99,81.79],[75.13,77.03],[76.06,45.44],[77.49,4.29]],[[16.31,3.08],[46.73,2.15],[77.49,4.29]],[[46.73,2.15],[43.4,44.83],[40.18,85.97]],[[13.09,44.83],[43.15,44.83],[76.06,45.44]],[[77.49,4.29],[90.88,6.08],[102.79,7.87],[112.91,12.63],[115.92,14.06],[117.71,7.26],[133.81,10.84],[134.38,9.05],[138.57,10.23]],[[90.88,6.08],[89.66,46.98],[88.48,77.03],[90.88,81.22],[94.45,83.0],[114.7,82.4],[131.41,80.86]],[[89.66,46.98],[137.39,46.98]],[[138.57,10.23],[136.42,68.69],[132.02,69.27],[131.41,82.4],[108.76,88.37],[78.93,87.76],[10.95,93.95],[-1.57,90.16]],[[75.6,54.02],[84.65,53.52],[87.05,61.54],[75.6,63.18]],[[3.79,61.9],[11.56,61.29]]],"context":[{"kind":"parcel","points":[[-70.73,-67.87],[-22.43,-66.8],[-24.22,-30.3],[-40.32,-27.44],[-65.37,-26.73],[-68.94,-43.9]]},{"kind":"parcel","points":[[-24.22,-60.71],[54.49,-56.06],[131.41,-52.49],[140.36,-49.98],[141.43,-12.41],[136.78,-3.47],[131.41,1.9],[88.48,-1.68],[6.19,-2.4],[6.91,-26.73],[-24.22,-30.3]]},{"kind":"parcel","points":[[-68.94,-43.9],[-38.53,-27.44],[-40.32,-12.41],[-32.45,14.42],[-68.94,18.0]]},{"kind":"parcel","points":[[-38.53,-26.73],[6.91,-27.44],[5.47,-1.68],[2.61,15.49],[-30.3,16.21],[-40.32,-12.41]]},{"kind":"parcel","points":[[-69.66,18.0],[-11.7,16.92],[-11.7,46.62],[-0.25,49.12],[-1.68,59.14],[-71.81,69.16]]},{"kind":"parcel","points":[[-13.49,18.0],[2.61,16.21],[0.82,46.62],[-13.49,47.69]]},{"kind":"parcel","points":[[-71.81,72.74],[-1.68,59.14],[-0.25,63.43],[-12.41,93.13],[-30.3,150.37],[-49.27,150.73],[-61.79,150.37],[-72.52,120.68]]},{"kind":"parcel","points":[[-18.85,97.78],[31.23,95.99],[47.33,134.27],[-18.85,142.14]]},{"kind":"parcel","points":[[33.02,101.36],[70.59,99.21],[76.67,102.07],[77.74,128.91],[47.33,133.56]]},{"kind":"parcel","points":[[90.98,99.21],[134.99,95.99],[139.28,103.86],[138.57,127.12],[116.38,133.56],[93.84,130.7]]},{"kind":"parcel","points":[[130.7,-51.77],[141.43,-52.49],[141.43,-41.04],[130.7,-41.04]]},{"kind":"parcel","points":[[127.83,0.11],[138.57,-5.97],[146.44,-2.4],[142.86,10.84],[136.78,5.47]]},{"kind":"house","points":[[-68.23,-13.13],[-62.5,-13.13],[-61.07,-9.55],[-64.65,-8.84],[-64.65,-4.19],[-68.23,-4.19]]},{"kind":"house","points":[[-66.44,2.25],[-58.93,2.25],[-57.85,14.06],[-65.37,14.78]]},{"kind":"house","points":[[-29.59,18.71],[-23.86,19.43],[-24.22,22.65],[-29.95,21.93]]},{"kind":"house","points":[[-10.63,4.4],[-3.47,4.4],[-2.04,15.85],[-9.55,16.57]]},{"kind":"house","points":[[1.18,14.06],[5.12,14.06],[5.12,19.79],[1.18,19.79]]},{"kind":"house","points":[[-4.19,22.65],[-0.25,22.65],[-0.25,25.87],[-4.19,25.87]]},{"kind":"house","points":[[-3.47,28.37],[-0.25,28.37],[-0.25,32.31],[-3.47,32.31]]},{"kind":"house","points":[[135.35,-51.77],[141.43,-51.77],[141.07,-43.54],[136.78,-42.83],[136.42,-48.19],[135.35,-48.19]]},{"kind":"house","points":[[131.41,-7.41],[138.92,-4.54],[134.63,-0.25],[131.41,3.69],[127.12,2.97]]},{"kind":"house","points":[[18.71,110.3],[24.08,110.3],[25.51,113.52],[30.52,113.88],[30.52,120.68],[23.72,121.75],[19.07,121.39]]},{"kind":"house","points":[[105.65,108.51],[109.23,108.51],[110.66,112.09],[112.81,112.09],[112.81,118.17],[109.94,119.25],[109.23,122.82],[106.72,122.11],[106.72,114.6],[104.58,113.88]]},{"kind":"house","points":[[-57.14,145.36],[-51.77,145.36],[-51.77,149.3],[-57.14,149.3]]}]};
-const templateSite=()=>JSON.parse(JSON.stringify(SITE_LIM));
-const EMPTY_SITE=()=>({outline:[],retained:[],internal:[],context:[],image:null});
+const templateSite=()=>({...JSON.parse(JSON.stringify(SITE_LIM)),...SITE_RULES0()});
+const SITE_RULES0=()=>({setback:{street:5,neighbour:3,streetEdges:[]},rules:{ter:null,ser:null}});
+const EMPTY_SITE=()=>({outline:[],retained:[],internal:[],context:[],image:null,...SITE_RULES0()});
 // live view of the current plan's site (core and add-on modules read SITE.outline etc.; it always follows plan.site)
-const SITE={get outline(){return plan.site.outline;},get retained(){return plan.site.retained;},get internal(){return plan.site.internal;},get context(){return plan.site.context;},get image(){return plan.site.image;}};
+const SITE={get outline(){return plan.site.outline;},get retained(){return plan.site.retained;},get internal(){return plan.site.internal;},get context(){return plan.site.context;},get image(){return plan.site.image;},get setback(){return plan.site.setback;},get rules(){return plan.site.rules;}};
 const ptIn=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
 const ptsAttr=p=>p.map(q=>q.join(",")).join(" ");
 function siteExtent(){const o=SITE.outline; if(!o.length) return null; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const [x,y] of o){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);} return {x0,y0,x1,y1};}
 function siteArea(){const o=SITE.outline; if(o.length<3) return 0; let a=0; for(let i=0,j=o.length-1;i<o.length;j=i++) a+=(o[j][0]+o[i][0])*(o[j][1]-o[i][1]); return Math.abs(a)/2;}
-function withSite(b){const e=siteExtent(); if(!e) return b; const x0=Math.min(b.x,e.x0),y0=Math.min(b.y,e.y0),x1=Math.max(b.x+b.w,e.x1),y1=Math.max(b.y+b.h,e.y1); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; return b;}
+function withSite(b){let e=siteExtent(); const im=SITE.image; if(im){const q={x0:im.x,y0:im.y,x1:im.x+im.w,y1:im.y+im.h}; e=e?{x0:Math.min(e.x0,q.x0),y0:Math.min(e.y0,q.y0),x1:Math.max(e.x1,q.x1),y1:Math.max(e.y1,q.y1)}:q;} if(!e) return b; const x0=Math.min(b.x,e.x0),y0=Math.min(b.y,e.y0),x1=Math.max(b.x+b.w,e.x1),y1=Math.max(b.y+b.h,e.y1); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; return b;}
 function siteBackdrop(ppm){
   let s=`<g pointer-events="none">`;
   for(const c of SITE.context) s+=`<polygon points="${ptsAttr(c.points)}" fill="${c.kind==="house"?"var(--ctx-house)":"var(--ctx-parcel)"}" stroke="var(--sheet)" stroke-width="${1.5/ppm}"/>`;
   if(SITE.outline.length>2) s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="var(--sheet)"/>`;
+  const im=SITE.image; if(im) s+=`<image href="${esc(im.src)}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" opacity="${im.opacity}" preserveAspectRatio="none"/>`;
   for(const l of SITE.internal) s+=`<polyline points="${ptsAttr(l)}" fill="none" stroke="var(--grid2)" stroke-width="${1/ppm}"/>`;
   if(SITE.retained.length>2){
   s+=`<polygon points="${ptsAttr(SITE.retained)}" fill="var(--ctx-house)" stroke="var(--ink)" stroke-width="${1/ppm}"/>`;
@@ -301,6 +303,67 @@ function siteBackdrop(ppm){
   }
   if(SITE.outline.length>2) s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="none" stroke="var(--plot-line)" stroke-width="${2/ppm}" stroke-dasharray="${7/ppm} ${4/ppm}"/>`;
   return s+`</g>`;
+}
+// ---------- setbacks (buildable limit) and TER / SER numbers ----------
+const sgnArea=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return a/2;};
+function segHit(a,b,c,d){ // crossing point of segments ab and cd (not at their ends), or null
+  const rx=b[0]-a[0],ry=b[1]-a[1],sx=d[0]-c[0],sy=d[1]-c[1],den=rx*sy-ry*sx; if(Math.abs(den)<1e-12) return null;
+  const t=((c[0]-a[0])*sy-(c[1]-a[1])*sx)/den, u=((c[0]-a[0])*ry-(c[1]-a[1])*rx)/den;
+  return t>1e-9&&t<1-1e-9&&u>1e-9&&u<1-1e-9?[a[0]+t*rx,a[1]+t*ry]:null;
+}
+function distSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy; let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function cutLoops(P,sg){ // remove the little loops an inward offset makes at short edges; keep the biggest correct loop
+  for(let it=0;it<80;it++){
+    const n=P.length; let hit=null;
+    scan: for(let a=0;a<n;a++) for(let b=a+2;b<n;b++){ if(a===0&&b===n-1) continue; const X=segHit(P[a],P[(a+1)%n],P[b],P[(b+1)%n]); if(X){hit=[a,b,X];break scan;} }
+    if(!hit) return P;
+    const [a,b,X]=hit, L1=[X,...P.slice(a+1,b+1)], L2=[X,...P.slice(b+1),...P.slice(0,a+1)];
+    const s1=sgnArea(L1)*sg, s2=sgnArea(L2)*sg; if(Math.max(s1,s2)<=1e-6) return null;
+    P=s1>=s2?L1:L2; if(P.length<3) return null;
+  }
+  return null;
+}
+/** The plot moved inwards: street edges by the street distance, all others by the neighbour distance. Returns {poly, area, warn}. poly is null when it cannot be drawn. */
+function buildableInfo(){
+  const o=SITE.outline, n=o.length, sb=SITE.setback||{street:0,neighbour:0,streetEdges:[]};
+  if(n<3) return {poly:null,area:0,warn:""};
+  const sa=sgnArea(o); if(Math.abs(sa)<1e-6) return {poly:null,area:0,warn:"The plot has no area."};
+  const sg=sa>0?1:-1, se=new Set(sb.streetEdges), dist=i=>se.has(i)?sb.street:sb.neighbour, minD=Math.min(sb.street,sb.neighbour);
+  if(sb.street<=0&&sb.neighbour<=0) return {poly:o.map(p=>[p[0],p[1]]),area:Math.abs(sa),warn:""};
+  const dir=[],nor=[]; let last=null;
+  for(let i=0;i<n;i++){const a=o[i],b=o[(i+1)%n]; let dx=b[0]-a[0],dy=b[1]-a[1]; const l=Math.hypot(dx,dy);
+    if(l<1e-9){ if(!last) last=[1,0,0,sg]; dir.push([last[0],last[1]]); nor.push([last[2],last[3]]); continue; }
+    dx/=l; dy/=l; const nx=-dy*sg, ny=dx*sg; dir.push([dx,dy]); nor.push([nx,ny]); last=[dx,dy,nx,ny]; }
+  let P=[];
+  for(let i=0;i<n;i++){
+    const h=(i+n-1)%n, dh=dist(h), di=dist(i);
+    const ph=[o[h][0]+nor[h][0]*dh,o[h][1]+nor[h][1]*dh], pi=[o[i][0]+nor[i][0]*di,o[i][1]+nor[i][1]*di];
+    const cr=dir[h][0]*dir[i][1]-dir[h][1]*dir[i][0];
+    if(Math.abs(cr)<1e-9){P.push(pi);continue;}
+    const t=((pi[0]-ph[0])*dir[i][1]-(pi[1]-ph[1])*dir[i][0])/cr; P.push([ph[0]+t*dir[h][0],ph[1]+t*dir[h][1]]);
+  }
+  const bad="The setbacks are too deep for this plot shape. Try smaller distances.";
+  P=cutLoops(P,sg); if(!P) return {poly:null,area:0,warn:bad};
+  const area=sgnArea(P)*sg; if(area<0.5||area>Math.abs(sa)+1e-6) return {poly:null,area:0,warn:bad};
+  if(minD>0) for(const v of P){ if(!ptIn(v[0],v[1],o)) return {poly:null,area:0,warn:bad};
+    let m=Infinity; for(let i=0;i<n;i++) m=Math.min(m,distSeg(v,o[i],o[(i+1)%n])); if(m<minD-0.02) return {poly:null,area:0,warn:bad}; }
+  return {poly:P,area,warn:""};
+}
+const buildablePolygon=()=>buildableInfo().poly;
+const isBelow=l=>l&&l.below===true; // set by the levels task: underground levels are not chargeable
+/** Total built floor area counted for TER: every piece on every floor it occupies, but no site land uses and no underground levels. */
+function chargeableArea(){
+  let t=0; for(const p of plan.items){ if(p.kind!=="piece"||!p.level) continue;
+    for(const id of spanLevels(p)){const l=levelOf(id); if(l&&l.kind!=="site"&&!isBelow(l)) t+=fpArea(p);} }
+  return t;
+}
+/** Ground footprint counted for SER: the site footprints that have buildings linked to them, plus (for buildings without a footprint) the biggest single floor. */
+function footprintArea(){
+  let t=0; const inFp=new Set();
+  for(const sp of sitePieces()) if(linkedFrames(sp.id).length){ t+=fpArea(sp); for(const m of members(sp).all) inFp.add(m); }
+  const per={}; for(const p of plan.items){ if(p.kind!=="piece"||!p.level||inFp.has(p)||isSiteLv(p.level)) continue;
+    for(const id of spanLevels(p)){const l=levelOf(id); if(l&&l.kind!=="site"&&!isBelow(l)) per[id]=(per[id]||0)+fpArea(p);} }
+  return t+Math.max(0,...Object.values(per));
 }
 function plotFill(lv){const ps=plan.items.filter(i=>i.level===lv&&i.kind==="piece"&&ptIn(i.x+i.w/2,i.y+i.h/2,SITE.outline));return {sum:ps.reduce((a,p)=>a+p.area,0),n:ps.length};}
 const DEFAULT_LEVELS = [
@@ -1649,7 +1712,7 @@ window.LIM=Object.freeze({
   hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
   byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
   esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
-  siteArea, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
+  siteArea, buildablePolygon, buildableInfo, chargeableArea, footprintArea, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
   linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
   closeDlg:()=>dlg.close(), openAsNewProject, version:"6",
   /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */
@@ -1837,7 +1900,7 @@ function sanitizePlan(input, opts) {
   function sPt(v) { if (!Array.isArray(v) || v.length < 2) return null; var x = num(v[0], -10000, 10000, NaN), y = num(v[1], -10000, 10000, NaN); return isNaN(x) || isNaN(y) ? null : [x, y]; }
   function sPoly(v) { var o = []; if (!Array.isArray(v)) return o; for (var a = 0; a < v.length && o.length < 2000; a++) { var q = sPt(v[a]); if (q) o.push(q); } return o; }
   if (isObj(rawSite)) {
-    var site = { outline: sPoly(own(rawSite, "outline")), retained: sPoly(own(rawSite, "retained")), internal: [], context: [], image: null };
+    var site = { outline: sPoly(own(rawSite, "outline")), retained: sPoly(own(rawSite, "retained")), internal: [], context: [], image: null, setback: null, rules: null };
     var ri = own(rawSite, "internal");
     if (Array.isArray(ri)) for (var a1 = 0; a1 < ri.length && site.internal.length < 500; a1++) { var ln = sPoly(ri[a1]); if (ln.length > 1) site.internal.push(ln); }
     var rc = own(rawSite, "context");
@@ -1845,7 +1908,29 @@ function sanitizePlan(input, opts) {
       if (!isObj(rc[a2])) continue; var cp = sPoly(own(rc[a2], "points"));
       if (cp.length > 2) site.context.push({ kind: own(rc[a2], "kind") === "house" ? "house" : "parcel", points: cp });
     }
-    plan.site = site;   // image stays null here; the site-image task validates it
+    // site image: only a real png/jpeg/webp data URL, at most 4 MB of text; position and size in metres
+    var rim = own(rawSite, "image");
+    if (isObj(rim)) {
+      var isrc = own(rim, "src");
+      if (typeof isrc === "string" && isrc.length <= 4194304 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}$/.test(isrc)) {
+        site.image = { src: isrc, x: num(own(rim, "x"), -10000, 10000, 0), y: num(own(rim, "y"), -10000, 10000, 0),
+          w: num(own(rim, "w"), 1, 20000, 100), h: num(own(rim, "h"), 1, 20000, 100), opacity: num(own(rim, "opacity"), 0, 1, 0.6) };
+      } else report.notes.push("site image dropped");
+    }
+    // setbacks (metres) and TER / SER limits; street edges are indices of plot edges
+    var rsb = own(rawSite, "setback"), sb = { street: 5, neighbour: 3, streetEdges: [] };
+    if (isObj(rsb)) {
+      sb.street = num(own(rsb, "street"), 0, 200, 5); sb.neighbour = num(own(rsb, "neighbour"), 0, 200, 3);
+      var rse = own(rsb, "streetEdges"), seen = Object.create(null);
+      if (Array.isArray(rse)) for (var a3 = 0; a3 < rse.length && a3 < 2000; a3++) {
+        var ei = int(rse[a3], 0, 1999, NaN);
+        if (!isNaN(ei) && ei < site.outline.length && !seen[ei]) { seen[ei] = 1; sb.streetEdges.push(ei); }
+      }
+    }
+    site.setback = sb;
+    var rru = own(rawSite, "rules");
+    site.rules = { ter: isObj(rru) ? num(own(rru, "ter"), 0, 100, null) : null, ser: isObj(rru) ? num(own(rru, "ser"), 0, 1, null) : null };
+    plan.site = site;
   } else plan.site = templateSite();
   var dis = own(input, "dismissed");
   if (Array.isArray(dis)) {
