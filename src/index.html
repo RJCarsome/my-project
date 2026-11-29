@@ -1133,6 +1133,7 @@ function glInit(){
     const el=renderer.domElement, ptrs=new Map(); let drag=null, lastMid=0;
     const aim=e=>{ const r=el.getBoundingClientRect(); gl.ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},camera); };
     el.addEventListener("contextmenu",e=>e.preventDefault());
+    el.addEventListener("mousedown",e=>{ if(e.button===1) e.preventDefault(); }); // no middle-click autoscroll (Windows)
     el.addEventListener("pointerdown",e=>{
       gl.anim=null; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(e.button===1){ e.preventDefault(); if(e.timeStamp-lastMid<400){ lastMid=0; drag=null; glFitView(); return; } lastMid=e.timeStamp; }
@@ -1235,6 +1236,7 @@ function glFitAt(azDeg,elDeg){ // frame the bounds so they fill ~80% of the view
 function glBuild(){
   const g=gl, what=$("stackWhat").value, both=what==="sb", siteOnly=what==="s", site=siteOnly||both;
   const fH=plan.floorH||3.2, spread=+$("gap").value||0;
+  if(ui.hiProg&&!plan.items.some(i=>i.kind==="piece"&&i.level&&i.prog===ui.hiProg)) ui.hiProg=null; // its last room went: nothing left to highlight
   for(const o of [...g.group.children]){ g.group.remove(o); o.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); }); }
   if(g.grid){ g.scene.remove(g.grid); g.grid.geometry.dispose(); g.grid.material.dispose(); g.grid=null; }
   g.labels.forEach(l=>l.el.remove()); g.labels=[]; g.pickables=[];
@@ -1299,8 +1301,9 @@ function glBuild(){
 }
 function glLabels(){ // declutter: a label shows only when its room, as seen, covers at least 30% of the label's area, and does not overlap a bigger room's label; the selected room's label always shows
   const g=gl,c=g.camera; c.updateMatrixWorld();
-  const key=c.matrixWorld.elements.join()+c.near+","+g.w+","+g.h; if(key===g.lblKey) return; g.lblKey=key; // only when the view changed
-  const placed=[], s=ui.sb, v=new THREE.Vector3();
+  const key=c.matrixWorld.elements.join()+c.near+","+g.w+","+g.h+$("lg3").open; if(key===g.lblKey) return; g.lblKey=key; // only when the view changed
+  const st=$("stack").getBoundingClientRect(), s=ui.sb, v=new THREE.Vector3();
+  const placed=[".stackctl",".vcwrap","#lg3"].map(q=>{ const r=$("stack").querySelector(q).getBoundingClientRect(); return {x:r.left-st.left,y:r.top-st.top,w:r.width,h:r.height}; }); // labels stay clear of the panels
   for(const l of g.labels){
     if(!l.w){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight;}
     const b=l.b, top=s?Math.min(b.y1,s.y1):b.y1, sel=l.id===ui.sel;
@@ -1318,7 +1321,9 @@ function glLabels(){ // declutter: a label shows only when its room, as seen, co
 }
 function glCube(){ // turn the view cube with the camera (world Y up -> CSS y down)
   const S=new THREE.Matrix4().makeScale(1,-1,1), m=new THREE.Matrix4().extractRotation(gl.camera.matrixWorldInverse).premultiply(S).multiply(S);
-  const t=`matrix3d(${m.elements.map(v=>v.toFixed(4)).join(",")})`; if(t!==gl.cubeKey){ gl.cubeKey=t; $("vc").style.transform=t; }
+  const t=`matrix3d(${m.elements.map(v=>v.toFixed(4)).join(",")})`; if(t===gl.cubeKey) return; gl.cubeKey=t; $("vc").style.transform=t;
+  const o=gl.camera.position.clone().sub(gl.controls.target).normalize();
+  for(const b of $("vc").querySelectorAll("button")){ const [x,y,z]=b.dataset.d.split(" ").map(Number); b.tabIndex=x*o.x+y*o.y+z*o.z>0.05?0:-1; } // Tab reaches only the faces you can see
 }
 function glLoop(){
   const g=gl; if(!g||ui.view!=="stack"){ if(g){g.raf=0;g.run=false;} return; }
@@ -1757,7 +1762,7 @@ function openProject(id,p){
   p=p||readProj(id); if(!p){setStatus("That project could not be opened","dirty"); return false;}
   autoLink(p); plan=p; curId=id; pidx.current=id; pidxSave();
   hist.length=0; ui.sel=null; ui.views={}; ui.filter=""; $("search").value=""; drag=null; ui.dirty=false;
-  ui.level=homeLevel(p.levels); if(gl) gl.fitNext=true;
+  ui.level=homeLevel(p.levels); ui.hiProg=null; if(gl) gl.fitNext=true;
   setStatus(`Opened “${p.name}”`,"ok"); renderAll(); return true;
 }
 /** Create a new project from a plan object (e.g. an import) and open it. Returns the new project id, or null. */
@@ -1940,7 +1945,7 @@ function startTour(){
   for(const i of plan.items) TID[i.name]=i.id;
   for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=true;}
   setStatus("Tutorial: sample project, not saved");
-  setView("plan"); fitView("tg"); if(gl) gl.fitNext=true;
+  setView("plan"); fitView("tg"); ui.hiProg=null; if(gl) gl.fitNext=true;
   tourNeverOn=tourSeen();
   tourEl.hidden=false; document.body.classList.add("tour-open");
   window.addEventListener("keydown",tourKey,true);
@@ -1958,7 +1963,7 @@ function endTour(){
   for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=false;}
   statusEl.textContent=s.status[0]; statusEl.className=s.status[1];
   tourEl.hidden=true; document.body.classList.remove("tour-open");
-  setView(s.ui.view); if(gl) gl.fitNext=true;
+  setView(s.ui.view); ui.hiProg=null; if(gl) gl.fitNext=true;
   renderAll();
 }
 function tourGo(d){

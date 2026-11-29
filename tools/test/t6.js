@@ -60,6 +60,20 @@ async function run(file,scheme){
   await p.click('#lg3b [data-hp="G"]'); await p.waitForTimeout(200);
   ok(await S(()=>LIM.ui.hiProg==='G'&&LIM.gl.pickables.filter(m=>m.material.transparent&&m.material.opacity<0.5).length===24),'legend click dims the other programmes');
   await p.click('#lg3b [data-hp="G"]'); await p.waitForTimeout(200); ok(await S(()=>LIM.ui.hiProg===null),'second click clears the highlight');
+  // highlight never sticks: deleting the programme's last room or opening another project clears it
+  await p.click('#lg3b [data-hp="E"]'); await p.waitForTimeout(150);
+  await S(()=>{LIM.pushHist(); for(const i of LIM.items().filter(i=>i.prog==='E')) i.level=null; LIM.touched();}); await p.waitForTimeout(250);
+  ok(await S(()=>LIM.ui.hiProg===null&&LIM.gl.pickables.every(m=>!m.material.transparent)),'highlight clears when no room of that programme is left');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(250);
+  await p.click('#lg3b [data-hp="G"]'); await p.waitForTimeout(150);
+  await S(pl=>LIM.openAsNewProject(pl,"T6 other"),PLAN); await p.waitForTimeout(400);
+  ok(await S(()=>LIM.ui.hiProg===null),'opening another project clears the highlight');
+  if(await S(()=>LIM.ui.view)!=='stack'){ await p.click('#vStack'); await p.waitForTimeout(600); }
+  // labels keep clear of the panels, and Tab only reaches visible cube faces
+  await p.click('#vcHome'); await p.waitForTimeout(500);
+  ok(await S(()=>{const ps=['.stackctl','.vcwrap','#lg3'].map(q=>document.querySelector('#stack '+q).getBoundingClientRect());
+    return LIM.gl.labels.filter(l=>l.el.style.visibility==='visible').every(l=>{const a=l.el.getBoundingClientRect(); return ps.every(b=>!(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));});}),'no label under the toolbar, cube or legend');
+  ok(await S(()=>[...document.querySelectorAll('#vc button')].filter(b=>b.tabIndex===0).map(b=>b.textContent).sort().join())==='FRONT,RIGHT,TOP','Tab reaches only the visible cube faces');
   // section box: on, then drag the top face down from the front view
   await p.click('#sbBtn'); await p.waitForTimeout(200); ok(await S(()=>!!LIM.ui.sb&&LIM.gl.sb.visible&&LIM.gl.pickables.every(m=>m.material.clippingPlanes&&m.material.clippingPlanes.length===6)),'section box on: 6 clipping planes on every room');
   await p.click('#vc button[aria-label="front view"]',{force:true}); await p.waitForTimeout(500);
