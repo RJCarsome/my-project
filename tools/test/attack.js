@@ -29,6 +29,7 @@ const cases={
  name_huge:mk(p=>{p.items[1].name='W'.repeat(2e6);p.items[1].note='N'.repeat(5e6);}),
  many_items:mk(p=>{for(let k=0;k<20000;k++)p.items.push({id:'m'+k,kind:'piece',name:'P'+k,prog:'C',w:2,h:2,area:4,x:(k%200)*2.5,y:Math.floor(k/200)*2.5,level:'g',note:''});}),
  many_levels:mk(p=>{for(let k=0;k<500;k++)p.levels.push({id:'L'+k,name:'Lv'+k,kind:'floor'});p.items[1].floors=6;}),
+ progs_inject:mk(p=>{p.progs={Z1:{name:`<img src=x onerror="${X}">`,c:`red"><img src=x onerror="${X}">`},Z2:{name:`<svg onload="${X}">`,c:'#123456'},toString:{name:'t',c:'#123456'}};p.items[1].prog='Z2';p.items[0].prog='Z1';}),
  deep_nested:null, // built below
 };
 let deep='1'; for(let k=0;k<100000;k++) deep='['+deep+']'; 

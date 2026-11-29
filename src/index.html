@@ -52,6 +52,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .spacer{flex:1}
 .foot{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.35;padding:0 4px}
 .about h3{margin:0 0 6px}.about h4{font-family:var(--display);margin:14px 0 4px;font-size:1rem}.about p,.about li{font-size:.84rem;line-height:1.45;margin:0 0 6px}.about ul{margin:0;padding-left:18px}.about{max-height:68vh;overflow:auto;padding-right:4px}
+.about ol{margin:0 0 8px;padding-left:20px} #aiP{min-height:140px} #aiA{min-height:100px} #aiMsg{color:var(--warn)} #aiMsg:empty{display:none}
 dialog:has(.about){max-width:min(560px,92vw)}
 .main{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;gap:10px;min-height:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -245,6 +246,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
     <details class="menu right" id="fileMenu"><summary>File</summary><div class="menu-pop" id="fileMenuPop">
       <button id="exportBtn" title="Download your layout as a file you can send">Export layout file</button>
       <label class="mbtn"><span>Import layout file</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button id="aiBtn" title="Copy a prompt for your own AI, then bring its answer back as a new project">Make a project with your AI…</button>
       <button id="aboutBtn" title="What this tool is, how your data is handled, and who made the parts">About, credits &amp; privacy</button>
       <button id="resetBtn" class="danger" title="Go back to the Land in Motion template">Reset to the Land in Motion template</button>
     </div></details>
@@ -1757,10 +1759,17 @@ function writeProj(id,p){
   return pidxSave()&&ok;
 }
 function persist(){ return curId?writeProj(curId,plan):false; }
+// Programme codes a project carries in plan.progs (AI import) join PROG while that project is open; built-in codes are never replaced.
+let PROG_BASE=null;
+function useProgs(p){
+  PROG_BASE=PROG_BASE||new Set(Object.keys(PROG));
+  for(const k of Object.keys(PROG)) if(!PROG_BASE.has(k)) delete PROG[k];
+  for(const [k,v] of Object.entries(p.progs||{})) if(!PROG_BASE.has(k)) PROG[k]={name:v.name,c:v.c};
+}
 function openProject(id,p){
   if(ui.tour) return false;
   p=p||readProj(id); if(!p){setStatus("That project could not be opened","dirty"); return false;}
-  autoLink(p); plan=p; curId=id; pidx.current=id; pidxSave();
+  autoLink(p); plan=p; useProgs(p); curId=id; pidx.current=id; pidxSave();
   hist.length=0; ui.sel=null; ui.views={}; ui.filter=""; $("search").value=""; drag=null; ui.dirty=false;
   ui.level=homeLevel(p.levels); ui.hiProg=null; if(gl) gl.fitNext=true;
   setStatus(`Opened “${p.name}”`,"ok"); renderAll(); return true;
@@ -1867,20 +1876,149 @@ $("exportBtn").onclick=async()=>{
 };
 $("importFile").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f) return;
-  try{ if(f.size>5*1024*1024){ setStatus("That file is too big to be a plan (limit 5 MB)","dirty"); e.target.value=""; return; }
-    const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
-    const trimmed=sanitizePlan.report.notes.length>0;
-    if(ui.tour) throw 0;
-    if(!openAsNewProject(p,p.name)) throw 0;
-    ui.dirty=!STANDALONE; setStatus(trimmed?"Imported as a new project. Some parts of this file were too large and were left out.":"Imported as a new project",STANDALONE?"ok":"dirty");}
+  try{ if(f.size>5*1024*1024) setStatus("That file is too big to be a plan (limit 5 MB)","dirty");
+    else if(!importText(await f.text())) throw 0; }
   catch(_){setStatus("That file is not a plan export","dirty");}
   e.target.value="";
 });
+// The first {...} block of a text, parsed (an AI answer may wrap it in ```json fences or a sentence). Throws on bad JSON.
+function firstJSON(t){
+  const a=t.indexOf("{"); if(a<0) return null; let d=0,q=false,bs=false;
+  for(let i=a;i<t.length;i++){ const c=t[i];
+    if(q){ if(bs) bs=false; else if(c==="\\") bs=true; else if(c==='"') q=false; }
+    else if(c==='"') q=true; else if(c==="{") d++; else if(c==="}"&&!--d) return JSON.parse(t.slice(a,i+1)); }
+  return null;
+}
+// A layout export or an AI brief ("rtap-brief") becomes a new project. Returns false when the text is neither.
+function importText(t){
+  let o=null; try{o=firstJSON(String(t));}catch(e){}
+  if(!o||typeof o!=="object"||Array.isArray(o)||ui.tour) return false;
+  if(Array.isArray(o.spaces)){
+    const r=briefToPlan(o); if(!openAsNewProject(r.plan,r.plan.name)) return false;
+    ui.dirty=!STANDALONE; setStatus("New project made from your AI's answer",STANDALONE?"ok":"dirty"); briefSummary(r); return true;
+  }
+  const p=sanitizePlan(o); if(!p) return false;
+  const trimmed=sanitizePlan.report.notes.length>0;
+  if(!openAsNewProject(p,p.name)) return false;
+  ui.dirty=!STANDALONE; setStatus(trimmed?"Imported as a new project. Some parts of this file were too large and were left out.":"Imported as a new project",STANDALONE?"ok":"dirty"); return true;
+}
+// ---------- Make a project with your AI: the user copies this prompt into their own AI; this app never calls one ----------
+const AI_PROMPT=`You are helping an architect turn a design brief into a space programme for a browser tool called "Rebal's Test Architectural Programmer".
+
+Read the brief I paste after this prompt. Answer with ONE JSON object and nothing else: no words before or after it, no code fences, no comments.
+
+Use exactly this format:
+{
+  "format": "rtap-brief",
+  "version": 1,
+  "name": "Short project name",
+  "plot": { "area_m2": 2400, "ter": 1.8, "ser": 0.5, "street_setback_m": 5, "neighbour_setback_m": 3 },
+  "levels": [ { "name": "Basement 1", "below_ground": true }, { "name": "Ground", "below_ground": false } ],
+  "buildings": [ { "name": "Block A", "levels": ["Basement 1", "Ground"] } ],
+  "spaces": [
+    { "name": "Classroom", "programme": "Education", "area_m2": 60, "count": 8, "level": "Ground", "building": "Block A", "notes": "30 pupils" }
+  ],
+  "assumptions": [ "Each classroom holds 30 pupils." ]
+}
+
+Rules
+1. Areas are NET m² (usable floor area inside the walls). Write numbers as numbers (60), never as text ("60 m2").
+2. "area_m2" is the area of ONE space. For several identical rooms write one entry with "count" (8 classrooms of 60 m²: "area_m2": 60, "count": 8). Do not multiply.
+3. "programme" groups spaces by use and gives them a colour. Use one of these when it fits: Housing, Offices, Education, Health, Culture, Retail, Food and drink, Workshop, Sports, Parking, Technical, Toilets, Storage, Circulation, Landscape. Otherwise write a short new name of one to three words. Spell each programme the same way every time.
+4. Include the rooms a real building needs even if the brief does not list them: toilets, storage, plant and technical rooms, and a circulation allowance (corridors, stairs, lifts) as its own entries. Add parking if the brief implies cars.
+5. "levels" lists the floors from the lowest to the highest. Use "below_ground": true for basements. Each space's "level" must be one of these names. Leave "level" out if you are not sure.
+6. "buildings" is optional. Use it only when the brief has separate buildings or blocks. Each space's "building" must be one of these names.
+7. "plot" is optional, and so is every field in it. Only give numbers the brief states; never guess local rules. TER (floor area ratio) = total floor area / plot area. SER = largest ground footprint / plot area, as a decimal (0.4 for 40 %). Setbacks are in metres.
+8. Optional for each space: "shape" ("rect", "hollow", "L", "U" or "circle"), "floors" (1 to 6, for one space that spans several floors; "area_m2" is then its total over all of them) and "notes" (users, equipment, special needs; under 200 characters).
+9. Put every assumption you made in "assumptions" as short plain sentences: rooms you added, sizes you estimated, anything the brief did not say.
+10. Keep it under 2,000 spaces in total.
+
+Tiny example, for the brief "A small library on one floor with a 120 m² reading room and two 15 m² study rooms, on a 600 m² plot":
+{"format":"rtap-brief","version":1,"name":"Small library","plot":{"area_m2":600},"levels":[{"name":"Ground","below_ground":false}],"spaces":[{"name":"Reading room","programme":"Culture","area_m2":120,"count":1,"level":"Ground"},{"name":"Study room","programme":"Culture","area_m2":15,"count":2,"level":"Ground"},{"name":"Toilets","programme":"Toilets","area_m2":12,"count":1,"level":"Ground"},{"name":"Storage","programme":"Storage","area_m2":8,"count":1,"level":"Ground"},{"name":"Circulation","programme":"Circulation","area_m2":25,"count":1,"level":"Ground"}],"assumptions":["Added toilets, storage and circulation (about 15 %)."]}
+
+My brief:
+`;
+// Turns an AI brief into a plan object (openAsNewProject then runs it through sanitizePlan, which caps everything again).
+function briefToPlan(o){
+  const s=(v,m)=>typeof v==="string"?v.replace(/\s+/g," ").trim().slice(0,m):"";
+  const n=v=>{ const x=typeof v==="string"?parseFloat(v):v; return typeof x==="number"&&isFinite(x)?x:NaN; };
+  const list=(v,m)=>Array.isArray(v)?v.slice(0,m):[];
+  const levels=[{id:"site",name:"Site",kind:"site"}], lvBy=Object.create(null);
+  for(const l of list(o.levels,19)){
+    const nm=s(l&&typeof l==="object"?l.name:l,80); if(!nm||lvBy[nm.toLowerCase()]) continue;
+    const lv={id:"l"+levels.length,name:nm,kind:"floor"}; if(l.below_ground===true||l.below_ground==="true") lv.below=true;
+    levels.push(lv); lvBy[nm.toLowerCase()]=lv.id;
+  }
+  if(levels.length<2) levels.push({id:"l1",name:"Ground",kind:"floor"});
+  // programmes: a built-in one when the name matches, else a new code coloured from the built-in palette
+  const progs={}, pmap=Object.create(null), base=[...PROG_BASE], pal=[...new Set(base.map(k=>PROG[k].c))];
+  const progOf=v=>{ const nm=s(v,60)||"Other", k=nm.toLowerCase(); if(pmap[k]) return pmap[k];
+    let c=base.find(b=>{ const pn=PROG[b].name.toLowerCase(); return pn===k||pn.split(" / ").pop()===k; });
+    if(!c){ const j=Object.keys(progs).length; if(j>=40) return "L"; c="P"+(j+1); while(PROG_BASE.has(c)) c+="x"; progs[c]={name:nm,c:pal[j%pal.length]}; }
+    return pmap[k]=c; };
+  const pl=o.plot&&typeof o.plot==="object"?o.plot:{}, site=EMPTY_SITE(), items=[], rooms=[];
+  const pa=n(pl.area_m2), side=pa>0?r2(Math.sqrt(Math.min(pa,1e8))):0;
+  if(side){ site.outline=[[0,0],[side,0],[side,side],[0,side]];
+    items.push({kind:"label",name:"Approximate plot — replace with your real plot",x:0,y:-2,w:side,h:1,level:"site",note:""}); }
+  const ser=n(pl.ser);
+  site.rules={ter:n(pl.ter)>=0?n(pl.ter):null, ser:ser>=0?(ser>1?ser/100:ser):null};
+  if(n(pl.street_setback_m)>=0) site.setback.street=n(pl.street_setback_m);
+  if(n(pl.neighbour_setback_m)>=0) site.setback.neighbour=n(pl.neighbour_setback_m);
+  const rules=["ter","ser","street_setback_m","neighbour_setback_m"].some(k=>n(pl[k])>=0);
+  let want=0;
+  for(const sp of list(o.spaces,5000)){
+    if(!sp||typeof sp!=="object") continue;
+    const a=n(sp.area_m2), cnt=Math.max(1,Math.min(500,Math.round(n(sp.count))||1)), nm=s(sp.name,190)||"Space";
+    if(!(a>0)) continue; want+=cnt;
+    for(let k=1;k<=cnt&&rooms.length<5000;k++) rooms.push({kind:"piece",name:cnt>1?nm+" "+k:nm,prog:progOf(sp.programme),area:Math.min(a,1e6),
+      level:lvBy[s(sp.level,80).toLowerCase()]||null,note:s(sp.notes,2000),group:s(sp.building,200),shape:sp.shape,floors:sp.floors,x:0,y:0});
+  }
+  if(Array.isArray(o.spaces)&&o.spaces.length>5000) want=Math.max(want,o.spaces.length);
+  // each level: one block of rows per building (in its own frame) on the workbench beside the plot
+  const x0=side?side+10:0;
+  for(const lv of levels){ let y=0; const groups=new Map();
+    for(const r of rooms) if(r.level===lv.id){ if(!groups.has(r.group)) groups.set(r.group,[]); groups.get(r.group).push(r); }
+    for(const [b,g] of groups){
+      const width=Math.max(10,snap(Math.sqrt(g.reduce((t,r)=>t+r.area,0))*1.35)), pk=shelfPack(g.map(r=>[r.name,r.area,r]),x0+(b?1:0),y+(b?2.5:0),width);
+      for(const q of pk.out) Object.assign(q.r[2],{x:q.x,y:q.y,w:q.w,h:q.h});
+      if(b) items.push({kind:"frame",name:b,prog:g[0].prog,x:x0,y,w:width+2,h:pk.bottom-y+1,level:lv.id,note:""});
+      y=pk.bottom+6; } }
+  return {plan:{version:1,name:s(o.name,80)||"Project from my AI",levels,items:items.concat(rooms),site,progs}, want, approx:!!side, rules,
+    notes:list(o.assumptions,50).map(a=>s(a,300)).filter(Boolean)};
+}
+function briefSummary(r){
+  const ps=plan.items.filter(i=>i.kind==="piece"), tray=ps.filter(i=>!i.level).length, nl=plan.levels.filter(l=>l.kind!=="site").length;
+  openDlg(`<div class="about"><h3>Your project is ready</h3>
+  <p>Imported ${fmt(ps.length)} spaces on ${nl} level${nl===1?"":"s"}.${tray?` ${tray} ${tray===1?"is":"are"} waiting in the tray because no level was given.`:""}${ps.length<r.want?` Only the first ${fmt(ps.length)} of ${fmt(r.want)} were kept.`:""}</p>
+  ${r.approx?`<p>The plot is an approximate square of the right area. Replace it with your real plot on the Site level.</p>`:""}
+  ${r.rules?`<p>TER, SER and setbacks came from your AI. Check local regulations.</p>`:""}
+  ${r.notes.length?`<h4>Assumptions your AI made</h4><ul>${r.notes.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}</div>
+  <div class="btns"><button id="dNo" class="primary">Start</button></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
+}
+$("aiBtn").onclick=()=>{ $("fileMenu").open=false;
+  openDlg(`<div class="about"><h3>Make a project with your AI</h3>
+  <ol><li>Copy this prompt.</li><li>Paste it into your own AI chat, together with your brief.</li><li>Save the AI's answer as a .json file, or paste it below, and press Import.</li></ol>
+  <textarea id="aiP" readonly aria-label="Prompt for your AI"></textarea>
+  <div class="btns"><button id="aiCopy">Copy prompt</button></div>
+  <label>The AI's answer<textarea id="aiA" placeholder="Paste the AI's answer here"></textarea></label>
+  <p id="aiMsg" role="status"></p>
+  <p>This tool never contacts an AI: you use your own, and only the answer you bring back is read, here in your browser.</p></div>
+  <div class="btns"><label class="mbtn"><span>Open a .json file</span><input id="aiFile" type="file" accept=".json,.txt,application/json,text/plain" hidden></label><button id="dNo">Cancel</button><button id="aiGo" class="primary">Import</button></div>`,()=>{
+    $("aiP").value=AI_PROMPT; $("dNo").onclick=()=>dlg.close();
+    $("aiCopy").onclick=async()=>{ try{await navigator.clipboard.writeText(AI_PROMPT); $("aiCopy").textContent="Copied";}
+      catch(e){ $("aiP").focus(); $("aiP").select(); $("aiMsg").textContent="The prompt is selected: press Ctrl+C (Cmd+C on a Mac) to copy it."; } };
+    const go=t=>{ if(t.length>5*1024*1024) $("aiMsg").textContent="That answer is too big (limit 5 MB).";
+      else if(!importText(t)) $("aiMsg").textContent="That is not an answer in the prompt's format. Check that you copied all of it, from the first { to the last }.";
+      else if($("aiGo")) dlg.close(); }; // a layout export opens no summary
+    $("aiGo").onclick=()=>go($("aiA").value);
+    $("aiFile").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; if(f.size>5*1024*1024) $("aiMsg").textContent="That file is too big (limit 5 MB)."; else go(await f.text()); };
+  });
+};
 
 // ---------- guided tutorial (runs on a throwaway sample project; the real one is stashed and restored) ----------
 const tourEl=$("tour"), tourDim=tourEl.querySelector(".tour-dim"), tourHole=tourEl.querySelector(".tour-hole"),
   tourArrow=tourEl.querySelector(".tour-arrow"), tourPath=tourArrow.querySelector(".tour-line"), tourCard=tourEl.querySelector(".tour-card");
-const TOUR_LOCK=["aboutBtn","saveBtn","exportBtn","resetBtn","importFile","syncBtn","tSite","pdfBtn"];
+const TOUR_LOCK=["aboutBtn","saveBtn","exportBtn","resetBtn","importFile","aiBtn","syncBtn","tSite","pdfBtn"];
 let tourSaved=null, tourIdx=0, tourRaf=0, tourAutoT=0, tourDone=false, tourKeyKey="", tourNeverOn=false, tourBase=0;
 const TID={};
 const sf=(fn,d)=>{try{return fn();}catch(e){return d;}};
@@ -2246,6 +2384,14 @@ function sanitizePlan(input, opts) {
   else if (progSrc) Object.keys(progSrc).forEach(function (k) { if (ID_RE.test(k)) progCodes[k] = 1; });
   else "A B C D E F1 F2 F3 G W R L".split(" ").forEach(function (k) { progCodes[k] = 1; });
   var progDefault = hasOwn.call(progCodes, "L") ? "L" : Object.keys(progCodes)[0] || "L";
+  // programmes a project made for itself (AI import): {code:{name,c}}, at most 40; c must be a plain #rrggbb colour
+  var progs = {}, np = 0, rp = own(input, "progs");
+  if (isObj(rp)) Object.keys(rp).forEach(function (pk) {
+    var pe = rp[pk]; if (np >= 40 || !idOf(pk) || pk in Object.prototype || !isObj(pe)) return;
+    var pc = own(pe, "c"), pn = str(own(pe, "name"), 80, false, "").trim();
+    if (!pn || typeof pc !== "string" || !/^#[0-9a-fA-F]{6}$/.test(pc)) return;
+    progs[pk] = { name: pn, c: pc }; progCodes[pk] = 1; np++;
+  });
 
   // ---- top level ----------------------------------------------------------
   if (!isObj(input)) return null;
@@ -2335,6 +2481,7 @@ function sanitizePlan(input, opts) {
     levels: levels, items: items
   };
   var fh = num(own(input, "floorH"), 2, 10, NaN); if (!isNaN(fh)) plan.floorH = fh;
+  if (np) plan.progs = progs;
   // project name and plot data. A plan with no "site" key was made before projects existed, i.e. with the Land in Motion plot.
   var rawSite = own(input, "site");
   var nm = str(own(input, "name"), 80, false, "").trim();
@@ -2411,7 +2558,7 @@ async function init(){
   if(p){ plan=p; curId=id; pidx.current=id; pidxSave(); setStatus(msg||`Opened “${p.name}”`,dirty?"dirty":""); if(dirty) ui.dirty=true; if(msg==="Your layout from this browser"&&dirty) setStatus("Unsaved changes from this browser","dirty"); }
   else { plan=seed(); plan.updatedAt=0; curId=newPid(); writeProj(curId,plan); pidx.current=curId; pidxSave(); setStatus("Starting from the Land in Motion template"); }
   plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
-  autoLink(plan);
+  useProgs(plan); autoLink(plan);
   if(!levelOf(ui.level)) ui.level=homeLevel(plan.levels);
   ui.views={}; schedule();
 }
