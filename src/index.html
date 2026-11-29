@@ -287,6 +287,7 @@ const SITE={get outline(){return plan.site.outline;},get retained(){return plan.
 const ptIn=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
 const ptsAttr=p=>p.map(q=>q.join(",")).join(" ");
 function siteExtent(){const o=SITE.outline; if(!o.length) return null; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const [x,y] of o){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);} return {x0,y0,x1,y1};}
+function siteArea(){const o=SITE.outline; if(o.length<3) return 0; let a=0; for(let i=0,j=o.length-1;i<o.length;j=i++) a+=(o[j][0]+o[i][0])*(o[j][1]-o[i][1]); return Math.abs(a)/2;}
 function withSite(b){const e=siteExtent(); if(!e) return b; const x0=Math.min(b.x,e.x0),y0=Math.min(b.y,e.y0),x1=Math.max(b.x+b.w,e.x1),y1=Math.max(b.y+b.h,e.y1); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; return b;}
 function siteBackdrop(ppm){
   let s=`<g pointer-events="none">`;
@@ -793,7 +794,7 @@ function openSync(){
     <td data-l="Status"><span class="chip ${r.status}">${esc(r.statusText)}</span></td><td data-l="">${btns}</td></tr>`;}).join("");
   openDlg(`<div class="syncp"><h3>Site ↔ Buildings</h3>
   <p class="empty">Synced means the buildings you draw on the floors sit on the same plot as the land uses on the Site level, so moving a footprint moves its buildings, and the footprint size can be checked against the rooms inside.</p>
-  <p class="sline">Land uses inside the plot: <b>${fmt(pf)} / 12,330 m²</b></p>
+  <p class="sline">Land uses inside the plot: <b>${fmt(pf)}${siteArea()?" / "+fmt(siteArea()):""} m²</b></p>
   <div class="swrap"><table><thead><tr><th>Land use</th><th>On the site</th><th>Buildings</th><th>Ground footprint</th><th>Rooms placed</th><th>Status</th><th></th></tr></thead><tbody>${body||`<tr><td colspan="7">No footprints yet.</td></tr>`}</tbody></table></div>
   <div class="btns"><button id="syAll">Place all buildings</button><button id="dNo" class="primary">Close</button></div></div>`,()=>{
     $("dNo").onclick=()=>dlg.close();
@@ -1070,7 +1071,7 @@ function renderTotals(){
   const tray=plan.items.filter(i=>i.kind==="piece"&&!i.level).length;
   let s=`<div class="trow"><strong class="n">${esc(levelOf(lv)?.name||"")} level</strong><span class="a">${fmt(total)} m²</span></div>`;
   for(const k of Object.keys(PROG)) if(sums[k]) s+=`<div class="trow"><span class="sw" style="background:${PROG[k].c}"></span><span class="n">${esc(PROG[k].name)}</span><span class="a">${fmt(sums[k])}</span></div>`;
-  if(levelOf(lv)?.kind==="site"){const pf=plotFill(lv); s+=`<div class="trow${Math.abs(pf.sum-12330)<1?" okline":""}"><span class="n">Inside the plot: ${fmt(pf.sum)} / 12,330 m²</span></div>`;}
+  if(levelOf(lv)?.kind==="site"){const pf=plotFill(lv); s+=`<div class="trow${siteArea()&&Math.abs(pf.sum-siteArea())<1?" okline":""}"><span class="n">Inside the plot: ${fmt(pf.sum)}${siteArea()?" / "+fmt(siteArea()):""} m²</span></div>`;}
   s+=`<div class="trow ${bad?"warnline":"okline"}">${bad?bad+" pieces overlap (red outline)":"No overlaps on this level"}</div>`;
   if(tray) s+=`<div class="trow warnline">${tray} in tray, not placed</div>`;
   $("totals").innerHTML=s;
@@ -1648,7 +1649,7 @@ window.LIM=Object.freeze({
   hooks:HOOKS, levels:()=>plan.levels, items:()=>plan.items,
   byId, levelOf, geom, outline, net, FL, fpArea, spanLevels, levelBounds, overlaps, frameFill, plotFill, inside, ptIn, rescale, rotate,
   esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
-  printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
+  siteArea, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
   linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
   closeDlg:()=>dlg.close(), openAsNewProject, version:"6",
   /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */

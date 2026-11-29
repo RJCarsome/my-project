@@ -22,6 +22,7 @@ async function run(file){
   ok(await S(()=>LIM.plan.name)==="Blank test" && await S(()=>LIM.SITE.outline.length)===0,'blank project open, empty site');
   await p.click('[data-lv="site"]'); await p.waitForTimeout(400);
   ok(await S(()=>!document.getElementById('siteEmpty').hidden && /No plot yet/.test(document.getElementById('siteEmpty').textContent)),'empty-state hint shown on Site level');
+  ok(!(await S(()=>document.body.innerText)).includes('12,330'),'blank project shows no 12,330');
   // rename via header
   await p.click('#projName'); await p.fill('#rnName','Renamed one'); await p.click('#rnF .primary'); await p.waitForTimeout(300);
   ok(await S(()=>document.getElementById('projName').textContent)==="Renamed one" && await S(()=>LIM.plan.name)==="Renamed one",'rename from header');
@@ -42,6 +43,8 @@ async function run(file){
   ok(await S(()=>LIM.plan.name)==="Land in Motion" && await S(()=>LIM.SITE.outline.length)>20,'switched to the template, plot present');
   await p.click('[data-lv="site"]'); await p.waitForTimeout(500);
   ok(await S(()=>document.getElementById('siteEmpty').hidden),'no empty hint on template');
+  ok(await S(()=>Math.abs(LIM.siteArea()-12330)<40),'template plot area is about 12,330 m2');
+  ok((await S(()=>document.body.innerText)).includes('12,3'),'template shows its plot area');
   ok(await p.evaluate(()=>document.querySelector('#plan polygon[stroke-dasharray]')!==null),'plot outline drawn');
   await p.screenshot({path:ROOT+'/build/shots/t1-template.png'});
   // duplicate + delete

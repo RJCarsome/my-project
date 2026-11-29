@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 const L=window.LIM; if(!L) return;
-const PLOT_M2=12330;
+const plotM2=()=>(L.siteArea?L.siteArea():0); // area of the current project's plot (0 = no plot yet)
 const PW=420, PH=297;               // design space = A3 landscape in mm; other papers scale by k
 const MX=15, CT=25, CB=278;         // margin, content top, content bottom (design mm)
 const PAPERS={A3:{name:"A3 landscape",w:420},A4:{name:"A4 landscape",w:297},A1:{name:"A1 landscape",w:841}};
@@ -74,7 +74,7 @@ function facts(){
   const tray=pieces.filter(p=>!p.level);
   const fits=frames.map(f=>{const sum=L.frameFill(f).sum; const d=sum-f.area; return {f,sum,pct:f.area>0?sum/f.area*100:0,st:Math.abs(d)<=0.1?"full":(d<0?"under":"over")};});
   const outside=site?pieces.filter(p=>p.level===site.id&&!L.ptIn(p.x+p.w/2,p.y+p.h/2,L.SITE.outline)):[];
-  return {siteIds,rooms:pieces.filter(p=>!siteIds.has(p.level)),landUses:pieces.filter(p=>siteIds.has(p.level)),items,lvls,site,floors,pieces,frames,onFloors,progArea,landIn,footprint,coverage:footprint/PLOT_M2*100,homes:homeKeys.size,residents,over,overN,tray,fits,outside,
+  return {siteIds,rooms:pieces.filter(p=>!siteIds.has(p.level)),landUses:pieces.filter(p=>siteIds.has(p.level)),items,lvls,site,floors,pieces,frames,onFloors,progArea,landIn,footprint,coverage:plotM2()?footprint/plotM2()*100:0,homes:homeKeys.size,residents,over,overN,tray,fits,outside,
     notFull:fits.filter(x=>x.st!=="full")};
 }
 function rectGap(p,q){
@@ -252,9 +252,10 @@ async function build(opt,progress){
     y=D.para(M.subtitle||"",MX,y+4,140,{size:16,color:D.muted,maxLines:3});
     if(M.desc) D.para(M.desc,MX,Math.max(y+8,120),140,{size:10,color:D.ink,maxLines:7});
     // key figures
-    const figs=[[fmt(PLOT_M2)+" m²","Plot area"],[fmt(F.landIn.sum)+" m²","Land uses placed in the plot"],[fmt(F.progArea)+" m²","Total programme floor area"],
-      [fmt(F.coverage)+" %","Site coverage (ground footprint)"],[String(F.onFloors.length),"Rooms in the buildings"]];
-    const cw=(PW-2*MX-4*5)/5; figs.forEach((f,i)=>{ const x=MX+i*(cw+5), fy=186;
+    const hasPlot=plotM2()>0;
+    const figs=[hasPlot&&[fmt(plotM2())+" m²","Plot area"],hasPlot&&[fmt(F.landIn.sum)+" m²","Land uses placed in the plot"],[fmt(F.progArea)+" m²","Total programme floor area"],
+      hasPlot&&[fmt(F.coverage)+" %","Site coverage (ground footprint)"],[String(F.onFloors.length),"Rooms in the buildings"]].filter(Boolean);
+    const cw=(PW-2*MX-(figs.length-1)*5)/figs.length; figs.forEach((f,i)=>{ const x=MX+i*(cw+5), fy=186;
       D.rect(x,fy,cw,34,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2,r:2}); D.rect(x,fy+4,1.2,26,{fill:D.accent,stroke:D.accent,lw:0.01});
       D.text(D.fit(f[0],cw-8,22,true),x+6,fy+16,{size:22,bold:true,color:D.accent}); D.para(f[1],x+6,fy+23,cw-9,{size:8.5,color:D.muted,maxLines:2}); });
     // metadata
@@ -268,12 +269,13 @@ async function build(opt,progress){
     newPage("Project summary");
     D.text("Project summary",MX,34,{size:20,bold:true});
     const done=F.fits.filter(f=>f.st==="full").length;
-    const cards=[[fmt(PLOT_M2)+" m²","Plot area"],[fmt(F.landIn.sum)+" m²","Land uses placed inside the plot ("+F.landIn.n+" pieces)"],
-      [fmt(F.progArea)+" m²","Total programme floor area"],[fmt(F.footprint)+" m²","Built ground footprint ("+fmt(F.coverage)+" % site coverage)"],
+    const hasPlot=plotM2()>0;
+    const cards=[hasPlot&&[fmt(plotM2())+" m²","Plot area"],hasPlot&&[fmt(F.landIn.sum)+" m²","Land uses placed inside the plot ("+F.landIn.n+" pieces)"],
+      [fmt(F.progArea)+" m²","Total programme floor area"],[fmt(F.footprint)+" m²","Built ground footprint"+(hasPlot?" ("+fmt(F.coverage)+" % site coverage)":"")],
       [String(F.onFloors.length),"Rooms in the buildings"],
       F.homes?[F.homes+(F.residents?" / "+F.residents:""),F.residents?"Homes / residents":"Homes"]:["-","Homes (none found)"],
       [String(F.floors.length),"Floor levels"],[String(F.overN),"Rooms overlapping"],[String(F.tray.length),"Rooms still in the tray"],
-      [done+" of "+F.frames.length,"Frames filled exactly"]];
+      [done+" of "+F.frames.length,"Frames filled exactly"]].filter(Boolean);
     const cw=(PW-2*MX-4*5)/5, chh=32;
     cards.forEach((c,i)=>{ const x=MX+(i%5)*(cw+5), y=42+Math.floor(i/5)*(chh+5);
       D.rect(x,y,cw,chh,{fill:mix(D.gridc,WHITE,.5),stroke:D.lineC,lw:0.2,r:2});
@@ -375,12 +377,12 @@ async function build(opt,progress){
     if(F.landUses.length){
       newPage("Land use budget");
       D.text("Land use budget",MX,34,{size:20,bold:true});
-      const lc=[{h:"Land use",w:130},{h:"Programme",w:100},{h:"Area m\u00b2",w:30,align:"r"},{h:"Inside plot",w:34,pad:4},{h:"% of "+fmt(PLOT_M2)+" m\u00b2",w:36,align:"r"},{h:"Note",w:60}];
+      const lc=[{h:"Land use",w:130},{h:"Programme",w:100},{h:"Area m\u00b2",w:30,align:"r"},{h:"Inside plot",w:34,pad:4},{h:plotM2()?"% of "+fmt(plotM2())+" m\u00b2":"",w:36,align:"r"},{h:"Note",w:60}];
       const lr=[]; let tot=0, totIn=0;
       for(const p of F.landUses){ const ins=L.ptIn(p.x+p.w/2,p.y+p.h/2,L.SITE.outline); tot+=p.area; if(ins) totIn+=p.area;
-        lr.push({cells:[p.name,(L.PROG[p.prog]||{name:p.prog}).name,fmt(p.area),ins?"Yes":"No",(p.area/PLOT_M2*100).toFixed(1)+" %",p.note||""]}); }
-      lr.push({t:"sub",cells:["Inside the plot","",fmt(totIn),"",(totIn/PLOT_M2*100).toFixed(1)+" %",""]});
-      lr.push({t:"total",cells:["All land uses",""+"",fmt(tot),"",(tot/PLOT_M2*100).toFixed(1)+" %",F.landUses.length+" items"]});
+        lr.push({cells:[p.name,(L.PROG[p.prog]||{name:p.prog}).name,fmt(p.area),ins?"Yes":"No",(plotM2()?(p.area/plotM2()*100).toFixed(1)+" %":""),p.note||""]}); }
+      lr.push({t:"sub",cells:["Inside the plot","",fmt(totIn),"",(plotM2()?(totIn/plotM2()*100).toFixed(1)+" %":""),""]});
+      lr.push({t:"total",cells:["All land uses",""+"",fmt(tot),"",(plotM2()?(tot/plotM2()*100).toFixed(1)+" %":""),F.landUses.length+" items"]});
       table(lc,lr,{section:"Land use budget",y:40});
     }
     newPage("Area schedule");
