@@ -1,4 +1,4 @@
-<title>Land in Motion Puzzle</title>
+<title>Rebal's Test Architectural Programmer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -153,6 +153,17 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
   .panel.lib .list{max-height:300px}
 }
 
+.pname{background:transparent;border:1px dashed var(--line);border-radius:8px;padding:2px 9px;font-weight:600;color:var(--accent);max-width:min(60vw,320px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.pname:hover{border-color:var(--accent)}
+.pcur{padding:2px 4px 6px;font-weight:600;border-bottom:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty-site{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(80%,360px);text-align:center;padding:12px 16px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;color:var(--muted);pointer-events:none}
+.plist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:8px 0}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.prow.cur{border-color:var(--accent)}
+.prow .pn{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.prow .pd{color:var(--muted);font-size:.8rem}
+.prow .pb{display:flex;gap:4px;flex-wrap:wrap}
+body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5}
 .menu{position:relative}
 .menu>summary{list-style:none;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap;user-select:none}
 .menu>summary::-webkit-details-marker{display:none}
@@ -170,12 +181,18 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
 
 <div class="app">
   <header>
-    <h1>Land in Motion Puzzle</h1>
-    <span class="sub">Seven programmes, every room at true m², fitted into frames across levels</span>
+    <h1>Rebal's Test Architectural Programmer</h1>
+    <button id="projName" class="pname" title="Rename this project"></button>
+    <span class="sub">Every room at true m², fitted into frames across levels</span>
     <span class="status" id="status">Loading…</span>
   </header>
 
   <div class="bar">
+    <details class="menu" id="projMenu"><summary>Projects</summary><div class="menu-pop" role="group" aria-label="Projects">
+      <div class="pcur" id="projCur"></div>
+      <button id="projNew" title="Start a new project">New project…</button>
+      <button id="projOpen" title="Open, copy, rename or delete your projects">Open or manage projects…</button>
+    </div></details>
     <div class="seg" id="levelTabs" role="tablist" aria-label="Levels"></div>
     <button id="addLevel" title="Add a level">+ Level</button>
     <div class="seg" aria-label="View">
@@ -198,7 +215,7 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
       <button id="exportBtn" title="Download your layout as a file you can send">Export layout file</button>
       <label class="mbtn"><span>Import layout file</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
       <button id="aboutBtn" title="What this tool is, how your data is handled, and who made the parts">About, credits &amp; privacy</button>
-      <button id="resetBtn" class="danger" title="Go back to the starting layout">Reset to the A1 programme</button>
+      <button id="resetBtn" class="danger" title="Go back to the Land in Motion template">Reset to the Land in Motion template</button>
     </div></details>
     <button id="saveBtn" class="primary">Save</button>
   </div>
@@ -213,6 +230,7 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
     <section class="stagewrap" id="stagewrap">
       <svg id="plan" aria-label="Plan canvas"></svg>
       <div class="hint" id="hint">Drag pieces into the dashed frames. Corner handle reshapes, Shape (right) makes hollow, L, U or round pieces; area always stays fixed. R rotates.</div>
+      <div class="empty-site" id="siteEmpty" hidden>No plot yet. Add a site image or draw the plot (Site tools).</div>
       <div class="legend" id="scaleLegend"></div>
       <div class="tip" id="tip" hidden></div>
       <div class="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
@@ -261,18 +279,26 @@ const PROG = {
   R:{name:"Routes + services",c:"#cdd0c8"}, L:{name:"Landscape + reserve",c:"#dfe7d2"}
 };
 const LINKS = [["G","D"],["G","F1"],["D","F1"],["F3","E"],["C","A"],["E","A"],["W","F1"]];
-const SITE = {"outline":[[5.01,3.33],[6.19,0.93],[8.09,0.0],[43.15,0.93],[78.93,2.86],[114.7,4.04],[137.39,5.22],[140.36,7.26],[141.89,9.77],[141.68,30.52],[141.89,54.38],[141.89,77.03],[140.71,78.93],[137.96,80.0],[135.6,83.22],[133.81,88.37],[131.41,89.8],[102.79,91.09],[67.01,91.59],[31.23,92.31],[7.37,92.77],[3.33,91.95],[0.47,89.55],[0.0,85.37],[1.43,66.3],[2.61,42.43],[3.22,24.54],[4.4,9.05]],"retained":[[116.49,52.45],[124.01,52.81],[123.79,62.36],[116.28,61.9]],"internal":[[[16.31,3.08],[13.35,44.83],[10.13,79.43],[13.35,85.37],[18.1,87.15],[43.15,85.37],[67.01,84.18],[72.99,81.79],[75.13,77.03],[76.06,45.44],[77.49,4.29]],[[16.31,3.08],[46.73,2.15],[77.49,4.29]],[[46.73,2.15],[43.4,44.83],[40.18,85.97]],[[13.09,44.83],[43.15,44.83],[76.06,45.44]],[[77.49,4.29],[90.88,6.08],[102.79,7.87],[112.91,12.63],[115.92,14.06],[117.71,7.26],[133.81,10.84],[134.38,9.05],[138.57,10.23]],[[90.88,6.08],[89.66,46.98],[88.48,77.03],[90.88,81.22],[94.45,83.0],[114.7,82.4],[131.41,80.86]],[[89.66,46.98],[137.39,46.98]],[[138.57,10.23],[136.42,68.69],[132.02,69.27],[131.41,82.4],[108.76,88.37],[78.93,87.76],[10.95,93.95],[-1.57,90.16]],[[75.6,54.02],[84.65,53.52],[87.05,61.54],[75.6,63.18]],[[3.79,61.9],[11.56,61.29]]],"context":[{"kind":"parcel","points":[[-70.73,-67.87],[-22.43,-66.8],[-24.22,-30.3],[-40.32,-27.44],[-65.37,-26.73],[-68.94,-43.9]]},{"kind":"parcel","points":[[-24.22,-60.71],[54.49,-56.06],[131.41,-52.49],[140.36,-49.98],[141.43,-12.41],[136.78,-3.47],[131.41,1.9],[88.48,-1.68],[6.19,-2.4],[6.91,-26.73],[-24.22,-30.3]]},{"kind":"parcel","points":[[-68.94,-43.9],[-38.53,-27.44],[-40.32,-12.41],[-32.45,14.42],[-68.94,18.0]]},{"kind":"parcel","points":[[-38.53,-26.73],[6.91,-27.44],[5.47,-1.68],[2.61,15.49],[-30.3,16.21],[-40.32,-12.41]]},{"kind":"parcel","points":[[-69.66,18.0],[-11.7,16.92],[-11.7,46.62],[-0.25,49.12],[-1.68,59.14],[-71.81,69.16]]},{"kind":"parcel","points":[[-13.49,18.0],[2.61,16.21],[0.82,46.62],[-13.49,47.69]]},{"kind":"parcel","points":[[-71.81,72.74],[-1.68,59.14],[-0.25,63.43],[-12.41,93.13],[-30.3,150.37],[-49.27,150.73],[-61.79,150.37],[-72.52,120.68]]},{"kind":"parcel","points":[[-18.85,97.78],[31.23,95.99],[47.33,134.27],[-18.85,142.14]]},{"kind":"parcel","points":[[33.02,101.36],[70.59,99.21],[76.67,102.07],[77.74,128.91],[47.33,133.56]]},{"kind":"parcel","points":[[90.98,99.21],[134.99,95.99],[139.28,103.86],[138.57,127.12],[116.38,133.56],[93.84,130.7]]},{"kind":"parcel","points":[[130.7,-51.77],[141.43,-52.49],[141.43,-41.04],[130.7,-41.04]]},{"kind":"parcel","points":[[127.83,0.11],[138.57,-5.97],[146.44,-2.4],[142.86,10.84],[136.78,5.47]]},{"kind":"house","points":[[-68.23,-13.13],[-62.5,-13.13],[-61.07,-9.55],[-64.65,-8.84],[-64.65,-4.19],[-68.23,-4.19]]},{"kind":"house","points":[[-66.44,2.25],[-58.93,2.25],[-57.85,14.06],[-65.37,14.78]]},{"kind":"house","points":[[-29.59,18.71],[-23.86,19.43],[-24.22,22.65],[-29.95,21.93]]},{"kind":"house","points":[[-10.63,4.4],[-3.47,4.4],[-2.04,15.85],[-9.55,16.57]]},{"kind":"house","points":[[1.18,14.06],[5.12,14.06],[5.12,19.79],[1.18,19.79]]},{"kind":"house","points":[[-4.19,22.65],[-0.25,22.65],[-0.25,25.87],[-4.19,25.87]]},{"kind":"house","points":[[-3.47,28.37],[-0.25,28.37],[-0.25,32.31],[-3.47,32.31]]},{"kind":"house","points":[[135.35,-51.77],[141.43,-51.77],[141.07,-43.54],[136.78,-42.83],[136.42,-48.19],[135.35,-48.19]]},{"kind":"house","points":[[131.41,-7.41],[138.92,-4.54],[134.63,-0.25],[131.41,3.69],[127.12,2.97]]},{"kind":"house","points":[[18.71,110.3],[24.08,110.3],[25.51,113.52],[30.52,113.88],[30.52,120.68],[23.72,121.75],[19.07,121.39]]},{"kind":"house","points":[[105.65,108.51],[109.23,108.51],[110.66,112.09],[112.81,112.09],[112.81,118.17],[109.94,119.25],[109.23,122.82],[106.72,122.11],[106.72,114.6],[104.58,113.88]]},{"kind":"house","points":[[-57.14,145.36],[-51.77,145.36],[-51.77,149.3],[-57.14,149.3]]}]};
+const SITE_LIM = {"image":null,"outline":[[5.01,3.33],[6.19,0.93],[8.09,0.0],[43.15,0.93],[78.93,2.86],[114.7,4.04],[137.39,5.22],[140.36,7.26],[141.89,9.77],[141.68,30.52],[141.89,54.38],[141.89,77.03],[140.71,78.93],[137.96,80.0],[135.6,83.22],[133.81,88.37],[131.41,89.8],[102.79,91.09],[67.01,91.59],[31.23,92.31],[7.37,92.77],[3.33,91.95],[0.47,89.55],[0.0,85.37],[1.43,66.3],[2.61,42.43],[3.22,24.54],[4.4,9.05]],"retained":[[116.49,52.45],[124.01,52.81],[123.79,62.36],[116.28,61.9]],"internal":[[[16.31,3.08],[13.35,44.83],[10.13,79.43],[13.35,85.37],[18.1,87.15],[43.15,85.37],[67.01,84.18],[72.99,81.79],[75.13,77.03],[76.06,45.44],[77.49,4.29]],[[16.31,3.08],[46.73,2.15],[77.49,4.29]],[[46.73,2.15],[43.4,44.83],[40.18,85.97]],[[13.09,44.83],[43.15,44.83],[76.06,45.44]],[[77.49,4.29],[90.88,6.08],[102.79,7.87],[112.91,12.63],[115.92,14.06],[117.71,7.26],[133.81,10.84],[134.38,9.05],[138.57,10.23]],[[90.88,6.08],[89.66,46.98],[88.48,77.03],[90.88,81.22],[94.45,83.0],[114.7,82.4],[131.41,80.86]],[[89.66,46.98],[137.39,46.98]],[[138.57,10.23],[136.42,68.69],[132.02,69.27],[131.41,82.4],[108.76,88.37],[78.93,87.76],[10.95,93.95],[-1.57,90.16]],[[75.6,54.02],[84.65,53.52],[87.05,61.54],[75.6,63.18]],[[3.79,61.9],[11.56,61.29]]],"context":[{"kind":"parcel","points":[[-70.73,-67.87],[-22.43,-66.8],[-24.22,-30.3],[-40.32,-27.44],[-65.37,-26.73],[-68.94,-43.9]]},{"kind":"parcel","points":[[-24.22,-60.71],[54.49,-56.06],[131.41,-52.49],[140.36,-49.98],[141.43,-12.41],[136.78,-3.47],[131.41,1.9],[88.48,-1.68],[6.19,-2.4],[6.91,-26.73],[-24.22,-30.3]]},{"kind":"parcel","points":[[-68.94,-43.9],[-38.53,-27.44],[-40.32,-12.41],[-32.45,14.42],[-68.94,18.0]]},{"kind":"parcel","points":[[-38.53,-26.73],[6.91,-27.44],[5.47,-1.68],[2.61,15.49],[-30.3,16.21],[-40.32,-12.41]]},{"kind":"parcel","points":[[-69.66,18.0],[-11.7,16.92],[-11.7,46.62],[-0.25,49.12],[-1.68,59.14],[-71.81,69.16]]},{"kind":"parcel","points":[[-13.49,18.0],[2.61,16.21],[0.82,46.62],[-13.49,47.69]]},{"kind":"parcel","points":[[-71.81,72.74],[-1.68,59.14],[-0.25,63.43],[-12.41,93.13],[-30.3,150.37],[-49.27,150.73],[-61.79,150.37],[-72.52,120.68]]},{"kind":"parcel","points":[[-18.85,97.78],[31.23,95.99],[47.33,134.27],[-18.85,142.14]]},{"kind":"parcel","points":[[33.02,101.36],[70.59,99.21],[76.67,102.07],[77.74,128.91],[47.33,133.56]]},{"kind":"parcel","points":[[90.98,99.21],[134.99,95.99],[139.28,103.86],[138.57,127.12],[116.38,133.56],[93.84,130.7]]},{"kind":"parcel","points":[[130.7,-51.77],[141.43,-52.49],[141.43,-41.04],[130.7,-41.04]]},{"kind":"parcel","points":[[127.83,0.11],[138.57,-5.97],[146.44,-2.4],[142.86,10.84],[136.78,5.47]]},{"kind":"house","points":[[-68.23,-13.13],[-62.5,-13.13],[-61.07,-9.55],[-64.65,-8.84],[-64.65,-4.19],[-68.23,-4.19]]},{"kind":"house","points":[[-66.44,2.25],[-58.93,2.25],[-57.85,14.06],[-65.37,14.78]]},{"kind":"house","points":[[-29.59,18.71],[-23.86,19.43],[-24.22,22.65],[-29.95,21.93]]},{"kind":"house","points":[[-10.63,4.4],[-3.47,4.4],[-2.04,15.85],[-9.55,16.57]]},{"kind":"house","points":[[1.18,14.06],[5.12,14.06],[5.12,19.79],[1.18,19.79]]},{"kind":"house","points":[[-4.19,22.65],[-0.25,22.65],[-0.25,25.87],[-4.19,25.87]]},{"kind":"house","points":[[-3.47,28.37],[-0.25,28.37],[-0.25,32.31],[-3.47,32.31]]},{"kind":"house","points":[[135.35,-51.77],[141.43,-51.77],[141.07,-43.54],[136.78,-42.83],[136.42,-48.19],[135.35,-48.19]]},{"kind":"house","points":[[131.41,-7.41],[138.92,-4.54],[134.63,-0.25],[131.41,3.69],[127.12,2.97]]},{"kind":"house","points":[[18.71,110.3],[24.08,110.3],[25.51,113.52],[30.52,113.88],[30.52,120.68],[23.72,121.75],[19.07,121.39]]},{"kind":"house","points":[[105.65,108.51],[109.23,108.51],[110.66,112.09],[112.81,112.09],[112.81,118.17],[109.94,119.25],[109.23,122.82],[106.72,122.11],[106.72,114.6],[104.58,113.88]]},{"kind":"house","points":[[-57.14,145.36],[-51.77,145.36],[-51.77,149.3],[-57.14,149.3]]}]};
+const templateSite=()=>JSON.parse(JSON.stringify(SITE_LIM));
+const EMPTY_SITE=()=>({outline:[],retained:[],internal:[],context:[],image:null});
+// live view of the current plan's site (core and add-on modules read SITE.outline etc.; it always follows plan.site)
+const SITE={get outline(){return plan.site.outline;},get retained(){return plan.site.retained;},get internal(){return plan.site.internal;},get context(){return plan.site.context;},get image(){return plan.site.image;}};
 const ptIn=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
 const ptsAttr=p=>p.map(q=>q.join(",")).join(" ");
+function siteExtent(){const o=SITE.outline; if(!o.length) return null; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const [x,y] of o){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);} return {x0,y0,x1,y1};}
+function withSite(b){const e=siteExtent(); if(!e) return b; const x0=Math.min(b.x,e.x0),y0=Math.min(b.y,e.y0),x1=Math.max(b.x+b.w,e.x1),y1=Math.max(b.y+b.h,e.y1); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; return b;}
 function siteBackdrop(ppm){
   let s=`<g pointer-events="none">`;
   for(const c of SITE.context) s+=`<polygon points="${ptsAttr(c.points)}" fill="${c.kind==="house"?"var(--ctx-house)":"var(--ctx-parcel)"}" stroke="var(--sheet)" stroke-width="${1.5/ppm}"/>`;
-  s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="var(--sheet)"/>`;
+  if(SITE.outline.length>2) s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="var(--sheet)"/>`;
   for(const l of SITE.internal) s+=`<polyline points="${ptsAttr(l)}" fill="none" stroke="var(--grid2)" stroke-width="${1/ppm}"/>`;
+  if(SITE.retained.length>2){
   s+=`<polygon points="${ptsAttr(SITE.retained)}" fill="var(--ctx-house)" stroke="var(--ink)" stroke-width="${1/ppm}"/>`;
   const rc=SITE.retained.reduce((a,p)=>[a[0]+p[0]/SITE.retained.length,a[1]+p[1]/SITE.retained.length],[0,0]);
   s+=`<text x="${rc[0]}" y="${rc[1]+16/ppm}" font-size="${10.5/ppm}" text-anchor="middle" style="fill:var(--ink);font-family:var(--body);font-weight:600;paint-order:stroke;stroke:var(--halo-sheet, var(--sheet));stroke-width:${3/ppm}px">Retained building</text>`;
-  s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="none" stroke="var(--plot-line)" stroke-width="${2/ppm}" stroke-dasharray="${7/ppm} ${4/ppm}"/>`;
+  }
+  if(SITE.outline.length>2) s+=`<polygon points="${ptsAttr(SITE.outline)}" fill="none" stroke="var(--plot-line)" stroke-width="${2/ppm}" stroke-dasharray="${7/ppm} ${4/ppm}"/>`;
   return s+`</g>`;
 }
 function plotFill(lv){const ps=plan.items.filter(i=>i.level===lv&&i.kind==="piece"&&ptIn(i.x+i.w/2,i.y+i.h/2,SITE.outline));return {sum:ps.reduce((a,p)=>a+p.area,0),n:ps.length};}
@@ -376,8 +402,11 @@ function seed(){
       items.push({id:nid(),kind:"piece",name:q.r[0],prog:q.r[3]||cl.prog,area:q.r[1],w:q.w,h:q.h,x:q.x,y:q.y,level:cl.level,note:q.r[2]||"",group:cl.fname});
     }
   }
-  const out={version:1,updatedAt:0,levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items};
+  const out={version:1,updatedAt:0,name:"Land in Motion",levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items,site:templateSite()};
   autoLink(out); return out;
+}
+function blankPlan(){
+  return {version:1,updatedAt:0,name:"Untitled project",levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items:[],site:EMPTY_SITE()};
 }
 // Link every unlinked building frame to the site footprint of its programme (A and B share the market footprint).
 // Works on a plan object only, so it is safe to call before the app state exists.
@@ -410,23 +439,23 @@ function touched(){
   if(ui.tour){ setStatus("Tutorial: sample project, not saved"); schedule(); return; } // the tutorial never touches the real project
   ui.dirty=true;
   setStatus("Unsaved changes","dirty");
-  try{localStorage.setItem("lim-draft",JSON.stringify(plan));}catch(e){}
+  persist();
   schedule();
 }
 
 // ---------- view math ----------
 function levelBounds(lv){
   const its = plan.items.filter(i=>i.level===lv);
-  if(!its.length) return {x:0,y:0,w:40,h:30};
+  if(!its.length){ const e0={x:0,y:0,w:40,h:30}; return levelOf(lv)?.kind==="site"?withSite(e0):e0; }
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const i of its){x0=Math.min(x0,i.x);y0=Math.min(y0,i.y-4);x1=Math.max(x1,i.x+i.w);y1=Math.max(y1,i.y+i.h);}
-  if(levelOf(lv)?.kind==="site"){x0=Math.min(x0,0);y0=Math.min(y0,0);x1=Math.max(x1,141.9);y1=Math.max(y1,92.8);}
-  return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+  const r={x:x0,y:y0,w:x1-x0,h:y1-y0};
+  return levelOf(lv)?.kind==="site"?withSite(r):r;
 }
 function fitView(lv){
   const b=levelBounds(lv); const r=svg.getBoundingClientRect();
   if(ui.siteUnder&&!ui.tour&&levelOf(lv)?.kind==="floor"&&plan.levels.some(l=>l.kind==="site")){ // show the plot under the buildings
-    const x1=Math.max(b.x+b.w,141.9), y1=Math.max(b.y+b.h,92.8), x0=Math.min(b.x,0), y0=Math.min(b.y,0); b.x=x0;b.y=y0;b.w=x1-x0;b.h=y1-y0; }
+    withSite(b); }
   const W=r.width||800,H=r.height||500;
   const ppm=Math.max(0.5,Math.min((W-60)/b.w,(H-130)/b.h,120));
   ui.views[lv]={cx:b.x+b.w/2, cy:b.y+b.h/2-30/ppm, ppm};
@@ -901,12 +930,16 @@ function glBuild(){
     lblItems.push({el,id:i.id,a:fpArea(i),pos:new THREE.Vector3(i.x+i.w/2,y0+height,i.y+i.h/2),w:0,h:0});
   }
   if(site){ // plot outline and retained building (plan x → X, plan y → Z, up = Y)
+    if(SITE.outline.length>2){
     const ol=SITE.outline.map(([x,y])=>new THREE.Vector3(x,0.06,y));
     g.group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ol),new THREE.LineBasicMaterial({color:new THREE.Color(cssv("--plot-line"))})));
+    }
+    if(SITE.retained.length>2){
     const rs=new THREE.Shape(SITE.retained.map(([x,y])=>new THREE.Vector2(x,-y)));
     const rg=new THREE.ExtrudeGeometry(rs,{depth:4,bevelEnabled:false,curveSegments:1});
     const rm=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:new THREE.Color(cssv("--ctx-house")),roughness:0.85,metalness:0}));
     rm.rotation.x=-Math.PI/2; g.group.add(rm);
+    }
   }
   if(!isFinite(B.x0)){B.x0=0;B.x1=40;B.z0=0;B.z1=30;B.y1=fH;}
   g.bounds=B;
@@ -1042,9 +1075,11 @@ function renderTotals(){
   if(tray) s+=`<div class="trow warnline">${tray} in tray, not placed</div>`;
   $("totals").innerHTML=s;
 }
+function renderProj(){ const n=plan.name||"Untitled project"; const b=$("projName"); if(b.textContent!==n) b.textContent=n; $("projCur").textContent="Current: "+n; }
 function renderAll(){
-  renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
+  renderProj(); renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel?byId(ui.sel):null,$("insp")); renderTotals();
   if(ui.view==="plan") renderPlan(); else renderStack();
+  $("siteEmpty").hidden=!(ui.view==="plan"&&levelOf(ui.level)?.kind==="site"&&SITE.outline.length<3&&!SITE.image&&!ui.tour);
   runHook("afterRender");
 }
 
@@ -1176,8 +1211,8 @@ $("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
   const where=STANDALONE
     ? "This page does not use cookies, analytics or tracking, and it does not send your plan anywhere. The page uses no external fonts or scripts. Save keeps your layout in this browser only. The website is hosted on GitHub Pages, which keeps normal server logs (such as your IP address) under GitHub's privacy statement."
     : "This page does not use cookies, analytics or tracking. When you press Save, your layout is stored with this Claude artifact, so anyone who can open it can see it. Fonts and the 3D and PDF libraries are loaded from public servers (Google Fonts, cdnjs and jsDelivr), which can see your IP address.";
-  openDlg(`<div class="about"><h3>About Land in Motion</h3>
-  <p>A study tool for arranging the rooms of a productive neighbourhood at true m², across floors and in 3D, on a traced site plan.</p>
+  openDlg(`<div class="about"><h3>About Rebal's Test Architectural Programmer</h3>
+  <p>A study tool for arranging the rooms of a building programme at true m², across floors and in 3D, on a site plan. It comes with the Land in Motion programme as a ready-made template.</p>
   <p><b>Indicative design study.</b> It is made for a university project. Not for construction and not professional advice. Areas and rule-of-thumb checks are planning figures; always check local building regulations and accessibility standards with a qualified professional.</p>
   <h4>Privacy</h4>
   <p>${esc(where)}</p>
@@ -1191,23 +1226,129 @@ $("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
   <p>Full notices are in the NOTICE.txt file of the GitHub project.</p>
   <div class="btns"><button id="dNo" class="primary">Close</button></div></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
 };
-$("resetBtn").onclick=()=>confirmBox("Reset to the A1 programme?","Every piece goes back to its starting spot from the PDF panels. Undo can bring your layout back during this visit.",()=>{pushHist();plan=seed();ui.sel=null;ui.views={};touched();});
+$("resetBtn").onclick=()=>{ $("fileMenu").open=false; confirmBox("Reset to the Land in Motion template?","Every piece and the plot go back to the Land in Motion template. The project name stays. Undo can bring your layout back during this visit.",()=>{pushHist();const nm=plan.name;plan=seed();plan.name=nm;ui.sel=null;ui.views={};touched();});};
 
 // ---------- save / load ----------
 let artifactApi=null, downloadsApi=null;
 const STANDALONE=!window.claude; // true on a normal website (e.g. GitHub Pages)
+
+// ---------- projects: many plans kept in this browser (lim-projects = index, lim-proj-<id> = one plan each) ----------
+const PKEY="lim-projects", PPRE="lim-proj-", PID_RE=/^[A-Za-z0-9_-]{1,40}$/;
+let pidx={current:null,list:[]}, curId=null;
+const cleanName=v=>(typeof v==="string"?v.replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩﻿]/g," ").trim().slice(0,80):"")||"Untitled project";
+const newPid=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function pidxLoad(){
+  const out={current:null,list:[]}; let r=null;
+  try{r=JSON.parse(localStorage.getItem(PKEY)||"null");}catch(e){}
+  if(r&&typeof r==="object"&&Array.isArray(r.list)){
+    const seen=new Set();
+    for(const e of r.list.slice(0,200)){
+      if(!e||typeof e!=="object"||typeof e.id!=="string"||!PID_RE.test(e.id)||seen.has(e.id)) continue;
+      seen.add(e.id); out.list.push({id:e.id,name:cleanName(e.name),updated:Number.isFinite(e.updated)?Math.max(0,Math.min(8.64e15,e.updated)):0});
+    }
+    if(typeof r.current==="string"&&seen.has(r.current)) out.current=r.current;
+  }
+  return out;
+}
+function pidxSave(){ try{localStorage.setItem(PKEY,JSON.stringify(pidx)); return true;}catch(e){return false;} }
+function readProj(id){ if(!PID_RE.test(id||"")) return null; try{return sanitizePlan(JSON.parse(localStorage.getItem(PPRE+id)||"null"));}catch(e){return null;} }
+function writeProj(id,p){
+  const upd=p.updatedAt||Date.now(); let e=pidx.list.find(x=>x.id===id);
+  if(!e){e={id,name:"",updated:0}; pidx.list.push(e);}
+  e.name=cleanName(p.name); e.updated=upd;
+  let ok=true; try{localStorage.setItem(PPRE+id,JSON.stringify(p));}catch(err){ok=false;}
+  return pidxSave()&&ok;
+}
+function persist(){ return curId?writeProj(curId,plan):false; }
+function openProject(id,p){
+  if(ui.tour) return false;
+  p=p||readProj(id); if(!p){setStatus("That project could not be opened","dirty"); return false;}
+  autoLink(p); plan=p; curId=id; pidx.current=id; pidxSave();
+  hist.length=0; ui.sel=null; ui.views={}; ui.filter=""; $("search").value=""; drag=null; ui.dirty=false;
+  ui.level=p.levels[1]?.id||p.levels[0].id; if(gl) gl.fitNext=true;
+  setStatus(`Opened “${p.name}”`,"ok"); renderAll(); return true;
+}
+/** Create a new project from a plan object (e.g. an import) and open it. Returns the new project id, or null. */
+function openAsNewProject(planObj,name){
+  if(ui.tour) return null;
+  const q=sanitizePlan(planObj); if(!q) return null;
+  if(name) q.name=cleanName(name);
+  q.updatedAt=Date.now(); const id=newPid();
+  writeProj(id,q); openProject(id,q); return id;
+}
+function createProject(name,kind){
+  const p=kind==="blank"?blankPlan():seed(); p.name=cleanName(name); p.updatedAt=Date.now();
+  const id=newPid(); if(!writeProj(id,p)) setStatus("This browser blocked saving; use Export to keep a copy","dirty");
+  openProject(id,p); return id;
+}
+function duplicateProject(id){
+  const src=id===curId?JSON.parse(JSON.stringify(plan)):readProj(id); if(!src) return null;
+  src.name=cleanName((src.name+" copy").slice(0,80)); src.updatedAt=Date.now();
+  const nid2=newPid(); writeProj(nid2,src); return nid2;
+}
+function renameProject(id,name){
+  name=cleanName(name);
+  if(id===curId){ pushHist(); plan.name=name; touched(); return; }
+  const p=readProj(id); if(!p) return; p.name=name; p.updatedAt=Date.now(); writeProj(id,p);
+}
+function deleteProject(id){
+  try{localStorage.removeItem(PPRE+id);}catch(e){}
+  pidx.list=pidx.list.filter(x=>x.id!==id); pidxSave();
+  if(id===curId){
+    const next=[...pidx.list].sort((a,b)=>b.updated-a.updated)[0];
+    curId=null; if(!(next&&openProject(next.id))) createProject("Land in Motion","lim");
+  }
+}
+const fmtWhen=t=>{try{return t?new Date(t).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";}catch(e){return "";}};
+function renameDlg(id,back){
+  const cur=id===curId?plan.name:(pidx.list.find(x=>x.id===id)||{}).name||"";
+  openDlg(`<h3>Rename project</h3><form id="rnF" class="fgrid"><label>Name<input id="rnName" maxlength="80" required value="${esc(cur)}"></label><div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Rename</button></div></form>`,()=>{
+    $("dNo").onclick=()=>{dlg.close(); if(back) projectsDlg();};
+    $("rnF").onsubmit=e=>{e.preventDefault(); const v=$("rnName").value; dlg.close(); renameProject(id,v); if(back) projectsDlg();};
+    $("rnName").select();
+  });
+}
+function newProjectDlg(){
+  openDlg(`<h3>New project</h3><form id="npF" class="fgrid"><label>Name<input id="npName" maxlength="80" required value="Land in Motion"></label>
+  <label>Start from<select id="npKind"><option value="lim" selected>Land in Motion template (default)</option><option value="blank">Blank project</option></select></label>
+  <div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Create</button></div></form>`,()=>{
+    let dflt="Land in Motion";
+    $("npKind").onchange=()=>{const nn=$("npKind").value==="blank"?"Untitled project":"Land in Motion"; if($("npName").value===dflt) $("npName").value=nn; dflt=nn;};
+    $("dNo").onclick=()=>dlg.close();
+    $("npF").onsubmit=e=>{e.preventDefault(); const n=$("npName").value, k=$("npKind").value; dlg.close(); createProject(n,k);};
+    $("npName").select();
+  });
+}
+function projectsDlg(){
+  const rows=[...pidx.list].sort((a,b)=>b.updated-a.updated).map(e=>`<div class="prow${e.id===curId?" cur":""}"><span class="pn">${esc(e.name)}</span><span class="pd">${esc(fmtWhen(e.updated))}</span>
+    <span class="pb"><button data-act="open" data-id="${esc(e.id)}"${e.id===curId?" disabled":""}>${e.id===curId?"Open now":"Open"}</button><button data-act="dup" data-id="${esc(e.id)}">Duplicate</button><button data-act="ren" data-id="${esc(e.id)}">Rename</button><button class="danger" data-act="del" data-id="${esc(e.id)}">Delete</button></span></div>`).join("");
+  openDlg(`<h3>Your projects</h3><p class="empty">Newest first. They are kept in this browser.</p><div class="plist" id="plist">${rows||'<p class="empty">No projects yet.</p>'}</div><div class="btns"><button id="dNew">New project…</button><button id="dNo" class="primary">Close</button></div>`,()=>{
+    $("dNo").onclick=()=>dlg.close(); $("dNew").onclick=()=>{dlg.close(); newProjectDlg();};
+    $("plist").onclick=e=>{
+      const bt=e.target.closest("button[data-act]"); if(!bt) return; const id=bt.dataset.id, act=bt.dataset.act, ent=pidx.list.find(x=>x.id===id); if(!ent) return;
+      if(act==="open"){ dlg.close(); openProject(id); }
+      else if(act==="dup"){ duplicateProject(id); projectsDlg(); }
+      else if(act==="ren"){ renameDlg(id,true); }
+      else if(act==="del"){ confirmBox("Delete this project?",`“${ent.name}” will be removed from this browser. This cannot be undone.`,()=>{deleteProject(id); projectsDlg();}); }
+    };
+  });
+}
+$("projName").onclick=()=>{ if(ui.tour||!curId) return; renameDlg(curId,false); };
+$("projNew").onclick=()=>{ $("projMenu").open=false; if(!ui.tour) newProjectDlg(); };
+$("projOpen").onclick=()=>{ $("projMenu").open=false; if(!ui.tour) projectsDlg(); };
+
 function saveLocal(){
-  try{localStorage.setItem("lim-draft",JSON.stringify(plan)); ui.dirty=false; setStatus("Saved in this browser · use Export to send your layout","ok");}
-  catch(e){setStatus("This browser blocked saving; use Export to keep a copy","dirty");}
+  if(persist()){ui.dirty=false; setStatus("Saved in this browser · use Export to send your layout","ok");}
+  else setStatus("This browser blocked saving; use Export to keep a copy","dirty");
 }
 async function save(){
   if(ui.tour) return;
   if(STANDALONE){saveLocal();return;}
+  persist();
   if(!artifactApi){setStatus("Saving is not available here; kept in this browser","dirty");return;}
   setStatus("Saving…");
   try{ await artifactApi.publish({"plan.json":{content:JSON.stringify(plan),contentType:"application/json"}});
     ui.dirty=false; setStatus("Saved for everyone with the link","ok");
-    try{localStorage.removeItem("lim-draft");}catch(e){}
   }catch(err){
     const c=err&&err.code;
     if(c==="conflict") setStatus("Someone saved first; reloading their version","dirty");
@@ -1219,8 +1360,9 @@ async function save(){
 $("saveBtn").onclick=save;
 $("exportBtn").onclick=async()=>{
   const data=JSON.stringify(plan,null,1);
-  if(downloadsApi){try{await downloadsApi.save({filename:"land-in-motion-plan.json",data});return;}catch(e){}}
-  if(STANDALONE){try{const u=URL.createObjectURL(new Blob([data],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="land-in-motion-plan.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);setStatus("Exported land-in-motion-plan.json","ok");return;}catch(e){}}
+  const fname=(String(plan.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"plan")+".json";
+  if(downloadsApi){try{await downloadsApi.save({filename:fname,data});return;}catch(e){}}
+  if(STANDALONE){try{const u=URL.createObjectURL(new Blob([data],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);setStatus("Exported "+fname,"ok");return;}catch(e){}}
   openDlg(`<h3>Plan data</h3><p class="empty">Copy this JSON and keep it; Import reads it back.</p><textarea id="exT" readonly></textarea><div class="btns"><button id="dCopy">Copy</button><button id="dNo" class="primary">Done</button></div>`,()=>{
     $("exT").value=data; $("dNo").onclick=()=>dlg.close();
     $("dCopy").onclick=async()=>{try{await navigator.clipboard.writeText(data);$("dCopy").textContent="Copied";}catch(e){$("exT").select();}};
@@ -1231,7 +1373,9 @@ $("importFile").addEventListener("change",async e=>{
   try{ if(f.size>5*1024*1024){ setStatus("That file is too big to be a plan (limit 5 MB)","dirty"); e.target.value=""; return; }
     const p=sanitizePlan(JSON.parse(await f.text())); if(!p) throw 0;
     const trimmed=sanitizePlan.report.notes.length>0;
-    autoLink(p); pushHist(); plan=p; ui.sel=null; ui.views={}; ui.level=p.levels[1]?.id||p.levels[0].id; touched(); setStatus(trimmed?"Imported. Some parts of this file were too large and were left out. Press Save to keep it.":"Imported; press Save to keep it","dirty");}
+    if(ui.tour) throw 0;
+    if(!openAsNewProject(p,p.name)) throw 0;
+    ui.dirty=!STANDALONE; setStatus(trimmed?"Imported as a new project. Some parts of this file were too large and were left out.":"Imported as a new project",STANDALONE?"ok":"dirty");}
   catch(_){setStatus("That file is not a plan export","dirty");}
   e.target.value="";
 });
@@ -1254,13 +1398,13 @@ function tourSample(){
   }
   items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:0,y:110,level:"tu",note:"",link:fid});
   const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:0,y:121,level:"tu",note:""});
-  return {version:1,updatedAt:0,levels:[{id:"ts",name:"Site",kind:"site"},{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items};
+  return {version:1,updatedAt:0,name:"Tutorial sample",levels:[{id:"ts",name:"Site",kind:"site"},{id:"tg",name:"Ground",kind:"floor"},{id:"tu",name:"Upper",kind:"floor"}],floorH:3.2,items,site:templateSite()};
 }
 const tItem=n=>byId(TID[n]);
 const tEl=n=>{const q=svg.querySelectorAll(`[data-id="${TID[n]}"]`); return q.length?q[q.length-1]:null;};
 const pickKitchen=()=>{ if(tItem("Kitchen")) ui.sel=TID["Kitchen"]; };
 const STEPS=[
-  {title:"Welcome to Land in Motion Puzzle", text:"This tool lets you arrange every room of a brief at its real size, like puzzle pieces, across floors and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tutorial ends.", never:true, level:"tg", view:"plan"},
+  {title:"Welcome to Rebal's Test Architectural Programmer", text:"This tool lets you arrange every room of a brief at its real size, like puzzle pieces, across floors and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tutorial ends.", never:true, level:"tg", view:"plan"},
   {title:"Floors", text:"These tabs are the floors. You are on Ground. Each floor has its own pieces.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
   {title:"Your list of rooms", text:"Every room is listed here with its area in m². Click a name to find it on the plan.", target:()=>document.querySelector(".panel.lib"), level:"tg", view:"plan"},
   {title:"Move a room", text:"Each coloured block is a room, drawn at its real size. The dashed outline is the building it should fit into.", doit:"Press and drag the Living room into the dashed frame",
@@ -1461,7 +1605,7 @@ function resolveVars(str,tok){ for(let k=0;k<4;k++) str=str.replace(/var\((--[a-
 function printSVG(lv,opts={}){
   const pad=opts.pad??4, lvo=levelOf(lv); const b0=levelBounds(lv);
   const under=opts.underlay!==false&&lvo&&lvo.kind!=="site"&&plan.levels.some(l=>l.kind==="site")&&!ui.tour;
-  if(under){const x1=Math.max(b0.x+b0.w,141.9),y1=Math.max(b0.y+b0.h,92.8),x0=Math.min(b0.x,0),y0=Math.min(b0.y,0);b0.x=x0;b0.y=y0;b0.w=x1-x0;b0.h=y1-y0;}
+  if(under) withSite(b0);
   const b={x:b0.x-pad,y:b0.y-pad,w:b0.w+pad*2,h:b0.h+pad*2};
   const maxPx=opts.maxPx||1600; const ppm=maxPx/Math.max(b.w,b.h);
   const keep={sel:ui.sel,ts:ui.textScale}; ui.sel=null;
@@ -1506,7 +1650,7 @@ window.LIM=Object.freeze({
   esc, fmt, nid, snap, touched, schedule, pushHist, setStatus, openDlg, confirmBox, setView,
   printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
   linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
-  closeDlg:()=>dlg.close(), version:"5",
+  closeDlg:()=>dlg.close(), openAsNewProject, version:"6",
   /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */
   saveFile:async(name,data,mime)=>{
     if(downloadsApi){try{await downloadsApi.save({filename:name,data});return true;}catch(e){}}
@@ -1685,6 +1829,23 @@ function sanitizePlan(input, opts) {
     levels: levels, items: items
   };
   var fh = num(own(input, "floorH"), 2, 10, NaN); if (!isNaN(fh)) plan.floorH = fh;
+  // project name and plot data. A plan with no "site" key was made before projects existed, i.e. with the Land in Motion plot.
+  var rawSite = own(input, "site");
+  var nm = str(own(input, "name"), 80, false, "").trim();
+  plan.name = nm || (isObj(rawSite) ? "Untitled project" : "Land in Motion");
+  function sPt(v) { if (!Array.isArray(v) || v.length < 2) return null; var x = num(v[0], -10000, 10000, NaN), y = num(v[1], -10000, 10000, NaN); return isNaN(x) || isNaN(y) ? null : [x, y]; }
+  function sPoly(v) { var o = []; if (!Array.isArray(v)) return o; for (var a = 0; a < v.length && o.length < 2000; a++) { var q = sPt(v[a]); if (q) o.push(q); } return o; }
+  if (isObj(rawSite)) {
+    var site = { outline: sPoly(own(rawSite, "outline")), retained: sPoly(own(rawSite, "retained")), internal: [], context: [], image: null };
+    var ri = own(rawSite, "internal");
+    if (Array.isArray(ri)) for (var a1 = 0; a1 < ri.length && site.internal.length < 500; a1++) { var ln = sPoly(ri[a1]); if (ln.length > 1) site.internal.push(ln); }
+    var rc = own(rawSite, "context");
+    if (Array.isArray(rc)) for (var a2 = 0; a2 < rc.length && site.context.length < 500; a2++) {
+      if (!isObj(rc[a2])) continue; var cp = sPoly(own(rc[a2], "points"));
+      if (cp.length > 2) site.context.push({ kind: own(rc[a2], "kind") === "house" ? "house" : "parcel", points: cp });
+    }
+    plan.site = site;   // image stays null here; the site-image task validates it
+  } else plan.site = templateSite();
   var dis = own(input, "dismissed");
   if (Array.isArray(dis)) {
     plan.dismissed = dis.slice(0, MAX_DISMISSED).filter(function (s) { return typeof s === "string" && KEY_RE.test(s); });
@@ -1703,11 +1864,24 @@ function sanitizePlan(input, opts) {
 function valid(p){return p&&Array.isArray(p.items)&&Array.isArray(p.levels)&&p.levels.length;}
 async function init(){
   if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true})); // wait until add-on modules have registered their programme codes
+  pidx=pidxLoad();
   let draft=null; try{draft=sanitizePlan(JSON.parse(localStorage.getItem("lim-draft")||"null"));}catch(e){}
   let saved=null; try{const r=await fetch("plan.json",{cache:"no-store"}); if(r.ok) saved=sanitizePlan(await r.json());}catch(e){}
-  if(valid(saved)) plan=saved;
-  if(valid(draft)&&draft.updatedAt>(valid(saved)?saved.updatedAt:0)){plan=draft;ui.dirty=!STANDALONE;setStatus(STANDALONE?"Your layout from this browser":"Unsaved changes from this browser",STANDALONE?"":"dirty");}
-  else setStatus(valid(saved)?"Saved layout loaded":"Starting layout from the A1 panels");
+  let msg=null, dirty=false;
+  if(!pidx.list.length&&valid(draft)){ // first run of the projects version: the old single draft becomes a project
+    const id=newPid(); writeProj(id,draft); pidx.current=id; pidxSave(); try{localStorage.removeItem("lim-draft");}catch(e){}
+    dirty=!STANDALONE&&draft.updatedAt>(valid(saved)?saved.updatedAt:0); msg="Your layout from this browser";
+  }
+  if(valid(saved)){ // artifact build: plan.json is the shared project; keep a local copy unless one of my projects is already that save
+    const mine=pidx.list.some(e=>e.updated===saved.updatedAt&&e.id!=="shared");
+    const loc=pidx.list.some(e=>e.id==="shared")?readProj("shared"):null;
+    if(!mine&&(!loc||saved.updatedAt>loc.updatedAt)){ writeProj("shared",saved); if(!pidx.current) pidx.current="shared"; pidxSave(); if(!msg) msg="Saved layout loaded"; }
+  }
+  let p=null, id=pidx.current;
+  if(id){ p=readProj(id); if(!p){ pidx.list=pidx.list.filter(e=>e.id!==id); id=null; pidx.current=null; } }
+  if(!p){ const next=[...pidx.list].sort((a,b)=>b.updated-a.updated); for(const e of next){ p=readProj(e.id); if(p){id=e.id;break;} } }
+  if(p){ plan=p; curId=id; pidx.current=id; pidxSave(); setStatus(msg||`Opened “${p.name}”`,dirty?"dirty":""); if(dirty) ui.dirty=true; if(msg==="Your layout from this browser"&&dirty) setStatus("Unsaved changes from this browser","dirty"); }
+  else { plan=seed(); plan.updatedAt=0; curId=newPid(); writeProj(curId,plan); pidx.current=curId; pidxSave(); setStatus("Starting from the Land in Motion template"); }
   plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
   autoLink(plan);
   if(!levelOf(ui.level)) ui.level=plan.levels[0].id;

@@ -44,7 +44,7 @@ csp = ("default-src 'none'; script-src 'self' " + ' '.join(hs) + "; style-src 's
 head = ('<!doctype html>\n<html lang="en"><head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta http-equiv="Content-Security-Policy" content="%s">\n<meta name="referrer" content="no-referrer">\n' % csp
-        + '<meta name="description" content="Land in Motion: arrange every programme space at true m\u00b2, across floors and in 3D.">\n'
+        + '<meta name="description" content="Rebal's Test Architectural Programmer: arrange every programme space at true m\u00b2, across floors and in 3D.">\n'
         + '<style>html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>\n')
 open(out + '/index.html', 'w', encoding='utf-8').write(head + h + '\n</html>\n')
 open(out + '/.nojekyll', 'w').close()

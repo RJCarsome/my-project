@@ -1,4 +1,4 @@
-/* Land in Motion Puzzle - "Export PDF" presentation module (no AI, runs fully in the browser).
+/* Rebal's Test Architectural Programmer - "Export PDF" presentation module (no AI, runs fully in the browser).
    Adds a toolbar button that opens a checklist and builds a presentation PDF with jsPDF. */
 (function(){
 "use strict";
@@ -44,10 +44,10 @@ const mix=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t));
 const WHITE=[255,255,255];
 const grey=c=>{const g=Math.round(.3*c[0]+.59*c[1]+.11*c[2]);return [g,g,g];};
 const isoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
-const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"land-in-motion";
+const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"programme";
 function loadMeta(){
-  const d={title:"Land in Motion",subtitle:"One productive neighbourhood",student:"",studio:"",tutor:"",date:isoToday(),desc:""};
-  try{const s=JSON.parse(localStorage.getItem(META_KEY)||"null"); if(s&&typeof s==="object") for(const k in d) if(typeof s[k]==="string"&&k!=="date") d[k]=s[k];}catch(e){}
+  const d={title:(L.plan&&L.plan.name)||"Project",subtitle:"",student:"",studio:"",tutor:"",date:isoToday(),desc:""};
+  try{const s=JSON.parse(localStorage.getItem(META_KEY)||"null"); if(s&&typeof s==="object") for(const k in d) if(typeof s[k]==="string"&&k!=="date"&&k!=="title") d[k]=s[k];}catch(e){} // the title follows the project name
   return d;
 }
 function saveMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m));}catch(e){}}
@@ -133,7 +133,7 @@ async function build(opt,progress){
   const tok=L.lightTokens();
   const doc=new jsPDF({orientation:"landscape",unit:"mm",format:[PWmm,PHmm],compress:true});
   const D=makeD(doc,k,tok);
-  const title=wa(M.title||"Land in Motion"), dateStr=wa(M.date||isoToday());
+  const title=wa(M.title||(L.plan&&L.plan.name)||"Project"), dateStr=wa(M.date||isoToday());
   const pages=[]; // section name per page
   const cache={};
   function header(section){
@@ -261,7 +261,7 @@ async function build(opt,progress){
     const meta=[["STUDENT",M.student],["STUDIO / COURSE",M.studio],["TUTOR",M.tutor],["DATE",M.date]]; const mw=(PW-2*MX)/4;
     D.line(MX,236,PW-MX,236,{lw:0.25});
     meta.forEach((m,i)=>{const x=MX+i*mw; D.text(m[0],x,245,{size:7.5,bold:true,color:D.muted}); D.text(D.fit(m[1]||"-",mw-8,12,false),x,254,{size:12});});
-    D.text("Prepared with Land in Motion Puzzle",PW-MX,272,{size:8,color:D.muted,align:"right"});
+    D.text("Prepared with Rebal's Test Architectural Programmer",PW-MX,272,{size:8,color:D.muted,align:"right"});
   };
 
   sections.summary=async()=>{
@@ -493,7 +493,7 @@ async function build(opt,progress){
     D.text(dateStr,PW/2,PH-9,{size:7.5,color:D.muted,align:"center"});
     D.text("page "+i+" / "+N,PW-MX,PH-9,{size:7.5,color:D.muted,align:"right"});
   }
-  doc.setProperties({title:title,subject:wa(M.subtitle||""),author:wa(M.student||""),keywords:"architecture, programme, land in motion",creator:"Land in Motion Puzzle"});
+  doc.setProperties({title:title,subject:wa(M.subtitle||""),author:wa(M.student||""),keywords:"architecture, programme",creator:"Rebal's Test Architectural Programmer"});
   return {blob:doc.output("blob"),pages:N};
 }
 
@@ -571,7 +571,7 @@ function openPdfDialog(){
     $("pdfNo").onclick=()=>{ if(!busy) L.closeDlg(); };
     $("pdfGo").onclick=async()=>{
       if(busy) return; const sel=selection(); if(!sel.size) return;
-      const m={title:$("pdfTitle").value.trim()||"Land in Motion",subtitle:$("pdfSub").value.trim(),student:$("pdfStu").value.trim(),studio:$("pdfStudio").value.trim(),tutor:$("pdfTutor").value.trim(),date:$("pdfDate").value.trim()||isoToday(),desc:$("pdfDesc").value.trim()};
+      const m={title:$("pdfTitle").value.trim()||(L.plan&&L.plan.name)||"Project",subtitle:$("pdfSub").value.trim(),student:$("pdfStu").value.trim(),studio:$("pdfStudio").value.trim(),tutor:$("pdfTutor").value.trim(),date:$("pdfDate").value.trim()||isoToday(),desc:$("pdfDesc").value.trim()};
       saveMeta(m);
       const opt={meta:m,paper:$("pdfPaper").value,grey:$("pdfCol").value==="g",sel,floors:sel.floors};
       busy=true; const btns=[...dlgEl.querySelectorAll("button,input,select,textarea")]; btns.forEach(b=>b.disabled=true);

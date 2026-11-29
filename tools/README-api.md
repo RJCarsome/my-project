@@ -3,7 +3,7 @@
 ## Plugin API: `window.LIM` (frozen object, available when modules run)
 - Data: `LIM.plan` (live getter: `{levels:[{id,name,kind}], items:[...], floorH}`), `LIM.items()`, `LIM.levels()`, `LIM.ui` (`level`, `view` "plan"|"stack", `sel`, `textScale`, `tour`).
 - Item fields: `{id, kind:"piece"|"frame"|"label", name, prog, area (TOTAL m², never changes by reshaping), w, h, x, y (metres, top-left of bbox), level (id or null = tray), note, group, shape, t, rot, floors}`.
-- Constants: `LIM.PROG` (mutable object `{code:{name,c}}` — modules MAY add new programme codes), `LIM.SITE` (`{outline,retained,internal,context}`), `LIM.LINKS`, `LIM.SHAPES`, `LIM.STANDALONE`.
+- Constants: `LIM.PROG` (mutable object `{code:{name,c}}` — modules MAY add new programme codes), `LIM.SITE` (live view of the current project's `plan.site`: `{outline,retained,internal,context,image}`; may be empty), `LIM.LINKS`, `LIM.SHAPES`, `LIM.STANDALONE`.
 - Geometry/analysis: `geom(i)`, `outline(i)`, `net(i)`, `FL(i)` floors, `fpArea(i)` per-floor area, `spanLevels(i)`, `levelBounds(lv)`, `overlaps(lv)` → Set of ids, `frameFill(f)` → {sum,n}, `plotFill(lv)` → {sum,n}, `inside(p,f)`, `ptIn(x,y,poly)`, `rescale(i)`, `rotate(i)`, `byId`, `levelOf`.
 - Helpers: `esc(str)` (HTML-escape — REQUIRED for any user text put into HTML/SVG strings), `fmt(n)`, `nid()`, `snap(v)`.
 - Mutations: call `LIM.pushHist()` BEFORE changing data, then `LIM.touched()` AFTER (marks unsaved + re-renders). `LIM.schedule()` re-renders only.
@@ -15,3 +15,5 @@
 
 
 Later additions: LIM.saveFile, linkedFrames, placeOnFootprint, syncReport, lightTokens, resolveVars, printSVG, svgToPng, snapshot3D, setView, closeDlg. Item extra fields: link (frame→footprint id), el (site element preset), plan.dismissed (Brief check). Security: every plan passes sanitizePlan() (in src/index.html) on load/import — add new fields there.
+
+Projects (v6): `plan.name` (project name) and `plan.site` live in the plan. `LIM.openAsNewProject(planObj, name)` sanitises a plan object, stores it as a new project, opens it and returns its id (or null). Projects are kept in localStorage (`lim-projects` index, `lim-proj-<id>` per plan).

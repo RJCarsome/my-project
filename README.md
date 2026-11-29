@@ -1,6 +1,6 @@
-# Land in Motion Puzzle
+# Rebal's Test Architectural Programmer
 
-Interactive programme puzzle for the *Land in Motion* final project: every room at true m², fitted into building frames across levels, with shapes, multi-floor rooms, a 3D view and the traced site plot.
+Interactive architectural programme tool, with the *Land in Motion* project as a ready-made template. Keep many projects in your browser. Every room at true m², fitted into building frames across levels, with shapes, multi-floor rooms, a 3D view and the traced site plot.
 
 **Live site:** https://rjcarsome.github.io/my-project/
 
@@ -22,7 +22,7 @@ The public site is `docs/`: `index.html` plus self-hosted libraries (`docs/vendo
 
 ## How saving works on the public site
 - **Save** keeps the layout in that visitor's own browser.
-- **Export** downloads `land-in-motion-plan.json`; send it to someone and they open it with **Import**.
+- **Export** downloads the project as a `.json` file (named after the project); send it to someone and they open it with **Import**, which adds it as a new project.
 
 ## Licence and credits
 All rights reserved, see `LICENSE`. Third-party notices: `NOTICE.txt` and `docs/fonts/LICENSE-*.txt`.
