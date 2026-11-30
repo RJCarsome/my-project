@@ -51,7 +51,7 @@ async function run(file){
   await open(); await paste('Sure! Here is your project:\n```json\n'+JSON.stringify(messy,null,2)+'\n```\nLet me know if you want changes {ok}.');
   ok(await S(()=>LIM.plan.name)==='Messy school','messy answer imports');
   const lv=await S(()=>LIM.levels().map(l=>l.name+(l.below?'(b)':'')).join(','));
-  ok(lv==='Site,Basement 1(b),Ground,First','levels and basement: '+lv);
+  ok(lv==='Site,Basement 1(b),Ground,First,Level 4','levels (Lab spans two floors, so one is added) and basement: '+lv);
   ok(await S(()=>LIM.items().filter(i=>/^Classroom \d$/.test(i.name)&&i.area===60).length)===4,'string numbers parsed, count 4');
   ok(await S(()=>{const l=LIM.items().find(i=>i.name==='Lab'); return l.shape==='L'&&l.floors===2;}),'shape and floors kept');
   ok(await S(()=>!LIM.PROG.PK||LIM.items().find(i=>i.name==='Car park').prog==='PK'),'Parking maps to the built-in code (when the site module is loaded)');
@@ -65,7 +65,11 @@ async function run(file){
   ok(await S(()=>{const it=LIM.items().filter(i=>i.kind==='piece'&&i.level); return it.every(i=>i.x>=60);}),'rooms on the workbench beside the plot');
   ok(await S(()=>LIM.SITE.rules.ter===1.6&&Math.abs(LIM.SITE.rules.ser-0.4)<1e-9&&LIM.SITE.setback.street===6&&LIM.SITE.setback.neighbour===4),'rules and setbacks into site');
   const sum2=await S(()=>document.getElementById('dlg').innerText);
-  ok(/Imported 8 spaces on 3 levels/.test(sum2)&&/1 is waiting in the tray/.test(sum2)&&/Check local regulations/.test(sum2)&&/braces \}/.test(sum2),'messy summary: '+sum2.replace(/\n/g,' ').slice(0,160));
+  ok(/Imported 8 spaces on 4 levels/.test(sum2)&&/1 is waiting in the tray/.test(sum2)&&/Check local regulations/.test(sum2)&&/braces \}/.test(sum2),'messy summary: '+sum2.replace(/\n/g,' ').slice(0,160));
+  await p.click('#dNo');
+  await open(); await paste(JSON.stringify({format:'rtap-brief',version:1,name:'Shapes',levels:[{name:'Ground'}],spaces:[{name:'Stair',programme:'Circulation',area_m2:36,level:'Ground',floors:3},{name:'Court',programme:'Culture',area_m2:100,level:'Ground',shape:'hollow'}]}));
+  ok(await S(()=>{const l=LIM.items().find(i=>i.name==='Stair'); return l.floors===3&&Math.abs(l.w*l.h-12)<0.05&&LIM.levels().filter(v=>v.kind!=='site').length>=3;}),'3-floor stair drawn at 12 m2 per floor, levels added');
+  ok(await S(()=>{const l=LIM.items().find(i=>i.name==='Court'),d=l.t*Math.min(l.w,l.h)/2; return l.shape==='hollow'&&l.t===0.4&&Math.abs(l.w*l.h-(l.w-2*d)*(l.h-2*d)-100)<0.05;}),'hollow court nets 100 m2');
   await p.click('#dNo');
   // 3. malicious strings stay inert
   const mal={format:'rtap-brief',name:BAD,levels:[{name:BAD}],buildings:[{name:BAD}],

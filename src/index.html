@@ -1997,14 +1997,20 @@ function briefToPlan(o){
       level:lvBy[s(sp.level,80).toLowerCase()]||null,note:s(sp.notes,2000),group:s(sp.building,200),shape:sp.shape,floors:sp.floors,x:0,y:0});
   }
   if(!rooms.length) return null; // nothing usable: not an answer
+  for(const r of rooms){ // shape and floors as the normal UI sets them: default thickness, footprint at per-floor area
+    r.floors=Math.max(1,Math.min(6,Math.round(n(r.floors))||1)); // like ensureLevels: add floors above so the span fits
+    for(let k=levels.findIndex(l=>l.id===r.level);k>=0&&levels.length<k+r.floors;) levels.push({id:"l"+levels.length,name:"Level "+levels.length,kind:"floor"});
+    if(typeof r.shape!=="string"||!Object.hasOwn(SHAPES,r.shape)||r.shape==="rect") delete r.shape; else r.t=0.4;
+    r.w=r.h=Math.sqrt(fpArea(r)); rescale(r); r.pa=r.w*r.h;
+  }
   if(Array.isArray(o.spaces)&&o.spaces.length>5000) want=Math.max(want,o.spaces.length);
   // each level: one block of rows per building (in its own frame) on the workbench beside the plot
   const x0=side?side+10:0;
   for(const lv of levels){ let y=0; const groups=new Map();
     for(const r of rooms) if(r.level===lv.id){ if(!groups.has(r.group)) groups.set(r.group,[]); groups.get(r.group).push(r); }
     for(const [b,g] of groups){
-      const width=Math.max(10,snap(Math.sqrt(g.reduce((t,r)=>t+r.area,0))*1.35)), pk=shelfPack(g.map(r=>[r.name,r.area,r]),x0+(b?1:0),y+(b?2.5:0),width);
-      for(const q of pk.out) Object.assign(q.r[2],{x:q.x,y:q.y,w:q.w,h:q.h});
+      const width=Math.max(10,snap(Math.sqrt(g.reduce((t,r)=>t+r.pa,0))*1.35)), pk=shelfPack(g.map(r=>[r.name,r.pa,r]),x0+(b?1:0),y+(b?2.5:0),width);
+      for(const q of pk.out){ Object.assign(q.r[2],{x:q.x,y:q.y,w:q.w,h:q.h}); rescale(q.r[2]); delete q.r[2].pa; }
       if(b) items.push({kind:"frame",name:b,prog:g[0].prog,x:x0,y,w:width+2,h:pk.bottom-y+1,level:lv.id,note:""});
       y=pk.bottom+6; } }
   return {plan:{version:1,name:s(o.name,80)||"Project from my AI",levels,items:items.concat(rooms),site,progs}, want, approx:!!side, rules, merged:merged.size,
@@ -2082,13 +2088,13 @@ const STEPS=[
 // first-time tips per area: title, 2–4 short lines, optional "Show me" spotlight steps (run on the tour sample)
 const HELP={
   projects:{title:"Projects", lines:["Projects keeps all your work in this browser: start a new one, switch, copy, rename or delete.","A new project starts from the Land in Motion template (a ready-made example with its plot) or blank (an empty site you set up).","Click the project name at the top to rename it.","File > Import layout file adds a file as a new project. Your current project is not changed."]},
-  site:{title:"Site tools", lines:["Site image: add a map or aerial picture (PNG, JPG or WebP). Set scale: click two points, type the real distance. Move image: drag it, arrow keys nudge it, Esc finishes.","Draw plot: click each corner, then double-click or click the first point to finish. Drag the round handles to adjust.","Setbacks: Mark street edges by clicking plot edges, then set the street and neighbour distances. The dashed Buildable limit shows where buildings may go.","TER = total floor area ÷ plot area. SER = ground footprint ÷ plot area. Type your limits to see what you can still add. Check local regulations."]},
-  levels:{title:"Levels", lines:["Press + next to the tabs to add a level above the top floor or underground (Basement 1, 2 …).","Drag a tab to reorder, or use Level… to rename, move or delete. A deleted level's rooms go back to the tray.","Underground levels sit below the ground in 3D and are not counted in the TER. A room with Floors set to 2 or more (a stair, a double-height space) runs through the levels above.","Drag a room from the list onto the plan to place it, or back onto the list to send it to the tray. Delete removes the selected item; + adds a space."],
+  site:{title:"Site tools", lines:["Site image: add a map or aerial picture (PNG, JPG or WebP). Set scale: click two points, type the real distance. Move image: drag it, arrow keys nudge it, Esc finishes.","Draw plot: click each corner, then double-click or click the first point to finish. Drag the round handles to adjust.","Setbacks: Mark street edges by clicking plot edges, then set the street and neighbour distances. The dashed Buildable limit shows where buildings may go.","TER = total floor area ÷ plot area. SER = ground footprint ÷ plot area. Type your limits to see what you can still add. Check local regulations.","Pictures use space in your browser, which is limited and shared by all your projects. Export layout file keeps a full copy."]},
+  levels:{title:"Levels", lines:["Press + next to the tabs to add a level above the top floor or underground (Basement 1, 2 …).","Drag a tab to reorder, or use Level… to rename, move or delete. A deleted level's rooms go back to the tray.","Underground levels sit below the ground in 3D and are not counted in the TER. A room with Floors set to 2 or more (a stair, a double-height space) runs through the levels above.","Drag a room from the list onto the plan to place it, or back onto the list to send it to the tray. Delete (or Backspace) removes the selected item and Undo brings it back; + adds a space."],
     show:[{title:"Level tabs", text:"Each tab is a level. Drag a tab to reorder it.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
       {title:"Add a level", text:"Adds a floor on top, or a basement underground.", target:()=>$("addLevel"), view:"plan"},
       {title:"Level…", text:"Rename, move or delete the level you are on.", target:()=>$("lvMenu"), view:"plan"}]},
-  select:{title:"Selecting several", lines:["Hold Ctrl (Cmd on Mac) and drag on empty space to draw a box.","Drag to the right: picks rooms fully inside. Drag to the left (dashed box): picks anything the box touches.","Ctrl or Shift + click adds or removes one room.","Drag one selected room to move them all. Arrow keys nudge, Delete removes, Esc clears."]},
-  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move, turn or resize one and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up. A new frame links to the footprint it sits on, or the last one you clicked."]},
+  select:{title:"Selecting several", lines:["Hold Ctrl (Cmd on Mac) and drag on empty space to draw a box.","Drag to the right: picks rooms fully inside. Drag to the left (dashed box): picks anything the box touches.","Ctrl or Shift + click adds or removes one room.","Drag one selected room to move them all. Arrow keys nudge, Delete (or Backspace) removes (Undo brings them back), Esc clears."]},
+  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move one, or turn or resize the footprint, and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up. A new frame links to the footprint whose zone it sits in, or else the footprint of its programme."]},
   view3d:{title:"3D view", lines:["Drag to turn (or Shift + middle-drag, Shift + right-drag on a laptop), scroll to zoom, middle- or right-drag to move. F fits everything. A click selects a block.","Click a face of the cube for that view, an edge or corner for an angle. The house button goes back to the start view.","Section box cuts the model: drag its round handles. Reset box puts it back.","Click a programme in the legend to highlight its rooms; click it again to show all. Labels show for rooms big enough on screen: zoom in to see more."],
     show:[{title:"Turn and zoom", text:"Drag to turn the model, scroll to zoom, middle- or right-drag to move it.", target:()=>$("glHost"), view:"stack"},
       {title:"ViewCube", text:"Click a face, edge or corner for that view. The house button goes back to the start view.", target:()=>document.querySelector(".vcwrap"), view:"stack"},
@@ -2318,7 +2324,7 @@ function printSVG(lv,opts={}){
   if(under) withSite(b0);
   const b={x:b0.x-pad,y:b0.y-pad,w:b0.w+pad*2,h:b0.h+pad*2};
   const maxPx=opts.maxPx||1600; const ppm=maxPx/Math.max(b.w,b.h);
-  const keep={sel:ui.sel,ts:ui.textScale}; ui.sel=null;
+  const keep={sel:selIds(),ts:ui.textScale}; ui.sel=null;
   let s=`<style>.pl,.pa,.fl,.lt{paint-order:stroke;stroke-linejoin:round}.pl{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif;font-weight:700}.pa{fill:var(--piece-ink);stroke:var(--halo);font-family:Arial,Helvetica,sans-serif}.fl{fill:var(--ink);stroke:var(--halo-sheet);font-family:Arial,Helvetica,sans-serif;font-weight:700}.fl.fm{font-weight:400}.mt{fill:var(--muted)}.okt{fill:var(--ok)}</style>`;
   try{
     if(opts.grid!==false) s+=gridDefs({x:b.x,y:b.y,w:b.w,h:b.h,ppm});
@@ -2328,7 +2334,7 @@ function printSVG(lv,opts={}){
     s+=levelSVG(lv,{ppm,bad:overlaps(lv),interactive:true});
     if(lvo&&lvo.kind==="site"&&!ui.tour) s+=siteBuildingsSVG(ppm)+zonesSVG(ppm,false);
     s+=runHook("overlay",lvo,{x:b.x,y:b.y,w:b.w,h:b.h,ppm,print:true});
-  } finally { ui.sel=keep.sel; }
+  } finally { setSel(keep.sel); }
   const W=Math.round(b.w*ppm), H=Math.round(b.h*ppm);
   const out=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="var(--sheet)"/>${s}</svg>`;
   return {svg:resolveVars(out,lightTokens()),w:W,h:H,ppm,bounds:b};
@@ -2338,7 +2344,7 @@ function svgToPng(r,scale=1){ return new Promise((res,rej)=>{ const img=new Imag
 /** 3D snapshot without labels. opts {site:bool, w, h, az (deg, default 45), el (deg, default 35), spread (m)} → PNG data URL or null if 3D unavailable. */
 function snapshot3D(opts={}){
   if(!glInit()) return null;
-  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:ui.sel,pos:gl.camera.position.clone(),tgt:gl.controls.target.clone(),sb:ui.sb,hp:ui.hiProg};
+  const sw=$("stackWhat"), gp=$("gap"); const keep={what:sw.value,gap:gp.value,w:gl.w,h:gl.h,sel:selIds(),pos:gl.camera.position.clone(),tgt:gl.controls.target.clone(),sb:ui.sb,hp:ui.hiProg};
   try{
     sw.value=opts.site?"s":"b"; if(opts.spread!=null) gp.value=opts.spread; ui.sel=null; ui.sb=null; ui.hiProg=null; // whole model, no section box or highlight
     const W=opts.w||1600,H=opts.h||1000; gl.renderer.setPixelRatio(1); gl.renderer.setSize(W,H,false); gl.camera.aspect=W/H; gl.w=W; gl.h=H; gl.camera.updateProjectionMatrix();
@@ -2347,7 +2353,7 @@ function snapshot3D(opts={}){
     gl.renderer.render(gl.scene,gl.camera); const url=gl.renderer.domElement.toDataURL("image/png");
     gl.scene.background=bg; return url;
   } finally {
-    sw.value=keep.what; gp.value=keep.gap; ui.sel=keep.sel; ui.sb=keep.sb; ui.hiProg=keep.hp;
+    sw.value=keep.what; gp.value=keep.gap; setSel(keep.sel); ui.sb=keep.sb; ui.hiProg=keep.hp;
     gl.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); gl.renderer.setSize(keep.w,keep.h); gl.w=keep.w; gl.h=keep.h; gl.camera.aspect=keep.w/keep.h; gl.camera.updateProjectionMatrix();
     gl.camera.position.copy(keep.pos); gl.controls.target.copy(keep.tgt); gl.controls.update();
     if(ui.view==="stack") glBuild();
@@ -2361,7 +2367,7 @@ window.LIM=Object.freeze({
   siteArea, buildablePolygon, buildableInfo, chargeableArea, footprintArea, siteFootprints, printSVG, svgToPng, snapshot3D, lightTokens, resolveVars,
   linkedFrames, placeOnFootprint, syncReport, areaAgree, showBuilding, placeAll,
   followers, shiftWithSync, moveWithSync, rotateWithSync, footOf, tolOf, tolZone, unplacedRooms, linkToFootprint, linkAll, openUnplaced,
-  closeDlg:()=>dlg.close(), openAsNewProject, version:"6",
+  closeDlg:()=>dlg.close(), openAsNewProject, version:"7",
   /** Offer a file to the viewer: Claude downloads capability when present, else a normal browser download. data: string|Blob. Resolves true/false. */
   saveFile:async(name,data,mime)=>{
     if(downloadsApi){try{await downloadsApi.save({filename:name,data});return true;}catch(e){}}

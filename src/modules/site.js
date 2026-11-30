@@ -69,12 +69,12 @@ function readImage(file){
     const fr=new FileReader(); fr.onerror=()=>rej(new Error("read")); fr.onload=()=>{
       const im=new Image(); im.onerror=()=>rej(new Error("decode")); im.onload=()=>{
         let W=im.naturalWidth,H=im.naturalHeight; if(!W||!H) return rej(new Error("size"));
-        const k=Math.min(1,3000/Math.max(W,H)); let w=Math.max(1,Math.round(W*k)), h=Math.max(1,Math.round(H*k)), q=0.85, out="";
+        const k=Math.min(1,2000/Math.max(W,H)); let w=Math.max(1,Math.round(W*k)), h=Math.max(1,Math.round(H*k)), q=0.8, out="";
         for(let tries=0;tries<6;tries++){
           const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d");
           x.fillStyle="#ffffff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
           out=c.toDataURL("image/jpeg",q);
-          if(out.length<3500000) break;
+          if(out.length<1500000) break;
           q=Math.max(0.5,q-0.1); w=Math.round(w*0.8); h=Math.round(h*0.8);
         }
         if(!/^data:image\/jpeg;base64,/.test(out)||out.length>4000000) return rej(new Error("big"));
@@ -312,7 +312,7 @@ function wire(box){
   if(lastFocus&&draft[lastFocus]!==undefined){ const f=$(lastFocus); if(f){ f.focus(); try{ const L=f.value.length; f.setSelectionRange(L,L); }catch(e){} } }
   for(const bt of box.querySelectorAll("[data-pick]")) bt.addEventListener("click",()=>{ ui.sel=bt.getAttribute("data-pick"); LIM.schedule(); });
 }
-LIM.hooks.inspector.push((sel,el)=>{ if(sel||!onSite()) return; build(el); });
+LIM.hooks.inspector.push((sel,el)=>{ if(sel||!onSite()||ui.selSet.length>1) return; build(el); });
 
 // ---------- toolbar button: jump to the panel ----------
 const bar0=document.getElementById("pluginBar");

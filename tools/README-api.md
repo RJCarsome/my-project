@@ -10,13 +10,13 @@
 - Files: `await LIM.saveFile(name, stringOrBlob, mime)` offers a download (works in both hosts) → true/false.
 - UI: `LIM.openDlg(html, bindFn)` opens the app's `<dialog id="dlg">`; `LIM.closeDlg()`; `LIM.confirmBox(title, body, onYes)`; `LIM.setStatus(text, "ok"|"dirty"|"")`; `LIM.setView("plan"|"stack")`.
 - Print: `LIM.printSVG(levelId, {pad, grid, site, maxPx})` → `{svg, w, h, ppm, bounds}` standalone light-theme SVG; `await LIM.svgToPng(result, scale)` → PNG data URL; `LIM.snapshot3D({site, w, h, az, el, spread})` → PNG data URL or null (3D unavailable); `LIM.lightTokens()`.
-- Hooks (push functions into these arrays): `LIM.hooks.pieceDecor` `(item, ppm, {ghost, interactive, geom}) → svg string` drawn on top of each piece's fill (world units = metres; use `/ppm` for screen-constant strokes); `LIM.hooks.underlay` `(levelObj, bounds{x,y,w,h,ppm,print?}) → svg` drawn under the pieces; `LIM.hooks.overlay` same, drawn above; `LIM.hooks.afterRender` `()`; `LIM.hooks.inspector` `(selectedItemOrNull, inspectorEl)` — append DOM to the inspector panel.
+- Hooks (push functions into these arrays): `LIM.hooks.pieceDecor` `(item, ppm, {ghost, interactive, geom}) → svg string` drawn on top of each piece's fill (world units = metres; use `/ppm` for screen-constant strokes); `LIM.hooks.underlay` `(levelObj, bounds{x,y,w,h,ppm,print?}) → svg` drawn under the pieces; `LIM.hooks.overlay` same, drawn above; `LIM.hooks.afterRender` `()`; `LIM.hooks.inspector` `(selectedItemOrNull, inspectorEl)` — append DOM to the inspector panel. The hook gets `null` for a multi-selection too, so check `LIM.ui.selSet.length>1` before adding a "nothing selected" panel.
 - Toolbar slot: append buttons to `document.getElementById("pluginBar")` (inline in the toolbar, before the spacer). Use the existing button styles (plain `<button>`; `class="primary"` for the main action).
 
 
 Later additions: LIM.saveFile, linkedFrames, placeOnFootprint, syncReport, lightTokens, resolveVars, printSVG, svgToPng, snapshot3D, setView, closeDlg. Item extra fields: link (frame→footprint id), el (site element preset), plan.dismissed (Brief check). Security: every plan passes sanitizePlan() (in src/index.html) on load/import — add new fields there.
 
-Projects (v6): `plan.name` (project name) and `plan.site` live in the plan. `LIM.openAsNewProject(planObj, name)` sanitises a plan object, stores it as a new project, opens it and returns its id (or null). Projects are kept in localStorage (`lim-projects` index, `lim-proj-<id>` per plan).
+Projects (v7): `plan.name` (project name) and `plan.site` live in the plan. `LIM.openAsNewProject(planObj, name)` sanitises a plan object, stores it as a new project, opens it and returns its id (or null). Projects are kept in localStorage (`lim-projects` index, `lim-proj-<id>` per plan).
 
 Site tools (v7): `LIM.SITE` also has `image` (`{src,x,y,w,h,opacity}`, metres), `setback` (`{street,neighbour,streetEdges:[edge indices]}`; edge i runs from outline[i] to outline[i+1]) and `rules` (`{ter,ser}`, null = not set).
 - `LIM.siteArea()` plot area (m², shoelace on `SITE.outline`).
