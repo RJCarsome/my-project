@@ -536,16 +536,20 @@ function seed(){
   autoLink(out); return out;
 }
 // The template with every building placed on its footprint. Needs the app state, so call it after start-up.
+const PACK_WIDER=1.4;
 function templatePlan(){
   const keep=plan, p=seed(); plan=p;
   try{
     for(const sp of syncFootprints()) if(linkedFrames(sp.id).length) doPlace(sp);
     // seed() lays each group of rooms out beside its frame (or label): pack them on the building so they sit on its footprint
-    const groups=new Map(); for(const q of p.items) if(q.kind==="piece"&&q.group&&q.level&&!isSiteLv(q.level)) (groups.get(q.level+"|"+q.group)||groups.set(q.level+"|"+q.group,[]).get(q.level+"|"+q.group)).push(q);
+    const groups=new Map();
+    for(const q of p.items) if(q.kind==="piece"&&q.group&&q.level&&!isSiteLv(q.level)){
+      const key=q.level+"|"+q.group; if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(q); }
     const far=new Map(); // footprint id -> farthest corner (m) of its buildings and rooms from the footprint box
     for(const [k,rs] of groups){ const f=p.items.find(f=>f.kind==="frame"&&f.level===rs[0].level&&f.name===rs[0].group);
       const sp=f?byId(f.link):syncFootprints().find(z=>z.prog===LINKPROG[rs[0].prog]); const a=f||sp; if(!a) continue;
-      const W=a.w*1.4; for(const o of shelfPack(rs.map(q=>[q,q.area]),a.x+a.w/2-W/2,a.y,W).out){ o.r[0].x=o.x; o.r[0].y=o.y; }
+      const W=a.w*PACK_WIDER; // a little wider than the frame so the rows fit its height
+      for(const o of shelfPack(rs.map(q=>[q,q.area]),a.x+a.w/2-W/2,a.y,W).out){ o.r[0].x=o.x; o.r[0].y=o.y; }
       if(sp&&f) for(const q of [f,...rs]) for(const [x,y] of [[q.x,q.y],[q.x+q.w,q.y],[q.x,q.y+q.h],[q.x+q.w,q.y+q.h]])
         far.set(sp.id,Math.max(far.get(sp.id)||0,Math.hypot(Math.max(sp.x-x,0,x-sp.x-sp.w),Math.max(sp.y-y,0,y-sp.y-sp.h)))); }
     // a footprint whose buildings stick out past the default zone gets a wider zone (adjustable per footprint)
@@ -1004,9 +1008,12 @@ function followers(ids){
   for(const i of set){
     if(i.kind==="frame"&&i.level) for(const p of plan.items) if(p.level===i.level&&p.kind==="piece"&&inside(p,i)) add(p);
     const sp=footOf(i); if(sp){ add(sp); for(const o of members(sp).all) add(o);
-      const z=tolZones().find(z=>z.sp===sp); // loose rooms (in the dashed zone, in no frame) go along too
-      if(z) for(const p of plan.items) if(p.kind==="piece"&&p.level&&levelOf(p.level)&&!isSiteLv(p.level)&&!out.has(p)&&!set.has(p)
-        &&!plan.items.some(f=>f.kind==="frame"&&f.level===p.level&&inside(p,f))&&zoneShare(p,[z])>0.5) add(p);
+      // loose rooms (in the dashed zone, in no frame) go along too: only with the footprint whose zone holds most of them,
+      // and never when their group belongs to a building linked to another footprint
+      const zs=tolZones(); if(zs.some(z=>z.sp===sp)) for(const p of plan.items){
+        if(p.kind!=="piece"||!p.level||!levelOf(p.level)||isSiteLv(p.level)||out.has(p)||set.has(p)||plan.items.some(f=>f.kind==="frame"&&f.level===p.level&&inside(p,f))) continue;
+        const own=plan.items.find(f=>f.kind==="frame"&&f.level===p.level&&p.group&&f.name===p.group&&footOf(f)); if(own&&footOf(own)!==sp) continue;
+        const best=zs.map(z=>({sp:z.sp,sh:zoneShare(p,[z])})).sort((x,y)=>y.sh-x.sh)[0]; if(best.sp===sp&&best.sh>0.5) add(p); }
     }
   }
   return [...out];
