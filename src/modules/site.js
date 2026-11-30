@@ -279,7 +279,7 @@ function build(el){
     html+=section("rules","Floor area (TER) and footprint (SER)",b);
   }
   const box=document.createElement("div"); box.className="st-panel"; box.id="stPanel";
-  box.innerHTML=`<div class="st-note" role="status" aria-live="polite">${esc(msg)}</div>`+html;
+  box.innerHTML=`<div class="st-row"><b>Site tools</b><button class="helpq" data-help="site" aria-label="Help: site tools">?</button></div><div class="st-note" role="status" aria-live="polite">${esc(msg)}</div>`+html;
   el.insertBefore(box,el.firstChild);
   wire(box);
 }

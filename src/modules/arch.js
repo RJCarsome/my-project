@@ -197,7 +197,7 @@ function wideDlg(){const d=document.getElementById("dlg"); if(!d) return; d.styl
 function openPalette(){
   const site=LIM.levels().find(l=>l.kind==="site"); const cur=LIM.levels().find(l=>l.id===LIM.ui.level);
   const where=site?(cur&&cur.kind!=="site"?`You are on ${esc(cur.name)}. Site elements always go on the ${esc(site.name)} level, so the view will switch there.`:`Elements go on the ${esc(site.name)} level, at the centre of your view.`):`Elements go on the current level, at the centre of your view.`;
-  let s=`<h3>Add a site element</h3><div class="ar-wrap"><p class="ar-sub">${where} Pick one, set its size if it has one, and press Add. Sizes are indicative; check local regulations.</p>`;
+  let s=`<h3>Add a site element<button class="helpq" data-help="elem" aria-label="Help: site elements">?</button></h3><div class="ar-wrap"><p class="ar-sub">${where} Pick one, set its size if it has one, and press Add. Sizes are indicative; check local regulations.</p>`;
   let g=""; 
   PRESETS.forEach((P,idx)=>{
     if(P.g!==g){ if(g) s+=`</div>`; g=P.g; s+=`<div class="ar-gh"><span class="sw" style="background:${LIM.PROG[P.prog].c}"></span>${esc(g)}</div><div class="ar-grid">`; }
@@ -360,7 +360,7 @@ function openCheck(msg,keepScroll){
   const dis=new Set(LIM.plan.dismissed||[]); const all=analyse(); const list=all.filter(f=>!dis.has(f.key));
   const groups=[]; const seen={}; for(const f of list){ if(!seen[f.group]){seen[f.group]=[];groups.push([f.group,seen[f.group]]);} seen[f.group].push(f); }
   groups.sort((a,b)=>(a[0]==="Site")-(b[0]==="Site")); groups.forEach(g=>g[1].sort((a,b)=>SEVO[a.sev]-SEVO[b.sev]));
-  let s=`<h3>Brief check</h3><div class="ar-wrap">`;
+  let s=`<h3>Brief check<button class="helpq" data-help="check" aria-label="Help: Brief check">?</button></h3><div class="ar-wrap">`;
   if(msg) s+=`<div class="ar-msg">${esc(msg)}</div>`;
   s+=`<p class="ar-sub">Things an architect would normally remember. Add puts a suggested room in the tray, or a site element on the Site level. Dismiss hides one you have already thought about.</p>`;
   if(!list.length) s+=`<p class="ar-ok">Nothing left to flag. Everything on the list is covered or dismissed.</p>`;

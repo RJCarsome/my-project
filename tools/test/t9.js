@@ -10,7 +10,7 @@ for(const f of ['src/index.html',...fs.readdirSync(ROOT+'/src/modules').map(f=>'
   const b=await chromium.launch();
   for(const rm of ['no-preference','reduce']){
     const ctx=await b.newContext({viewport:{width:1300,height:820},reducedMotion:rm}); const p=await ctx.newPage(); const errs=[];
-    p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>localStorage.setItem('lim-tour-done','1'));
+    p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>{localStorage.setItem('lim-tour-done','1');localStorage.setItem('lim-help-off','1');});
     await route(p); await p.goto('file://'+path.join(ROOT,'build/app.html')); await p.waitForTimeout(1200);
     const css=(sel,pr)=>p.evaluate(([s,q])=>getComputedStyle(document.querySelector(s))[q],[sel,pr]);
     const dur=async s=>parseFloat(await css(s,'transitionDuration'));
@@ -37,11 +37,11 @@ for(const f of ['src/index.html',...fs.readdirSync(ROOT+'/src/modules').map(f=>'
     }
     if(rm!=='reduce'){ // tour: gliding only on a step change, arrow stays visible while the target moves
       await p.evaluate(()=>{localStorage.removeItem('lim-tour-done');}); await p.reload(); await p.waitForTimeout(1200);
-      await p.evaluate(()=>document.getElementById('helpBtn').click()); await p.waitForTimeout(400);
-      for(let i=0;i<20&&!(await p.evaluate(()=>/Move a room/.test(document.querySelector('.tour-title').textContent)));i++){ await p.evaluate(()=>document.querySelector('.tour-next').click()); await p.waitForTimeout(300); }
+      await p.evaluate(()=>{document.getElementById('helpBtn').click(); document.getElementById('hTour').click();}); await p.waitForTimeout(400);
+      for(let i=0;i<20&&!(await p.evaluate(()=>/The site, in sync/.test(document.querySelector('.tour-title').textContent)));i++){ await p.evaluate(()=>document.querySelector('.tour-next').click()); await p.waitForTimeout(300); }
       await p.waitForTimeout(500);
       ok(await p.evaluate(()=>!document.getElementById('tour').classList.contains('glide')),'no glide class once the step has settled');
-      const bb=await p.locator('[data-id]').filter({hasText:'Living'}).first().boundingBox().catch(()=>null)||await p.evaluate(()=>{const e=[...document.querySelectorAll('#plan [data-id]')][0].getBoundingClientRect();return {x:e.x,y:e.y,width:e.width,height:e.height};});
+      const fid=await p.evaluate(()=>LIM.items().find(i=>i.name==='Sample house footprint').id); const bb=await p.locator(`#plan [data-id="${fid}"]`).last().boundingBox();
       await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await p.mouse.down(); await p.mouse.move(bb.x+bb.width/2+80,bb.y+bb.height/2+50,{steps:8});
       const mid=await p.evaluate(()=>{const l=document.querySelector('.tour-line'); return {n:l.getAnimations().length,op:+getComputedStyle(l).opacity,glide:document.getElementById('tour').classList.contains('glide')};});
       ok(mid.n<=1&&mid.op===1&&!mid.glide,'tour arrow visible and no glide while the target is dragged '+JSON.stringify(mid));

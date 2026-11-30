@@ -184,6 +184,14 @@ dialog:has(.syncp){max-width:min(980px,94vw)}
 .tour-x{position:absolute;right:8px;top:8px;border:0;background:transparent;font-size:1.3rem;line-height:1;padding:2px 8px;color:var(--muted)}
 .tour-next.muted{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
 @media (max-width:639px){body.tour-open .app{padding-bottom:300px}}
+/* first-time tips: a quiet card bottom-right (inside a dialog when one is open) */
+.helpq{padding:1px 8px;border-radius:999px;font:600 .8rem var(--body);line-height:1.4;color:var(--muted);vertical-align:middle;margin-left:6px;letter-spacing:0;text-transform:none}
+.helpq:hover{color:var(--ink)}
+.helpcard{position:fixed;right:16px;bottom:16px;z-index:900;width:340px;max-width:calc(100vw - 32px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.3);padding:14px 16px 12px;font-size:14px;line-height:1.45;animation:rise .2s ease-out}
+dialog .helpcard{position:relative;right:auto;bottom:auto;width:auto;max-width:none;margin:0 0 12px;box-shadow:none;background:var(--sheet)}
+.helpcard ul{margin:0 0 8px;padding-left:18px}.helpcard li{margin:0 0 4px;font-size:inherit}
+@media (max-width:639px){body>.helpcard{left:16px;right:16px;width:auto;max-width:none;bottom:max(12px,env(safe-area-inset-bottom,0px));max-height:58vh;overflow:auto}}
+.hlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition-duration:0s!important;animation-duration:0s!important;animation-delay:0s!important}}
 @media (max-width:980px){
   .app{height:auto}
@@ -231,6 +239,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
       <div class="pcur" id="projCur"></div>
       <button id="projNew" title="Start a new project">New project…</button>
       <button id="projOpen" title="Open, copy, rename or delete your projects">Open or manage projects…</button>
+      <button data-help="projects">How projects work</button>
     </div></details>
     <div class="seg" id="levelTabs" role="tablist" aria-label="Levels"></div>
     <button id="addLevel" title="Add a level: above the top floor or underground" aria-label="Add a level">+</button>
@@ -251,7 +260,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
     <button id="syncBtn" title="See how the site and the buildings agree">Site ↔ Buildings</button>
     <button id="unplacedBtn" class="warnbtn" hidden title="Rooms outside every footprint's tolerance zone"></button>
     <span class="spacer"></span>
-    <button id="helpBtn" aria-label="Open the tutorial" title="Open the tutorial" disabled>? Help</button>
+    <button id="helpBtn" title="Welcome tour and help for each tool" disabled>Help</button>
     <details class="menu right" id="fileMenu"><summary>File</summary><div class="menu-pop" id="fileMenuPop">
       <button id="exportBtn" title="Download your layout as a file you can send">Export layout file</button>
       <label class="mbtn"><span>Import layout file</span><input id="importFile" type="file" accept=".json,application/json" hidden></label>
@@ -286,6 +295,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
           <button id="glFit">Fit</button>
           <button id="sbBtn" aria-pressed="false">Section box</button>
           <button id="sbReset" hidden>Reset box</button>
+          <button class="helpq" data-help="view3d" aria-label="Help: 3D view">?</button>
           <span class="glhelp">Drag to orbit · Shift+middle-drag orbit · Middle or right drag to pan · Scroll to zoom · F to fit</span>
         </div>
         <div class="vcwrap">
@@ -942,7 +952,7 @@ function openSync(){
     <td data-l="Buildings">${frs}</td><td data-l="Ground footprint">${fmt(r.groundFootprint)} m²<br><span class="sub">${esc(r.areaText)}</span></td>
     <td data-l="Rooms placed">${fmt(r.roomsPlaced)} m²<br><span class="sub">${r.tray?r.tray+" still in the tray ("+fmt(r.trayArea)+" m²)":"none in the tray"}</span></td>
     <td data-l="Status"><span class="chip ${r.status}">${esc(r.statusText)}</span></td><td data-l="">${btns}</td></tr>`;}).join("");
-  openDlg(`<div class="syncp"><h3>Site ↔ Buildings</h3>
+  openDlg(`<div class="syncp"><h3>Site ↔ Buildings<button class="helpq" data-help="sync" aria-label="Help: site and buildings in sync">?</button></h3>
   <p class="empty">Buildings linked to a footprint stay in sync by themselves: move, turn or resize the footprint and the buildings on every floor follow, and moving a building moves its footprint. Use Link to footprint for buildings that are not linked or not lined up yet.</p>
   <p class="sline">Land uses inside the plot: <b>${fmt(pf)}${siteArea()?" / "+fmt(siteArea()):""} m²</b></p>
   <div class="swrap"><table><thead><tr><th>Land use</th><th>On the site</th><th>Buildings</th><th>Ground footprint</th><th>Rooms placed</th><th>Status</th><th></th></tr></thead><tbody>${body||`<tr><td colspan="7">No footprints yet.</td></tr>`}</tbody></table></div>
@@ -1067,7 +1077,7 @@ const plural=(n,w)=>n+" "+w+(n===1?"":"s");
 function openUnplaced(){
   const L=[...unplacedNow()];
   const rows=L.map(i=>`<tr><td data-l="Function"><b>${esc(i.name)}</b><br><span class="sub">${esc(PROG[i.prog]?.name||i.prog)}</span></td><td data-l="Level">${esc(levelOf(i.level)?.name||"")}</td><td data-l="Area">${fmt(i.area)} m²</td><td data-l=""><button data-up="${esc(i.id)}">Show</button></td></tr>`).join("");
-  openDlg(`<div class="syncp"><h3>Unplaced functions</h3>
+  openDlg(`<div class="syncp"><h3>Unplaced functions<button class="helpq" data-help="sync" aria-label="Help: site and buildings in sync">?</button></h3>
   <p class="empty">These rooms sit outside every footprint's dashed tolerance zone, so they are not shown on the Site level. Move them into a building, or move or widen a footprint's zone.</p>
   <div class="swrap"><table><thead><tr><th>Function</th><th>Level</th><th>Area</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="4">All functions are placed.</td></tr>`}</tbody></table></div>
   <div class="btns"><button id="dNo" class="primary">Close</button></div></div>`,()=>{
@@ -1113,7 +1123,7 @@ function siteBlockHTML(i){
   const list=fr.length?`<ul class="blist">${fr.map(f=>`<li>${esc(f.name)} <span class="sub">(${esc(levelOf(f.level)?.name||"")})</span></li>`).join("")}</ul>`:`<p class="empty">No buildings yet. Pick this footprint in a frame's “Site footprint” box, or use Site ↔ Buildings, Link to footprint.</p>`;
   return `<div class="sitebox"><div class="grp-h">Buildings on this footprint</div>${list}
     <div class="${ag.linked?(ag.ok?"okline":"warnline"):"empty"}" id="dAgree">${esc(ag.text)}</div>
-    ${isFp?`<label>Tolerance zone m<input id="fTol" type="number" step="0.5" min="0" max="50" value="${r2(tolOf(i))}"></label><p class="empty">Rooms inside the dashed zone count as part of this building. The buildings on every floor move with this footprint, and moving one of its buildings on a floor moves the footprint and the other floors.</p>`:""}
+    ${isFp?`<label>Tolerance zone m<input id="fTol" type="number" step="0.5" min="0" max="50" value="${r2(tolOf(i))}"></label><p class="empty">Rooms inside the dashed zone count as part of this building. The buildings on every floor move with this footprint, and moving one of its buildings on a floor moves the footprint and the other floors.<button class="helpq" data-help="sync" aria-label="Help: site and buildings in sync">?</button></p>`:""}
     <div class="btns"><button id="bShow"${fr.length?"":" disabled"}>Show building</button></div></div>`;
 }
 
@@ -1387,7 +1397,7 @@ function renderList(){
 function renderMulti(ids){
   const its=ids.map(byId), ps=its.filter(i=>i.kind==="piece"); $("inspTitle").textContent="Selected";
   const opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
-  $("insp").innerHTML=`<div class="dims"><strong>${its.length} selected</strong> · ${ps.length} pieces, ${fmt(ps.reduce((a,p)=>a+p.area,0))} m²</div>
+  $("insp").innerHTML=`<div class="dims"><strong>${its.length} selected</strong> · ${ps.length} pieces, ${fmt(ps.reduce((a,p)=>a+p.area,0))} m²<button class="helpq" data-help="select" aria-label="Help: selecting several">?</button></div>
   <label>Move to level<select id="mLevel">${opt("","Choose a level…")}${plan.levels.map(l=>opt(l.id,l.name)).join("")}</select></label>
   <label>Programme (colour)<select id="mProg">${opt("","Choose…")}${Object.entries(PROG).map(([k,p])=>opt(k,p.name)).join("")}</select></label>
   <div class="btns"><button id="mTray">Send to tray</button><button id="mDel" class="danger">Delete</button></div>
@@ -1482,7 +1492,7 @@ function renderAll(){
   renderProj(); renderUnplaced(); renderTabs(); renderList(); renderInsp(); runHook("inspector",ui.sel&&!ui.more.length?byId(ui.sel):null,$("insp")); renderTotals();
   if(ui.view==="plan") renderPlan(); else renderStack();
   $("siteEmpty").hidden=!(ui.view==="plan"&&levelOf(ui.level)?.kind==="site"&&SITE.outline.length<3&&!SITE.image&&!ui.tour);
-  runHook("afterRender");
+  runHook("afterRender"); helpScan();
 }
 
 // ---------- interaction ----------
@@ -1604,7 +1614,7 @@ window.addEventListener("resize",schedule);
 
 // ---------- dialogs ----------
 const dlg=$("dlg");
-function openDlg(html,bind){dlg.innerHTML=html; bind&&bind(); if(!dlg.open) dlg.showModal();}
+function openDlg(html,bind){dlg.innerHTML=html; bind&&bind(); if(!dlg.open) dlg.showModal(); helpScan();}
 function confirmBox(title,body,yes){
   openDlg(`<h3>${esc(title)}</h3><p class="empty">${esc(body)}</p><div class="btns"><button id="dNo">Cancel</button><button id="dYes" class="primary">Confirm</button></div>`,
     ()=>{$("dNo").onclick=()=>dlg.close();$("dYes").onclick=()=>{dlg.close();yes();};});
@@ -1644,7 +1654,7 @@ function deleteLevel(id){ const l=levelOf(id); if(!l||l.kind==="site") return;
 function addLevelDlg(){
   const nB=plan.levels.filter(isBelow).length, nA=plan.levels.filter(l=>l.kind!=="site"&&!isBelow(l)).length;
   const defA="Level "+(nA+1), defB="Basement "+(nB+1);
-  openDlg(`<h3>Add a level</h3><form id="lvF" class="fgrid"><label>Level name<input id="lvName" required maxlength="80" value="${esc(defA)}"></label>
+  openDlg(`<h3>Add a level<button class="helpq" data-help="levels" aria-label="Help: levels">?</button></h3><form id="lvF" class="fgrid"><label>Level name<input id="lvName" required maxlength="80" value="${esc(defA)}"></label>
   <label><span><input type="radio" name="lvWhere" id="lvUp" checked> Above the top floor</span></label>
   <label><span><input type="radio" name="lvWhere" id="lvDown"> Underground (below the ground floor)</span></label>
   <div class="btns"><button type="button" id="dNo">Cancel</button><button class="primary">Add level</button></div></form>`,()=>{
@@ -1662,7 +1672,7 @@ function levelDlg(id){
   const l=levelOf(id); if(!l) return; const k=plan.levels.findIndex(x=>x.id===id), isSite=l.kind==="site";
   const canUp=!isSite&&sameGroup(l,plan.levels[k+1]), canDn=!isSite&&sameGroup(l,plan.levels[k-1]);
   const floorsLeft=plan.levels.filter(x=>x.kind!=="site").length;
-  openDlg(`<h3>Level: ${esc(l.name)}</h3><form id="lvR" class="fgrid"><label>Name<input id="lvRn" required maxlength="80" value="${esc(l.name)}"></label>
+  openDlg(`<h3>Level: ${esc(l.name)}<button class="helpq" data-help="levels" aria-label="Help: levels">?</button></h3><form id="lvR" class="fgrid"><label>Name<input id="lvRn" required maxlength="80" value="${esc(l.name)}"></label>
   <div class="btns"><button class="primary">Rename</button></div></form>
   ${isSite?`<p class="empty">The Site level always stays first. It cannot be moved or deleted.</p>`:`<div class="lvact"><button id="lvUpB"${canUp?"":" disabled"}>Move up</button><button id="lvDnB"${canDn?"":" disabled"}>Move down</button><button id="lvDelB" class="danger"${floorsLeft>1?"":" disabled"}>Delete level</button></div>
   <p class="empty">${isBelow(l)?"This is an underground level. Its rooms are not counted in the TER. ":""}You can also drag the tabs to reorder levels.${floorsLeft>1?"":" A project needs at least one floor."}</p>`}
@@ -1701,7 +1711,7 @@ document.addEventListener("keydown",e=>{
 // ---------- drag a room from the list onto the plan (place it) ----------
 const ghost=document.createElement("div"); ghost.className="dragghost"; ghost.hidden=true; document.body.appendChild(ghost);
 let ldrag=null, lSuppress=false;
-$("list").addEventListener("pointerdown",e=>{ if(e.button!==0||ui.tour) return; const b=e.target.closest("[data-pick]"); if(!b) return;
+$("list").addEventListener("pointerdown",e=>{ if(e.button!==0) return; const b=e.target.closest("[data-pick]"); if(!b) return;
   if(e.pointerType==="touch"&&!e.target.closest(".grip")) return; // on touch, only the grip drags, so the list still scrolls
   const i=byId(b.dataset.pick); if(i&&i.kind==="piece") ldrag={i,x:e.clientX,y:e.clientY,on:false}; });
 const overPlan=e=>{ if(ui.view!=="plan") return false; const n=document.elementFromPoint(e.clientX,e.clientY); return !!(n&&n.closest&&n.closest("#plan")); };
@@ -2009,7 +2019,7 @@ function briefSummary(r){
   <div class="btns"><button id="dNo" class="primary">Start</button></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
 }
 $("aiBtn").onclick=()=>{ $("fileMenu").open=false;
-  openDlg(`<div class="about"><h3>Make a project with your AI</h3>
+  openDlg(`<div class="about"><h3>Make a project with your AI<button class="helpq" data-help="ai" aria-label="Help: make a project with your AI">?</button></h3>
   <ol><li>Copy this prompt.</li><li>Paste it into your own AI chat, together with your brief.</li><li>Save the AI's answer as a .json file, or paste it below, and press Import.</li></ol>
   <textarea id="aiP" readonly aria-label="Prompt for your AI"></textarea>
   <div class="btns"><button id="aiCopy">Copy prompt</button></div>
@@ -2042,8 +2052,8 @@ function tourSample(){
   // the floors sit on the footprint already (same metres as the site), so the house shows on the Site level
   items.push({id:nid(),kind:"frame",name:"Sample house (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:66,y:40,level:"tg",note:"",link:fid});
   // rooms wait beside the frame but inside the footprint's 5 m zone, so they count as placed
-  for(const [name,a,note,x,y] of [["Living room",20,"Everyday seating",61.3,40],["Kitchen",10,"",61.3,45.3],["Bathroom",6,"",72.5,40],["Stair",12,"Goes up to the bedroom",72.5,43.2]]){
-    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y,level:"tg",note});
+  for(const [name,a,note,x,y,lv="tg"] of [["Living room",20,"Everyday seating",61.3,40,null],["Kitchen",10,"",61.3,45.3],["Bathroom",6,"",72.5,40],["Stair",12,"Goes up to the bedroom",72.5,43.2]]){
+    const w=Math.sqrt(a); items.push({id:nid(),kind:"piece",name,prog:"C",area:a,w,h:a/w,x,y,level:lv,note});
   }
   items.push({id:nid(),kind:"frame",name:"Sample house upper (6 × 8 m)",prog:"C",w:6,h:8,area:48,x:66,y:40,level:"tu",note:"",link:fid});
   const bw=Math.sqrt(24); items.push({id:nid(),kind:"piece",name:"Bedroom",prog:"C",area:24,w:bw,h:24/bw,x:61.05,y:40,level:"tu",note:""});
@@ -2053,43 +2063,44 @@ const tItem=n=>byId(TID[n]);
 const tEl=n=>{const q=svg.querySelectorAll(`[data-id="${TID[n]}"]`); return q.length?q[q.length-1]:null;};
 const pickKitchen=()=>{ if(tItem("Kitchen")) ui.sel=TID["Kitchen"]; };
 const STEPS=[
-  {title:"Welcome to Rebal's Test Architectural Programmer", text:"This tool lets you arrange every room of a brief at its real size, like puzzle pieces, across floors and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tutorial ends.", never:true, level:"tg", view:"plan"},
-  {title:"Floors", text:"These tabs are the floors. You are on Ground. Each floor has its own pieces.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
-  {title:"Your list of rooms", text:"Every room is listed here with its area in m². Click a name to find it on the plan.", target:()=>document.querySelector(".panel.lib"), level:"tg", view:"plan"},
-  {title:"Move a room", text:"Each coloured block is a room, drawn at its real size. The dashed outline is the building it should fit into.", doit:"Press and drag the Living room into the dashed frame",
-    target:()=>tEl("Living room"), level:"tg", view:"plan", done:()=>inside(tItem("Living room"),tItem("Sample house (6 × 8 m)"))},
-  {title:"The frame counter", text:"The dashed outline is the building. Its label counts how much of the 48 m² you have fitted so far. It turns green when full.", target:()=>tEl("Sample house (6 × 8 m)"), level:"tg", view:"plan"},
-  {title:"Pick a room", text:"Click any room to select it, so you can change it.", doit:"Click the Kitchen to select it",
-    target:()=>tEl("Kitchen"), level:"tg", view:"plan", done:()=>ui.sel===TID["Kitchen"]},
-  {title:"The room panel", text:"The right panel edits the selected room: name, programme, area and notes. The area never changes when you reshape.", target:()=>$("insp"), level:"tg", view:"plan", prep:pickKitchen},
-  {title:"Change the shape", text:"Rooms do not have to be rectangles.", doit:"Change Shape to L-shape", okMore:"Same 10 m², new form.",
+  {title:"Welcome to Rebal's Test Architectural Programmer", text:"Arrange every room of a brief at its real size, like puzzle pieces, on levels, on a site and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tour ends.", never:true, level:"tg", view:"plan"},
+  {title:"Projects", text:"Projects keeps all your work in this browser. A new project starts from the Land in Motion template (a ready-made example) or blank.", target:()=>$("projMenu"), level:"tg", view:"plan"},
+  {title:"Levels", text:"These tabs are the levels: Site first, then the floors. You are on Ground. The + next to them adds a level, above or underground.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
+  {title:"Rooms", text:"Rooms not placed yet wait in the list on the left (the tray). + Space adds a new one. The dashed outline is a building: its label counts the m² fitted so far.", doit:"Drag the Living room from the list into the dashed frame",
+    target:()=>tEl("Sample house (6 × 8 m)"), level:"tg", view:"plan", done:()=>{const r=tItem("Living room"); return r.level==="tg"&&inside(r,tItem("Sample house (6 × 8 m)"));}},
+  {title:"Shape and area", text:"Click a room to edit it in the panel on the right. Its area never changes: drag the corner handle or pick another Shape and it keeps the same m².", doit:"Change the Kitchen's Shape to L-shape", okMore:"Same 10 m², new form.",
     target:()=>$("fShape"), level:"tg", view:"plan", prep:pickKitchen, done:()=>tItem("Kitchen").shape==="L"},
-  {title:"Make it longer or wider", text:"The small blue square on the corner reshapes the room. The area stays the same, so it gets thinner as it gets longer.", doit:"Drag the small blue square to make the room longer or wider",
-    target:()=>svg.querySelector("[data-handle]"), level:"tg", view:"plan", prep:pickKitchen, enter:()=>{tourBase=tItem("Kitchen").w;}, done:()=>Math.abs(tItem("Kitchen").w-tourBase)>=0.5},
-  {title:"A room over two floors", text:"Some rooms, like a stair, run through more than one floor. Type 2 and press Enter.", doit:"Click the Stair, then set Floors to 2",
-    target:()=>ui.sel===TID["Stair"]&&$("fFloors")?$("fFloors"):tEl("Stair"), level:"tg", view:"plan", done:()=>tItem("Stair").floors===2},
-  {title:"Go upstairs", text:"The Stair now continues upstairs, shown hatched.", doit:"Press Upper",
-    target:()=>document.querySelector('[data-lv="tu"]'), level:"tg", view:"plan", done:()=>ui.level==="tu"},
-  {title:"See it in 3D", text:"The 3D view stacks all the floors into one model.", doit:"Press 3D",
-    target:()=>$("vStack"), view:"plan", done:()=>ui.view==="stack"},
-  {title:"Look around in 3D", text:"Drag to orbit, scroll to zoom. Spread pulls the floors apart so you can see inside. Click a block to select it.",
-    target:()=>$("stack").querySelector(".stackctl")||$("stack"), view:"stack"},
-  {title:"The site", text:"This is the real plot traced from your site drawing. The red dashed line is the boundary; the coloured blocks are land uses.", doit:"Press Site",
-    target:()=>document.querySelector('[data-lv="ts"]'), level:"tg", view:"plan", done:()=>ui.level==="ts"},
-  {title:"Put the building on the site", text:"The house is linked to a footprint on the site. They stay in sync: move the footprint and the house on every floor follows. The dashed line around it is its tolerance zone.", doit:"Drag the house footprint to a new spot", okMore:"The house moved with it, on both floors.",
+  {title:"The site, in sync", text:"The Site level holds the plot. The house is linked to a footprint here, so they stay in sync: move one and the other follows on every floor. The dashed line around it is its tolerance zone.", doit:"Drag the house footprint to a new spot", okMore:"The house moved with it, on both floors.",
     target:()=>tEl("Sample house footprint"), enter:()=>{const p=tItem("Sample house footprint"); tourBase=p?p.x+p.y*1000:0;},
     level:"ts", view:"plan", done:()=>{const f=tItem("Sample house (6 × 8 m)"), p=tItem("Sample house footprint"); if(!f||!p||Math.abs(p.x+p.y*1000-tourBase)<0.5) return false; const cx=f.x+f.w/2, cy=f.y+f.h/2; return cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h;}},
-  {title:"Site ↔ Buildings", text:"This panel checks that each land use on the site matches the buildings drawn on the floors, and links any building that is not linked yet.", target:()=>$("syncBtn"), level:"ts", view:"plan"},
-  {title:"Add site elements", text:"Site elements are things like parking, roads and trees. First press + Site element. A window opens with cards: find the Car bay card and press its Add button. The window closes and the car bay appears on the Site level.", doit:"Press + Site element and add a Car bay",
-    target:()=>$("elemBtn"), skip:()=>!$("elemBtn"), level:"ts", view:"plan", done:()=>plan.items.some(i=>i.el)},
-  {title:"Brief check", text:"Brief check lists things architects usually remember (toilets, plant rooms, parking, fire access) with an Add button for each. They are rules of thumb, so always check local regulations.", target:()=>$("checkBtn"), level:"ts", view:"plan"},
-  {title:"View options", text:"View holds display options: the level below, relationship links, the site under your floors, and text size.", target:()=>$("viewMenu").querySelector("summary"), level:"ts", view:"plan"},
-  {title:"Checks", text:"This panel totals each floor. A red outline means two rooms overlap.", target:()=>$("totals"), view:"plan"},
-  {title:"Saving", text:"In your own project, Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu has Export presentation PDF (pick what to include, it is made right here in your browser), Export and Import layout files to share with others, and Reset. (These are switched off during this tutorial.)", target:()=>$("fileMenu").querySelector("summary"), view:"plan"},
-  {title:"You're ready", text:"Press Help any time to see this again. Finishing brings your own project back.", target:()=>$("helpBtn"), never:true, view:"plan"}
+  {title:"See it in 3D", text:"3D stacks every level into one model. Drag to turn it, scroll to zoom.", doit:"Press 3D",
+    target:()=>$("vStack"), view:"plan", done:()=>ui.view==="stack"},
+  {title:"Save and share", text:"Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu exports a presentation PDF and layout files, and can make a project with your AI. Each tool has its own Help button — open it the first time you use it.", target:()=>$("saveBtn"), never:true}
 ];
-function startTour(){
+// first-time tips per area: title, 2–4 short lines, optional "Show me" spotlight steps (run on the tour sample)
+const HELP={
+  projects:{title:"Projects", lines:["Projects keeps all your work in this browser: start a new one, switch, copy, rename or delete.","A new project starts from the Land in Motion template (a ready-made example with its plot) or blank (an empty site you set up).","Click the project name at the top to rename it.","File > Import layout file adds a file as a new project. Your current project is not changed."]},
+  site:{title:"Site tools", lines:["Site image: add a map or aerial picture (PNG, JPG or WebP). Set scale: click two points, type the real distance. Move image lines it up.","Draw plot: click each corner, then double-click or click the first point to finish. Drag the round handles to adjust.","Setbacks: Mark street edges by clicking plot edges, then set the street and neighbour distances. The dashed Buildable limit shows where buildings may go.","TER = total floor area ÷ plot area. SER = ground footprint ÷ plot area. Type your limits to see what you can still add. Check local regulations."]},
+  levels:{title:"Levels", lines:["Press + next to the tabs to add a level above the top floor or underground (Basement 1, 2 …).","Drag a tab to reorder, or use Level… to rename, move or delete. A deleted level's rooms go back to the tray.","Underground levels sit below the ground in 3D and are not counted in the TER. A room with Floors set to 2 or more (a stair, a double-height space) runs through the levels above.","Drag a room from the list onto the plan to place it, or back onto the list to send it to the tray. Delete removes the selected item; + adds a space."],
+    show:[{title:"Level tabs", text:"Each tab is a level. Drag a tab to reorder it.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
+      {title:"Add a level", text:"Adds a floor on top, or a basement underground.", target:()=>$("addLevel"), view:"plan"},
+      {title:"Level…", text:"Rename, move or delete the level you are on.", target:()=>$("lvMenu"), view:"plan"}]},
+  select:{title:"Selecting several", lines:["Hold Ctrl (Cmd on Mac) and drag on empty space to draw a box.","Drag to the right: picks rooms fully inside. Drag to the left (dashed box): picks anything the box touches.","Ctrl or Shift + click adds or removes one room.","Drag one selected room to move them all. Arrow keys nudge, Delete removes, Esc clears."]},
+  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move, turn or resize one and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up."]},
+  view3d:{title:"3D view", lines:["Drag to turn, scroll to zoom, middle- or right-drag to move. F fits everything. A click selects a block.","Click a face of the cube for that view, an edge or corner for an angle. The house button goes back to the start view.","Section box cuts the model: drag its round handles. Reset box puts it back.","Click a programme in the legend to highlight its rooms; click it again to show all."],
+    show:[{title:"Turn and zoom", text:"Drag to turn the model, scroll to zoom, middle- or right-drag to move it.", target:()=>$("glHost"), view:"stack"},
+      {title:"ViewCube", text:"Click a face, edge or corner for that view. The house button goes back to the start view.", target:()=>document.querySelector(".vcwrap"), view:"stack"},
+      {title:"Section box", text:"Turn it on, then drag the round handles to cut into the model.", target:()=>$("sbBtn"), view:"stack"},
+      {title:"Legend", text:"Click a programme to highlight its rooms.", target:()=>$("lg3"), view:"stack"}]},
+  pdf:{title:"Presentation PDF", lines:["Tick the pages you want. The PDF is made right here in your browser.","The Site plan page shows your site image, plot, buildable limit, street edges and buildings with their tolerance zones, plus a Site data table (TER and SER).","The 3D views page can show the site too.","The numbers are a guide, not approval: check local regulations."]},
+  ai:{title:"Make a project with your AI", lines:["Copy the prompt and paste it into your own AI chat, with your brief.","Bring the answer back: paste it in the box or pick its .json file, then press Import. You get a new project; your current one is not changed.","Read the summary of what the AI assumed. Replace a guessed plot with your real one, and check TER, SER and setbacks against local regulations.","This tool never contacts an AI itself."]},
+  check:{title:"Brief check", lines:["Lists things architects usually remember: toilets, plant rooms, parking, fire access.","Add puts a suggested room in the tray, or a site element on the Site level.","Dismiss hides one you have already thought about. You can show them again at the bottom.","These are rules of thumb: check local regulations."]},
+  elem:{title:"Site elements", lines:["Site elements are things like parking, roads and trees. They always go on the Site level.","Pick one, set its size if it has one, and press Add.","Select it later to change its size in the panel on the right. Sizes are a guide: check local regulations."]}
+};
+let TOUR=STEPS;
+function startTour(steps){
   if(ui.tour||!$("helpBtn")) return;
+  TOUR=Array.isArray(steps)?steps:STEPS; closeHelp();
   tourSaved={plan:JSON.stringify(plan),hist:hist.slice(),status:[statusEl.textContent,statusEl.className],
     ui:{level:ui.level,view:ui.view,sel:ui.sel,views:structuredClone(ui.views),filter:ui.filter,dirty:ui.dirty}};
   ui.tour=true; plan=tourSample(); hist.length=0; ui.views={}; ui.level="tg"; ui.sel=null; ui.filter=""; $("search").value=""; drag=null;
@@ -2107,7 +2118,7 @@ function endTour(){
   if(!ui.tour) return;
   cancelAnimationFrame(tourRaf); clearTimeout(tourAutoT);
   window.removeEventListener("keydown",tourKey,true);
-  try{ if(tourNeverOn) localStorage.setItem("lim-tour-done","1"); else localStorage.removeItem("lim-tour-done"); }catch(e){}
+  if(TOUR===STEPS) try{ if(tourNeverOn) localStorage.setItem("lim-tour-done","1"); else localStorage.removeItem("lim-tour-done"); }catch(e){}
   const s=tourSaved; tourSaved=null;
   plan=JSON.parse(s.plan); hist.length=0; hist.push(...s.hist);
   ui.tour=false; ui.level=s.ui.level; ui.sel=s.ui.sel; ui.views=s.ui.views; ui.filter=s.ui.filter; ui.dirty=s.ui.dirty; $("search").value=s.ui.filter; drag=null;
@@ -2120,15 +2131,15 @@ function endTour(){
 function tourGo(d){
   clearTimeout(tourAutoT);
   let n=tourIdx+d;
-  while(n>=0&&n<STEPS.length&&STEPS[n].skip&&sf(STEPS[n].skip,false)) n+=d;
-  if(n>=STEPS.length){endTour();return;}
+  while(n>=0&&n<TOUR.length&&TOUR[n].skip&&sf(TOUR[n].skip,false)) n+=d;
+  if(n>=TOUR.length){endTour();return;}
   if(n<0) return;
   tourIdx=n; enterStep();
 }
 let tourGlideT=0;
 function enterStep(){
   clearTimeout(tourAutoT);
-  const st=STEPS[tourIdx];
+  const st=TOUR[tourIdx];
   if(st.level&&levelOf(st.level)) ui.level=st.level;
   if(st.view&&ui.view!==st.view) setView(st.view);
   if(st.prep) sf(st.prep);
@@ -2143,15 +2154,15 @@ function enterStep(){
 const IC=d=>`<svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC_OK=IC("M3 8.5l3.2 3.2L13 4.8"), IC_GO=IC("M3 8h9M8.5 4l4 4-4 4");
 function renderCard(){
-  const st=STEPS[tourIdx], last=tourIdx===STEPS.length-1;
+  const st=TOUR[tourIdx], last=tourIdx===TOUR.length-1;
   tourCard.innerHTML=`<button class="tour-x" aria-label="Close the tutorial">×</button>
-    <div class="tour-step">Step ${tourIdx+1} of ${STEPS.length}</div>
+    <div class="tour-step">Step ${tourIdx+1} of ${TOUR.length}</div>
     <h3 class="tour-title">${esc(st.title)}</h3>
     <p class="tour-text">${esc(st.text)}</p>
     ${st.doit?`<div class="tour-do">${IC_GO}${esc(st.doit)}</div>`:""}
     <div class="tour-ok" hidden></div>
     ${st.never?`<label class="tour-never"><input type="checkbox" id="tourNever"${tourNeverOn?" checked":""}> Don't show this again</label>`:""}
-    <div class="tour-btns"><button class="tour-skip">Skip tutorial</button><button class="tour-back"${tourIdx===0?" hidden":""}>Back</button><button class="tour-next primary"></button></div>`;
+    <div class="tour-btns"><button class="tour-skip">${TOUR===STEPS?"Skip tutorial":"Close"}</button><button class="tour-back"${tourIdx===0?" hidden":""}>Back</button><button class="tour-next primary"></button></div>`;
   tourCard.querySelector(".tour-x").onclick=endTour;
   tourCard.querySelector(".tour-skip").onclick=endTour;
   tourCard.querySelector(".tour-back").onclick=()=>tourGo(-1);
@@ -2160,10 +2171,10 @@ function renderCard(){
   updateNext(last);
 }
 function updateNext(last){
-  const st=STEPS[tourIdx]; if(last===undefined) last=tourIdx===STEPS.length-1;
+  const st=TOUR[tourIdx]; if(last===undefined) last=tourIdx===TOUR.length-1;
   const nb=tourCard.querySelector(".tour-next"), ok=tourCard.querySelector(".tour-ok"); if(!nb) return;
   const waiting=!!st.done&&!tourDone;
-  nb.textContent=tourIdx===0?"Start":last?"Finish":waiting?"Skip this step":"Next";
+  nb.textContent=tourIdx===0&&TOUR===STEPS?"Start":last?"Finish":waiting?"Skip this step":"Next";
   nb.classList.toggle("muted",waiting);
   nb.classList.toggle("primary",!waiting);
   ok.hidden=!(st.done&&tourDone);
@@ -2177,7 +2188,7 @@ function markDone(){
 function tourTick(){
   if(!ui.tour) return;
   tourRaf=requestAnimationFrame(tourTick);
-  const st=STEPS[tourIdx];
+  const st=TOUR[tourIdx];
   if(st.done&&!tourDone&&sf(st.done,false)) markDone();
   layout();
 }
@@ -2190,7 +2201,7 @@ function tourKey(e){
   else if(e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();tourGo(-1);}
 }
 function layout(){
-  const st=STEPS[tourIdx]; if(!st) return;
+  const st=TOUR[tourIdx]; if(!st) return;
   const vw=innerWidth, vh=innerHeight, mobile=vw<640;
   tourCard.classList.toggle("sheet",mobile);
   const el=st.target?sf(st.target,null):null; let r=null;
@@ -2236,18 +2247,57 @@ function layout(){
   tourPath.toggleAttribute("hidden",!show);
 }
 function ensureVisible(){ // on phones the card is docked at the bottom: scroll so the target stays above it
-  const st=STEPS[tourIdx]; const el=st.target?sf(st.target,null):null; if(!el) return;
+  const st=TOUR[tourIdx]; const el=st.target?sf(st.target,null):null; if(!el) return;
   const r=el.getBoundingClientRect(); if(!r.width&&!r.height) return;
   const top=12, bottom=innerWidth<640?tourCard.getBoundingClientRect().top-12:innerHeight-12;
   let d=0;
   if(r.height>bottom-top||r.top<top) d=r.top-top; else if(r.bottom>bottom) d=r.bottom-bottom;
   if(d) window.scrollBy(0,d);
 }
-$("helpBtn").onclick=startTour;
+// ---------- first-time tips (lim-help-seen: {area:1}, lim-help-off: "1"); kept in memory too, so blocked storage never repeats a tip ----------
+let hSeen={}, hOff=false, hCard=null;
+try{ const o=JSON.parse(localStorage.getItem("lim-help-seen")||"{}"); if(o&&typeof o==="object"&&!Array.isArray(o)) for(const k in HELP) if(o[k]===1) hSeen[k]=1; hOff=localStorage.getItem("lim-help-off")==="1"; }catch(e){}
+function closeHelp(){ if(hCard){ hCard.remove(); hCard=null; } }
+function showHelp(k,manual){
+  const h=Object.hasOwn(HELP,k)&&HELP[k]; if(!h||ui.tour) return;
+  if(manual&&hCard&&hCard.isConnected&&hCard.dataset.k===k){ closeHelp(); return; } // the ? button toggles its tip
+  closeHelp(); hSeen[k]=1; try{ localStorage.setItem("lim-help-seen",JSON.stringify(hSeen)); }catch(e){}
+  const host=document.querySelector("dialog[open]"), c=document.createElement("div");
+  c.className="helpcard"; c.dataset.k=k; c.setAttribute("role","dialog"); c.setAttribute("aria-live","polite"); c.setAttribute("aria-label","Tip: "+h.title);
+  c.innerHTML=`<button class="tour-x" aria-label="Close tip">×</button><div class="tour-step">Tip</div><h3 class="tour-title">${esc(h.title)}</h3>
+    <ul>${h.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+    <div class="tour-btns">${hOff?"":`<button class="tour-skip" data-hoff>Don't show tips again</button>`}${h.show&&!host?`<button data-hshow>Show me</button>`:""}<button class="primary" data-hok>Got it</button></div>`;
+  c.querySelector(".tour-x").onclick=closeHelp; c.querySelector("[data-hok]").onclick=closeHelp;
+  const off=c.querySelector("[data-hoff]"); if(off) off.onclick=()=>{ hOff=true; try{ localStorage.setItem("lim-help-off","1"); }catch(e){} closeHelp(); };
+  const sh=c.querySelector("[data-hshow]"); if(sh) sh.onclick=()=>startTour(h.show);
+  const h3=host&&host.querySelector("h3"); if(h3) h3.after(c); else (host||document.body).append(c);
+  hCard=c; if(manual) c.querySelector("[data-hok]").focus({preventScroll:true});
+}
+function helpScan(){ // the first time an area's ? button is on screen, its tip opens by itself
+  if(ui.tour||hOff) return;
+  const host=document.querySelector("dialog[open]");
+  if(hCard&&hCard.isConnected&&hCard.closest("dialog[open]")===host) return; // one tip at a time
+  for(const b of (host||document).querySelectorAll("[data-help]")) if(!hSeen[b.dataset.help]&&(b.checkVisibility?b.checkVisibility():b.getClientRects().length)){ showHelp(b.dataset.help); return; }
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-help]"); if(b){ e.preventDefault(); showHelp(b.dataset.help,true); } });
+$("helpBtn").onclick=()=>{ if(ui.tour) return;
+  openDlg(`<div class="about"><h3>Help</h3><p>The welcome tour shows the basics on a small sample house. Your own project is not changed.</p>
+  <div class="btns" style="justify-content:flex-start"><button id="hTour" class="primary">Start the welcome tour</button></div>
+  <h4>Help for each tool</h4><p>A tip opens by itself the first time you use a tool. Press its ? button to see it again.</p>
+  <div class="hlist">${Object.entries(HELP).map(([k,h])=>`<button data-hcard="${k}">${esc(h.title)}</button>`).join("")}</div>
+  <p><button id="hReset">Show first-time tips again</button></p>
+  <div class="btns"><button id="dNo">Close</button></div></div>`,()=>{
+    $("dNo").onclick=()=>dlg.close();
+    $("hTour").onclick=()=>{ dlg.close(); startTour(); };
+    $("hReset").onclick=()=>{ hSeen={}; hOff=false; try{ localStorage.removeItem("lim-help-seen"); localStorage.removeItem("lim-help-off"); }catch(e){} $("hReset").textContent="Tips will show again"; $("hReset").disabled=true; };
+    for(const b of dlg.querySelectorAll("[data-hcard]")) b.onclick=()=>{ dlg.close(); showHelp(b.dataset.hcard,true); };
+  });
+};
 
 
-document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]")) if(!m.contains(e.target)) m.removeAttribute("open");});
-document.addEventListener("keydown",e=>{if(e.key==="Escape") for(const m of document.querySelectorAll("details.menu[open]")) m.removeAttribute("open");});
+document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]")) if(!m.contains(e.target)&&!e.target.closest(".helpcard")) m.removeAttribute("open");});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){ for(const m of document.querySelectorAll("details.menu[open]")) m.removeAttribute("open"); if(hCard&&!hCard.closest("dialog")) closeHelp(); }});
+$("projMenu").addEventListener("toggle",helpScan);
 // ---------- print helpers + public plugin API ----------
 function lightTokens(){ // values of the light :root block, for print output whatever the screen theme
   const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");

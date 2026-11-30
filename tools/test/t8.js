@@ -6,7 +6,7 @@ const X='window.__x=(window.__x||0)+1', BAD=`<img src=x onerror="${X}">`;
 async function run(file){
   console.log('--- '+file);
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1300,height:820}}); const p=await ctx.newPage(); const errs=[];
-  p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>localStorage.setItem('lim-tour-done','1'));
+  p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>{localStorage.setItem('lim-tour-done','1');localStorage.setItem('lim-help-off','1');});
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1200);
   const S=f=>p.evaluate(f);
   const open=async()=>{ await p.click('#fileMenu summary'); await p.click('#aiBtn'); await p.waitForTimeout(200); };

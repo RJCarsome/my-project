@@ -11,7 +11,7 @@ async function run(file,scheme){
   console.log('--- '+file+' '+scheme);
   const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1300,height:820},colorScheme:scheme})).newPage(); const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
-  await p.addInitScript(()=>localStorage.setItem('lim-tour-done','1'));
+  await p.addInitScript(()=>{localStorage.setItem('lim-tour-done','1');localStorage.setItem('lim-help-off','1');});
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1200);
   const S=(f,a)=>p.evaluate(f,a);
   await S(pl=>LIM.openAsNewProject(pl,"T6 test"),PLAN); await p.waitForTimeout(300);

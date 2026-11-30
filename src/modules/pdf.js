@@ -567,7 +567,7 @@ function openPdfDialog(){
     if(k==="floors") h+=`<div class="pdf-sub">`+(fl.length?fl.map(l=>`<label class="pdf-ck"><input type="checkbox" data-lv="${esc(l.id)}" checked><span>${esc(l.name)}</span></label>`).join(""):`<small class="empty">No floor levels yet.</small>`)+`</div>`;
     return h;
   }).join("");
-  const html=`<h3>Create a presentation PDF</h3>
+  const html=`<h3>Create a presentation PDF<button class="helpq" data-help="pdf" aria-label="Help: presentation PDF">?</button></h3>
   <div class="pdf-body pdf-d">
     <h4>Project details</h4>
     <div class="fgrid">

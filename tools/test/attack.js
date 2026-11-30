@@ -40,7 +40,7 @@ const rawCases={deep_nested:`{"items":[],"levels":[],"x":${deep}}`, bigfile50MB:
  async function run(name,raw){
   const p=await b.newPage({viewport:{width:1300,height:820}}); const errs=[]; const dialogs=[];
   p.on('pageerror',e=>errs.push(e.message.slice(0,120))); p.on('dialog',d=>{dialogs.push(d.message());d.dismiss();});
-  await p.addInitScript(()=>{try{localStorage.setItem('lim-tour-done','1')}catch(e){}});
+  await p.addInitScript(()=>{try{localStorage.setItem('lim-tour-done','1'),localStorage.setItem('lim-help-off','1')}catch(e){}});
   await route(p); await p.goto('file://'+file); await p.waitForTimeout(500);
   if(useSan){ const san=fs.readFileSync(__dirname+'/sanitize.js','utf8'); await p.evaluate(san+';window.sanitizePlan=sanitizePlan;'); }
   const t0=Date.now();

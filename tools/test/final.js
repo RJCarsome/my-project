@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const {route,ROOT}=require('./harnes
  for(const [name,url,useRoute] of [['artifact','file://'+ROOT+'/build/app.html',true],['github','http://localhost:8766/index.html',false]]){
   const ctx=await b.newContext({viewport:{width:1300,height:820},acceptDownloads:true}); const p=await ctx.newPage();
   const errs=[], hosts=new Set(); p.on('pageerror',e=>errs.push(e.message)); p.on('request',r=>{try{hosts.add(new URL(r.url()).host)}catch(e){}});
-  await p.addInitScript(()=>localStorage.setItem('lim-tour-done','1')); if(useRoute) await route(p);
+  await p.addInitScript(()=>{localStorage.setItem('lim-tour-done','1');localStorage.setItem('lim-help-off','1');}); if(useRoute) await route(p);
   await p.goto(url); await p.waitForTimeout(2000);
   const ver=await p.evaluate(()=>window.jspdf&&window.jspdf.jsPDF&&(window.jspdf.jsPDF.version||'?'));
   await p.click('#fileMenu summary'); await p.click('#pdfBtn'); await p.waitForTimeout(500);

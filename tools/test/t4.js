@@ -14,7 +14,7 @@ async function run(file){
   console.log('--- '+file);
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1300,height:820}}); const p=await ctx.newPage(); const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
-  await p.addInitScript(()=>{ if(!sessionStorage.getItem('t4init')){localStorage.setItem('lim-tour-done','1'); sessionStorage.setItem('t4init','1');} });
+  await p.addInitScript(()=>{ if(!sessionStorage.getItem('t4init')){localStorage.setItem('lim-tour-done','1'),localStorage.setItem('lim-help-off','1'); sessionStorage.setItem('t4init','1');} });
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1200);
   fs.mkdirSync(ROOT+'/build/shots',{recursive:true});
   const S=(f,a)=>p.evaluate(f,a); const tag=file.includes('build')?'b':'s';

@@ -9,7 +9,7 @@ const blank=src=>({version:1,levels:[{id:"site",name:"Site",kind:"site"},{id:"g"
 async function run(file,grey){
   console.log('--- '+file);
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1300,height:820},acceptDownloads:true}); const p=await ctx.newPage(); const errs=[];
-  p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>localStorage.setItem('lim-tour-done','1'));
+  p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>{localStorage.setItem('lim-tour-done','1');localStorage.setItem('lim-help-off','1');});
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1500);
   async function exportPdf(tag){
     await p.click('#fileMenu summary'); await p.click('#pdfBtn'); await p.waitForTimeout(400);

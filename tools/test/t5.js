@@ -14,7 +14,7 @@ async function run(file){
   console.log('--- '+file);
   const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:1300,height:820}})).newPage(); const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
-  await p.addInitScript(()=>{ if(!sessionStorage.getItem('t5init')){localStorage.setItem('lim-tour-done','1'); sessionStorage.setItem('t5init','1');} });
+  await p.addInitScript(()=>{ if(!sessionStorage.getItem('t5init')){localStorage.setItem('lim-tour-done','1'),localStorage.setItem('lim-help-off','1'); sessionStorage.setItem('t5init','1');} });
   await route(p); await p.goto('file://'+path.join(ROOT,file)); await p.waitForTimeout(1200);
   const S=(f,a)=>p.evaluate(f,a);
   await S(pl=>LIM.openAsNewProject(pl,"T5 test"),PLAN); await p.waitForTimeout(300);
