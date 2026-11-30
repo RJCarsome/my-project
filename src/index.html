@@ -535,6 +535,24 @@ function seed(){
   const out={version:1,updatedAt:0,name:"Land in Motion",levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items,site:templateSite()};
   autoLink(out); return out;
 }
+// The template with every building placed on its footprint. Needs the app state, so call it after start-up.
+function templatePlan(){
+  const keep=plan, p=seed(); plan=p;
+  try{
+    for(const sp of syncFootprints()) if(linkedFrames(sp.id).length) doPlace(sp);
+    // seed() lays each group of rooms out beside its frame (or label): pack them on the building so they sit on its footprint
+    const groups=new Map(); for(const q of p.items) if(q.kind==="piece"&&q.group&&q.level&&!isSiteLv(q.level)) (groups.get(q.level+"|"+q.group)||groups.set(q.level+"|"+q.group,[]).get(q.level+"|"+q.group)).push(q);
+    const far=new Map(); // footprint id -> farthest corner (m) of its buildings and rooms from the footprint box
+    for(const [k,rs] of groups){ const f=p.items.find(f=>f.kind==="frame"&&f.level===rs[0].level&&f.name===rs[0].group);
+      const sp=f?byId(f.link):syncFootprints().find(z=>z.prog===LINKPROG[rs[0].prog]); const a=f||sp; if(!a) continue;
+      const W=a.w*1.4; for(const o of shelfPack(rs.map(q=>[q,q.area]),a.x+a.w/2-W/2,a.y,W).out){ o.r[0].x=o.x; o.r[0].y=o.y; }
+      if(sp&&f) for(const q of [f,...rs]) for(const [x,y] of [[q.x,q.y],[q.x+q.w,q.y],[q.x,q.y+q.h],[q.x+q.w,q.y+q.h]])
+        far.set(sp.id,Math.max(far.get(sp.id)||0,Math.hypot(Math.max(sp.x-x,0,x-sp.x-sp.w),Math.max(sp.y-y,0,y-sp.y-sp.h)))); }
+    // a footprint whose buildings stick out past the default zone gets a wider zone (adjustable per footprint)
+    for(const [id,d] of far) if(d>TOL0) byId(id).tol=Math.min(50,Math.ceil(d*2)/2);
+  } finally { plan=keep; }
+  return p;
+}
 function blankPlan(){
   return {version:1,updatedAt:0,name:"Untitled project",levels:JSON.parse(JSON.stringify(DEFAULT_LEVELS)),items:[],site:EMPTY_SITE()};
 }
@@ -985,7 +1003,11 @@ function followers(ids){
   const set=new Set(ids.map(byId).filter(Boolean)), out=new Set(); const add=o=>{ if(!set.has(o)) out.add(o); };
   for(const i of set){
     if(i.kind==="frame"&&i.level) for(const p of plan.items) if(p.level===i.level&&p.kind==="piece"&&inside(p,i)) add(p);
-    const sp=footOf(i); if(sp){ add(sp); for(const o of members(sp).all) add(o); }
+    const sp=footOf(i); if(sp){ add(sp); for(const o of members(sp).all) add(o);
+      const z=tolZones().find(z=>z.sp===sp); // loose rooms (in the dashed zone, in no frame) go along too
+      if(z) for(const p of plan.items) if(p.kind==="piece"&&p.level&&levelOf(p.level)&&!isSiteLv(p.level)&&!out.has(p)&&!set.has(p)
+        &&!plan.items.some(f=>f.kind==="frame"&&f.level===p.level&&inside(p,f))&&zoneShare(p,[z])>0.5) add(p);
+    }
   }
   return [...out];
 }
@@ -1748,7 +1770,7 @@ $("aboutBtn").onclick=()=>{ $("fileMenu").open=false;
   <p>Full notices are in the NOTICE.txt file of the GitHub project.</p>
   <div class="btns"><button id="dNo" class="primary">Close</button></div></div>`,()=>{$("dNo").onclick=()=>dlg.close();});
 };
-$("resetBtn").onclick=()=>{ $("fileMenu").open=false; confirmBox("Reset to the Land in Motion template?","Every piece and the plot go back to the Land in Motion template. The project name stays. Undo can bring your layout back during this visit.",()=>{pushHist();const nm=plan.name;plan=seed();plan.name=nm;ui.sel=null;ui.views={};touched();});};
+$("resetBtn").onclick=()=>{ $("fileMenu").open=false; confirmBox("Reset to the Land in Motion template?","Every piece and the plot go back to the Land in Motion template. The project name stays. Undo can bring your layout back during this visit.",()=>{pushHist();const nm=plan.name;plan=templatePlan();plan.name=nm;ui.sel=null;ui.views={};touched();});};
 
 // ---------- save / load ----------
 let artifactApi=null, downloadsApi=null;
@@ -1806,7 +1828,7 @@ function openAsNewProject(planObj,name){
   writeProj(id,q); openProject(id,q); return id;
 }
 function createProject(name,kind){
-  const p=kind==="blank"?blankPlan():seed(); p.name=cleanName(name); p.updatedAt=Date.now();
+  const p=kind==="blank"?blankPlan():templatePlan(); p.name=cleanName(name); p.updatedAt=Date.now();
   const id=newPid(); if(!writeProj(id,p)) setStatus("This browser blocked saving; use Export to keep a copy","dirty");
   openProject(id,p); return id;
 }
@@ -2094,7 +2116,7 @@ const HELP={
       {title:"Add a level", text:"Adds a floor on top, or a basement underground.", target:()=>$("addLevel"), view:"plan"},
       {title:"Level…", text:"Rename, move or delete the level you are on.", target:()=>$("lvMenu"), view:"plan"}]},
   select:{title:"Selecting several", lines:["Hold Ctrl (Cmd on Mac) and drag on empty space to draw a box.","Drag to the right: picks rooms fully inside. Drag to the left (dashed box): picks anything the box touches.","Ctrl or Shift + click adds or removes one room.","Drag one selected room to move them all. Arrow keys nudge, Delete (or Backspace) removes (Undo brings them back), Esc clears."]},
-  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move one, or turn or resize the footprint, and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up. A new frame links to the footprint whose zone it sits in, or else the footprint of its programme."]},
+  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move one, or turn or resize the footprint, and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building, and loose rooms in the zone (not in a frame) move with the footprint.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up. A new frame links to the footprint whose zone it sits in, or else the footprint of its programme."]},
   view3d:{title:"3D view", lines:["Drag to turn (or Shift + middle-drag, Shift + right-drag on a laptop), scroll to zoom, middle- or right-drag to move. F fits everything. A click selects a block.","Click a face of the cube for that view, an edge or corner for an angle. The house button goes back to the start view.","Section box cuts the model: drag its round handles. Reset box puts it back.","Click a programme in the legend to highlight its rooms; click it again to show all. Labels show for rooms big enough on screen: zoom in to see more."],
     show:[{title:"Turn and zoom", text:"Drag to turn the model, scroll to zoom, middle- or right-drag to move it.", target:()=>$("glHost"), view:"stack"},
       {title:"ViewCube", text:"Click a face, edge or corner for that view. The house button goes back to the start view.", target:()=>document.querySelector(".vcwrap"), view:"stack"},
@@ -2637,7 +2659,7 @@ async function init(){
   if(id){ p=readProj(id); if(!p){ pidx.list=pidx.list.filter(e=>e.id!==id); id=null; pidx.current=null; } }
   if(!p){ const next=[...pidx.list].sort((a,b)=>b.updated-a.updated); for(const e of next){ p=readProj(e.id); if(p){id=e.id;break;} } }
   if(p){ plan=p; curId=id; pidx.current=id; pidxSave(); setStatus(msg||`Opened “${p.name}”`,dirty?"dirty":""); if(dirty) ui.dirty=true; if(msg==="Your layout from this browser"&&dirty) setStatus("Unsaved changes from this browser","dirty"); }
-  else { plan=seed(); plan.updatedAt=0; curId=newPid(); writeProj(curId,plan); pidx.current=curId; pidxSave(); setStatus("Starting from the Land in Motion template"); }
+  else { plan=templatePlan(); plan.updatedAt=0; curId=newPid(); writeProj(curId,plan); pidx.current=curId; pidxSave(); setStatus("Starting from the Land in Motion template"); }
   plan.items=plan.items.filter(i=>!(i.kind==="frame"&&/^Plot \(approx/.test(i.name)));
   useProgs(plan); autoLink(plan);
   if(!levelOf(ui.level)) ui.level=homeLevel(plan.levels);
