@@ -30,16 +30,20 @@ async function run(file){
   ok(JSON.stringify(await pos())===JSON.stringify(p0),'one undo restores all');
   // two footprints with overlapping zones
   const P2={version:1,levels:PLAN.levels,site:PLAN.site,items:[
-    {id:"A",kind:"piece",name:"A",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"site",note:""},
-    {id:"B",kind:"piece",name:"B",prog:"D",area:100,w:10,h:10,x:72,y:50,level:"site",note:""},
+    {id:"A",kind:"piece",name:"A",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"site",note:"",tol:8},
+    {id:"B",kind:"piece",name:"B",prog:"D",area:100,w:10,h:10,x:72,y:50,level:"site",note:"",tol:12},
     {id:"fa",kind:"frame",name:"Bld A",prog:"C",area:100,w:10,h:10,x:50,y:50,level:"g",note:"",link:"A"},
     {id:"fb",kind:"frame",name:"Bld B",prog:"D",area:100,w:10,h:10,x:72,y:50,level:"g",note:"",link:"B"},
     {id:"la",kind:"piece",name:"la",prog:"C",area:16,w:4,h:4,x:66,y:52,level:"g",note:"",group:"Bld A"},
-    {id:"lb",kind:"piece",name:"lb",prog:"D",area:16,w:4,h:4,x:66,y:56,level:"g",note:"",group:"Bld B"}]};
+    {id:"lb",kind:"piece",name:"lb",prog:"D",area:16,w:4,h:4,x:66,y:56,level:"g",note:"",group:"Bld B"},
+    {id:"mid",kind:"piece",name:"mid",prog:"C",area:16,w:4,h:4,x:65,y:52,level:"g",note:""}]}; // no group: 75% in A's zone, 100% in B's
   await S(pl=>LIM.openAsNewProject(pl,"T11b"),P2); await p.waitForTimeout(300);
   const q0=await pos(); await S(()=>LIM.moveWithSync(["A"],0,6)); const q1=await pos();
   ok(q1.la[1]-q0.la[1]===6,'loose room of building A moves with A');
   ok(q1.lb[1]===q0.lb[1]&&q1.fb[1]===q0.fb[1],'loose room of building B in the overlap stays');
+  ok(q1.mid[1]===q0.mid[1],'ungrouped room with the larger share in B\'s zone stays when A moves');
+  await S(()=>LIM.moveWithSync(["B"],0,6)); const q2=await pos();
+  ok(q2.mid[1]-q1.mid[1]===6,'it moves when B moves');
   // template rooms sit inside their own building's frame
   ok(!errs.length,'no page errors '+errs.join('|')); await b.close();
 }

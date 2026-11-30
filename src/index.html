@@ -1013,6 +1013,7 @@ function followers(ids){
       const zs=tolZones(); if(zs.some(z=>z.sp===sp)) for(const p of plan.items){
         if(p.kind!=="piece"||!p.level||!levelOf(p.level)||isSiteLv(p.level)||out.has(p)||set.has(p)||plan.items.some(f=>f.kind==="frame"&&f.level===p.level&&inside(p,f))) continue;
         const own=plan.items.find(f=>f.kind==="frame"&&f.level===p.level&&p.group&&f.name===p.group&&footOf(f)); if(own&&footOf(own)!==sp) continue;
+        // equal shares: the first footprint in tolZones order wins (sort is stable)
         const best=zs.map(z=>({sp:z.sp,sh:zoneShare(p,[z])})).sort((x,y)=>y.sh-x.sh)[0]; if(best.sp===sp&&best.sh>0.5) add(p); }
     }
   }
