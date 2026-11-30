@@ -12,11 +12,13 @@ const OPEN={ // how a user first opens each area
   ai:p=>p.evaluate(()=>document.getElementById('aiBtn').click()),
   check:p=>p.evaluate(()=>document.getElementById('checkBtn').click()),
   elem:p=>p.evaluate(()=>document.getElementById('elemBtn').click()),
+  display:p=>p.click('#viewMenu summary'),
 };
 const card=p=>p.evaluate(()=>[...document.querySelectorAll('.helpcard')].map(c=>c.dataset.k+(c.closest('dialog')?':dialog':'')));
-async function reset(p){ // close whatever is open and go back to a floor plan
-  await p.evaluate(()=>{ document.querySelectorAll('.helpcard').forEach(c=>c.remove()); const d=document.getElementById('dlg'); if(d.open) d.close(); document.querySelectorAll('details.menu[open]').forEach(m=>m.removeAttribute('open'));
-    LIM.ui.sel=null; LIM.ui.level=LIM.levels().find(l=>l.kind!=='site').id; LIM.setView('plan'); });
+async function reset(p){ // close things the way a user does (Esc closes a dialog, a floating tip and menus), then go back to a floor plan
+  for(let i=0;i<2;i++){ await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+  const g=p.locator('body > .helpcard [data-hok]'); if(await g.count()) await g.click();
+  await p.evaluate(()=>{ LIM.ui.sel=null; LIM.ui.level=LIM.levels().find(l=>l.kind!=='site').id; LIM.setView('plan'); });
   await p.waitForTimeout(300);
 }
 (async()=>{
@@ -47,7 +49,7 @@ async function reset(p){ // close whatever is open and go back to a floor plan
   await reset(p);
   // Help dialog: tour + every card
   await p.click('#helpBtn'); await p.waitForTimeout(300);
-  ok(await p.evaluate(()=>document.querySelectorAll('#dlg [data-hcard]').length===10&&!!document.getElementById('hTour')),'Help lists the welcome tour and 10 tips');
+  ok(await p.evaluate(()=>document.querySelectorAll('#dlg [data-hcard]').length===11&&!!document.getElementById('hTour')),'Help lists the welcome tour and 11 tips');
   await p.click('#dlg [data-hcard="select"]'); await p.waitForTimeout(300); ok((await card(p))[0]==='select','Help list opens a tip');
   await reset(p);
   // screenshots of 3 tips at desktop and phone width
@@ -70,6 +72,12 @@ async function reset(p){ // close whatever is open and go back to a floor plan
   ok(none,"Don't show tips again stops all automatic tips");
   await reset(p); await p.click('#levelTabs [data-lv]'); await p.waitForTimeout(300); await p.click('[data-help="site"]'); await p.waitForTimeout(300);
   ok((await card(p))[0]==='site','? still works with tips off');
+  // a tip shown inside a dialog must not block later tips once the dialog is closed
+  await reset(p); await p.evaluate(()=>{localStorage.removeItem('lim-help-off');localStorage.removeItem('lim-help-seen');}); await p.reload(); await p.waitForTimeout(1500);
+  await OPEN.check(p); await p.waitForTimeout(500); ok((await card(p))[0]==='check:dialog','Brief check tip inside its dialog');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  ok((await card(p)).length===0,'closing the dialog with Esc removes its tip');
+  await p.click('#vStack'); await p.waitForTimeout(600); ok((await card(p))[0]==='view3d','the 3D tip still opens after a dialog tip');
   // tips never open during the welcome tour
   await reset(p); await p.evaluate(()=>{localStorage.removeItem('lim-help-off');localStorage.removeItem('lim-help-seen');}); await p.reload(); await p.waitForTimeout(1500);
   await p.click('#helpBtn'); await p.click('#hTour'); await p.waitForTimeout(300);

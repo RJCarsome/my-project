@@ -210,7 +210,8 @@ dialog .helpcard{position:relative;right:auto;bottom:auto;width:auto;max-width:n
 .prow .pn{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .prow .pd{color:var(--muted);font-size:.8rem}
 .prow .pb{display:flex;gap:4px;flex-wrap:wrap}
-body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5}
+body.tour-open #projMenu,body.tour-open #projName{pointer-events:none}
+body.tour-open:not(.tour-lit) #projMenu,body.tour-open #projName{opacity:.5}
 .menu{position:relative}
 .menu>summary{list-style:none;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap;user-select:none}
 .menu>summary::-webkit-details-marker{display:none}
@@ -253,6 +254,7 @@ body.tour-open #projMenu,body.tour-open #projName{pointer-events:none;opacity:.5
       <button id="tLinks" aria-pressed="true" title="Show programme relationships on the site level">Links</button>
       <button id="tSite" aria-pressed="true" title="Show the plot and land uses faintly under the building levels">Site underlay</button>
       <div class="seg" role="group" aria-label="Text size"><span class="segl">Text</span><button id="tS" aria-pressed="false" title="Small text">S</button><button id="tM" aria-pressed="true" title="Medium text">M</button><button id="tL" aria-pressed="false" title="Large text">L</button></div>
+      <button data-help="display">About display and checks</button>
     </div></details>
     <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
     <button id="addPiece">+ Space</button>
@@ -2064,9 +2066,9 @@ const tEl=n=>{const q=svg.querySelectorAll(`[data-id="${TID[n]}"]`); return q.le
 const pickKitchen=()=>{ if(tItem("Kitchen")) ui.sel=TID["Kitchen"]; };
 const STEPS=[
   {title:"Welcome to Rebal's Test Architectural Programmer", text:"Arrange every room of a brief at its real size, like puzzle pieces, on levels, on a site and in 3D. We'll practise on a small sample house. Your own project is safe and comes back when the tour ends.", never:true, level:"tg", view:"plan"},
-  {title:"Projects", text:"Projects keeps all your work in this browser. A new project starts from the Land in Motion template (a ready-made example) or blank.", target:()=>$("projMenu"), level:"tg", view:"plan"},
+  {title:"Projects", text:"Projects keeps all your work in this browser. A new project starts from the Land in Motion template (a ready-made example) or blank.", target:()=>$("projMenu"), lit:true, level:"tg", view:"plan"},
   {title:"Levels", text:"These tabs are the levels: Site first, then the floors. You are on Ground. The + next to them adds a level, above or underground.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
-  {title:"Rooms", text:"Rooms not placed yet wait in the list on the left (the tray). + Space adds a new one. The dashed outline is a building: its label counts the m² fitted so far.", doit:"Drag the Living room from the list into the dashed frame",
+  {title:"Rooms", text:"Rooms not placed yet wait in the list on the left (the tray). + Space adds a new one. The dashed outline is a building: its label counts the m² fitted so far. Hold Ctrl (Cmd on Mac) and drag a box to pick several rooms.", doit:"Drag the Living room from the list into the dashed frame",
     target:()=>tEl("Sample house (6 × 8 m)"), level:"tg", view:"plan", done:()=>{const r=tItem("Living room"); return r.level==="tg"&&inside(r,tItem("Sample house (6 × 8 m)"));}},
   {title:"Shape and area", text:"Click a room to edit it in the panel on the right. Its area never changes: drag the corner handle or pick another Shape and it keeps the same m².", doit:"Change the Kitchen's Shape to L-shape", okMore:"Same 10 m², new form.",
     target:()=>$("fShape"), level:"tg", view:"plan", prep:pickKitchen, done:()=>tItem("Kitchen").shape==="L"},
@@ -2075,19 +2077,19 @@ const STEPS=[
     level:"ts", view:"plan", done:()=>{const f=tItem("Sample house (6 × 8 m)"), p=tItem("Sample house footprint"); if(!f||!p||Math.abs(p.x+p.y*1000-tourBase)<0.5) return false; const cx=f.x+f.w/2, cy=f.y+f.h/2; return cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h;}},
   {title:"See it in 3D", text:"3D stacks every level into one model. Drag to turn it, scroll to zoom.", doit:"Press 3D",
     target:()=>$("vStack"), view:"plan", done:()=>ui.view==="stack"},
-  {title:"Save and share", text:"Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu exports a presentation PDF and layout files, and can make a project with your AI. Each tool has its own Help button — open it the first time you use it.", target:()=>$("saveBtn"), never:true}
+  {title:"Save and share", text:"Save keeps your layout"+(STANDALONE?" in this browser":" for everyone with the link")+". The File menu exports a presentation PDF and layout files, and can make a project with your AI. Each tool has its own Help button — it opens by itself the first time you use it.", target:()=>$("saveBtn"), never:true}
 ];
 // first-time tips per area: title, 2–4 short lines, optional "Show me" spotlight steps (run on the tour sample)
 const HELP={
   projects:{title:"Projects", lines:["Projects keeps all your work in this browser: start a new one, switch, copy, rename or delete.","A new project starts from the Land in Motion template (a ready-made example with its plot) or blank (an empty site you set up).","Click the project name at the top to rename it.","File > Import layout file adds a file as a new project. Your current project is not changed."]},
-  site:{title:"Site tools", lines:["Site image: add a map or aerial picture (PNG, JPG or WebP). Set scale: click two points, type the real distance. Move image lines it up.","Draw plot: click each corner, then double-click or click the first point to finish. Drag the round handles to adjust.","Setbacks: Mark street edges by clicking plot edges, then set the street and neighbour distances. The dashed Buildable limit shows where buildings may go.","TER = total floor area ÷ plot area. SER = ground footprint ÷ plot area. Type your limits to see what you can still add. Check local regulations."]},
+  site:{title:"Site tools", lines:["Site image: add a map or aerial picture (PNG, JPG or WebP). Set scale: click two points, type the real distance. Move image: drag it, arrow keys nudge it, Esc finishes.","Draw plot: click each corner, then double-click or click the first point to finish. Drag the round handles to adjust.","Setbacks: Mark street edges by clicking plot edges, then set the street and neighbour distances. The dashed Buildable limit shows where buildings may go.","TER = total floor area ÷ plot area. SER = ground footprint ÷ plot area. Type your limits to see what you can still add. Check local regulations."]},
   levels:{title:"Levels", lines:["Press + next to the tabs to add a level above the top floor or underground (Basement 1, 2 …).","Drag a tab to reorder, or use Level… to rename, move or delete. A deleted level's rooms go back to the tray.","Underground levels sit below the ground in 3D and are not counted in the TER. A room with Floors set to 2 or more (a stair, a double-height space) runs through the levels above.","Drag a room from the list onto the plan to place it, or back onto the list to send it to the tray. Delete removes the selected item; + adds a space."],
     show:[{title:"Level tabs", text:"Each tab is a level. Drag a tab to reorder it.", target:()=>$("levelTabs"), level:"tg", view:"plan"},
       {title:"Add a level", text:"Adds a floor on top, or a basement underground.", target:()=>$("addLevel"), view:"plan"},
       {title:"Level…", text:"Rename, move or delete the level you are on.", target:()=>$("lvMenu"), view:"plan"}]},
   select:{title:"Selecting several", lines:["Hold Ctrl (Cmd on Mac) and drag on empty space to draw a box.","Drag to the right: picks rooms fully inside. Drag to the left (dashed box): picks anything the box touches.","Ctrl or Shift + click adds or removes one room.","Drag one selected room to move them all. Arrow keys nudge, Delete removes, Esc clears."]},
-  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move, turn or resize one and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up."]},
-  view3d:{title:"3D view", lines:["Drag to turn, scroll to zoom, middle- or right-drag to move. F fits everything. A click selects a block.","Click a face of the cube for that view, an edge or corner for an angle. The house button goes back to the start view.","Section box cuts the model: drag its round handles. Reset box puts it back.","Click a programme in the legend to highlight its rooms; click it again to show all."],
+  sync:{title:"Site and buildings in sync", lines:["A building linked to a site footprint stays in sync: move, turn or resize one and the other follows on every floor. One Undo puts it all back.","The dashed line around a footprint is its tolerance zone (5 m to start, 0 to 50 m). Rooms inside it count as part of that building.","Rooms mostly outside every zone are hidden on the Site level, and a red unplaced button lists them.","Link to footprint joins buildings that are not linked yet and lines them up. A new frame links to the footprint it sits on, or the last one you clicked."]},
+  view3d:{title:"3D view", lines:["Drag to turn (or Shift + middle-drag, Shift + right-drag on a laptop), scroll to zoom, middle- or right-drag to move. F fits everything. A click selects a block.","Click a face of the cube for that view, an edge or corner for an angle. The house button goes back to the start view.","Section box cuts the model: drag its round handles. Reset box puts it back.","Click a programme in the legend to highlight its rooms; click it again to show all. Labels show for rooms big enough on screen: zoom in to see more."],
     show:[{title:"Turn and zoom", text:"Drag to turn the model, scroll to zoom, middle- or right-drag to move it.", target:()=>$("glHost"), view:"stack"},
       {title:"ViewCube", text:"Click a face, edge or corner for that view. The house button goes back to the start view.", target:()=>document.querySelector(".vcwrap"), view:"stack"},
       {title:"Section box", text:"Turn it on, then drag the round handles to cut into the model.", target:()=>$("sbBtn"), view:"stack"},
@@ -2095,6 +2097,7 @@ const HELP={
   pdf:{title:"Presentation PDF", lines:["Tick the pages you want. The PDF is made right here in your browser.","The Site plan page shows your site image, plot, buildable limit, street edges and buildings with their tolerance zones, plus a Site data table (TER and SER).","The 3D views page can show the site too.","The numbers are a guide, not approval: check local regulations."]},
   ai:{title:"Make a project with your AI", lines:["Copy the prompt and paste it into your own AI chat, with your brief.","Bring the answer back: paste it in the box or pick its .json file, then press Import. You get a new project; your current one is not changed.","Read the summary of what the AI assumed. Replace a guessed plot with your real one, and check TER, SER and setbacks against local regulations.","This tool never contacts an AI itself."]},
   check:{title:"Brief check", lines:["Lists things architects usually remember: toilets, plant rooms, parking, fire access.","Add puts a suggested room in the tray, or a site element on the Site level.","Dismiss hides one you have already thought about. You can show them again at the bottom.","These are rules of thumb: check local regulations."]},
+  display:{title:"Display and checks", lines:["View menu: Level below shows the floor underneath faintly, Links draws programme relationships on the Site level, Site underlay shows the plot under the building levels, Text changes label size.","The panel under Selected totals each level by programme. A red outline on the plan means two rooms overlap.","When frame titles would overlap, the bigger frame's title shows; hover a frame to see its name."]},
   elem:{title:"Site elements", lines:["Site elements are things like parking, roads and trees. They always go on the Site level.","Pick one, set its size if it has one, and press Add.","Select it later to change its size in the panel on the right. Sizes are a guide: check local regulations."]}
 };
 let TOUR=STEPS;
@@ -2124,7 +2127,7 @@ function endTour(){
   ui.tour=false; ui.level=s.ui.level; ui.sel=s.ui.sel; ui.views=s.ui.views; ui.filter=s.ui.filter; ui.dirty=s.ui.dirty; $("search").value=s.ui.filter; drag=null;
   for(const id of TOUR_LOCK){const b=$(id); if(b) b.disabled=false;}
   statusEl.textContent=s.status[0]; statusEl.className=s.status[1];
-  tourEl.hidden=true; document.body.classList.remove("tour-open");
+  tourEl.hidden=true; document.body.classList.remove("tour-open","tour-lit");
   setView(s.ui.view); ui.hiProg=null; if(gl) gl.fitNext=true;
   renderAll();
 }
@@ -2143,6 +2146,7 @@ function enterStep(){
   if(st.level&&levelOf(st.level)) ui.level=st.level;
   if(st.view&&ui.view!==st.view) setView(st.view);
   if(st.prep) sf(st.prep);
+  document.body.classList.toggle("tour-lit",!!st.lit);
   renderAll();
   if(st.enter) sf(st.enter);
   tourDone=!!st.done&&sf(st.done,false); // already done when we arrive (e.g. coming Back): no auto-advance
@@ -2276,7 +2280,7 @@ function showHelp(k,manual){
 function helpScan(){ // the first time an area's ? button is on screen, its tip opens by itself
   if(ui.tour||hOff) return;
   const host=document.querySelector("dialog[open]");
-  if(hCard&&hCard.isConnected&&hCard.closest("dialog[open]")===host) return; // one tip at a time
+  if(hCard&&hCard.isConnected&&hCard.closest("dialog")===host) return; // one tip at a time (a tip left in a closed dialog is stale)
   for(const b of (host||document).querySelectorAll("[data-help]")) if(!hSeen[b.dataset.help]&&(b.checkVisibility?b.checkVisibility():b.getClientRects().length)){ showHelp(b.dataset.help); return; }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-help]"); if(b){ e.preventDefault(); showHelp(b.dataset.help,true); } });
@@ -2297,7 +2301,8 @@ $("helpBtn").onclick=()=>{ if(ui.tour) return;
 
 document.addEventListener("click",e=>{for(const m of document.querySelectorAll("details.menu[open]")) if(!m.contains(e.target)&&!e.target.closest(".helpcard")) m.removeAttribute("open");});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){ for(const m of document.querySelectorAll("details.menu[open]")) m.removeAttribute("open"); if(hCard&&!hCard.closest("dialog")) closeHelp(); }});
-$("projMenu").addEventListener("toggle",helpScan);
+$("projMenu").addEventListener("toggle",helpScan); $("viewMenu").addEventListener("toggle",helpScan);
+dlg.addEventListener("close",()=>{ if(hCard&&hCard.closest("dialog")===dlg) closeHelp(); });
 // ---------- print helpers + public plugin API ----------
 function lightTokens(){ // values of the light :root block, for print output whatever the screen theme
   const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
